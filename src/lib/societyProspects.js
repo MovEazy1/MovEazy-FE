@@ -217,6 +217,12 @@ const OVERPASS = [
 
 // A named area that is a neighbourhood, a government campus or an empty plot, not a society.
 const NOT_A_SOCIETY_AREA = /\b(layout|colony|quarters|nagar|village|extension|sector|stage|empty|site|police|slum|homestay|campus|battalion|cpwd|ksrp|kssidc|hostel|colive|plots?|arcade|tea|spice|cafe|restaurant|work)\b|\(u\/c\)|under construction/i;
+// Mumbai's chawls, slum pockets and localities named like a place ("…wadi",
+// "…pada", "…gaon", "SRA") — not societies unless the name says it is one (CHS…).
+const NOT_A_SOCIETY_LOCAL = /(chawl|zopad|labour camp|\bslum|\bbasti\b)/i;
+const LOCALITY_NAME = /(\b\w*(wadi|pada|gaon|koliwada)\b|\bsra\b)/i;
+const SAYS_SOCIETY = /(chs|co-?op|society|apartment|tower|heights|residency|building|enclave|complex)/i;
+const localJunk = (name) => NOT_A_SOCIETY_LOCAL.test(name) || (LOCALITY_NAME.test(name) && !SAYS_SOCIETY.test(name));
 // A standalone building smaller than this (its outline, m²) is left out: a
 // dozen flats, not a society.
 const MIN_BUILDING_M2 = 1500;
@@ -247,12 +253,12 @@ export function osmRows(elements, city = "Bengaluru") {
     };
   };
 
-  const areas = els.filter((e) => e.tags.landuse === "residential" && e.tags.name && !NOT_A_SOCIETY_AREA.test(e.tags.name) && !NOT_A_SOCIETY.test(e.tags.name));
+  const areas = els.filter((e) => e.tags.landuse === "residential" && e.tags.name && !NOT_A_SOCIETY_AREA.test(e.tags.name) && !NOT_A_SOCIETY.test(e.tags.name) && !localJunk(e.tags.name));
   // A named block inside a society's outline is a tower of it, not another society.
   const inside = (p) => areas.some((a) => a.bounds && p.lat >= a.bounds.minlat && p.lat <= a.bounds.maxlat && p.lng >= a.bounds.minlon && p.lng <= a.bounds.maxlon);
   const buildings = els
     .filter((e) => /^(apartments|residential)$/.test(e.tags.building || "") && e.tags.landuse !== "residential" && e.tags.name
-      && !ONE_TOWER.test(e.tags.name) && !NOT_A_SOCIETY.test(e.tags.name) && /[a-z]{3}/i.test(e.tags.name)
+      && !ONE_TOWER.test(e.tags.name) && !NOT_A_SOCIETY.test(e.tags.name) && !localJunk(e.tags.name) && /[a-z]{3}/i.test(e.tags.name)
       && footprintM2(e.bounds) >= MIN_BUILDING_M2)
     .map(toPlace)
     .filter((p) => !inside(p));

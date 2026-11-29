@@ -64,9 +64,13 @@ describe("Mumbai and Gurugram areas", () => {
     const rows = osmRows([
       { type: "way", id: 1, tags: { name: "Hiranandani Gardens Eden", landuse: "residential" }, bounds: { minlat: 19.117, maxlat: 19.119, minlon: 72.906, maxlon: 72.909 } },
       { type: "way", id: 2, tags: { name: "Far Away Heights", landuse: "residential" }, bounds: { minlat: 19.5, maxlat: 19.51, minlon: 72.8, maxlon: 72.81 } },
+      { type: "way", id: 3, tags: { name: "Keshavji Naik Chawl", landuse: "residential" }, bounds: { minlat: 19.117, maxlat: 19.119, minlon: 72.906, maxlon: 72.909 } },
+      { type: "way", id: 4, tags: { name: "Patilwadi", landuse: "residential" }, bounds: { minlat: 19.12, maxlat: 19.121, minlon: 72.906, maxlon: 72.909 } },
+      { type: "way", id: 5, tags: { name: "Salpadevipada Daikrupa CHSL", landuse: "residential" }, bounds: { minlat: 19.172, maxlat: 19.173, minlon: 72.953, maxlon: 72.954 } },
     ], "Mumbai");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ city: "Mumbai", road: "m_powai", area: "Powai", place_id: "osm-way-1" });
+    // Not a chawl or a locality; a CHS with "pada" in its name stays.
+    expect(rows.map((r) => r.place_id).sort()).toEqual(["osm-way-1", "osm-way-5"]);
+    expect(rows.find((r) => r.place_id === "osm-way-1")).toMatchObject({ city: "Mumbai", road: "m_powai", area: "Powai" });
   });
 
   it("has job hubs for the brochure", () => {

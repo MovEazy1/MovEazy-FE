@@ -802,8 +802,8 @@ export default function CrmSocietyProspectsPage() {
           </h1>
           {!id && (
             <p style={{ color: C.textDim, fontSize: 13.5, margin: 0, maxWidth: "80ch", lineHeight: 1.6 }}>
-              Gated societies along HSR, Sarjapur Road, Haralur Road, Silver County Road, Hosa Road and Kudlu Road — only in
-              the CRM, never on the site until one is made live. Tap a pin or a row, then open it to work it.
+              Gated societies in Bangalore, Mumbai (BMC) and Gurugram — the city picker at the top chooses which. One shows on
+              moveazy.co.in once it&apos;s researched or a partner onboards it. Tap a pin or a row, then open it to work it.
             </p>
           )}
         </div>
