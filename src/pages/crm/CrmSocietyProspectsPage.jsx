@@ -22,13 +22,14 @@ import { useCrm } from "./CrmShell";
 import { Btn, C, Chip, Empty, Loading, Toast, relTime, shortDate } from "./crmUi";
 import { isSuperAdminEmail, SCOPES } from "../../lib/adminScopes";
 import {
-  CONTACT_KINDS, ROADS, STATUSES, ZONES, fetchOsm, fetchOsmPlaces, fetchProspect, fetchProspects, importProspects, importRows, nearbyFor,
+  CONTACT_KINDS, ROADS, SOCIETY_CITIES, STATUSES, ZONES, cityOfRoad, fetchOsm, fetchOsmPlaces, fetchProspect, fetchProspects, importProspects, importRows, nearbyFor,
   osmRows, prospectError, removeProspectContact, rentRange, roadLabel, saveNearby, saveProspect, saveProspectContact, statusOf, sweepGoogle,
   sweepCells, zoneOf,
 } from "../../lib/societyProspects";
 import { brochureAssets, brochureFileName, brochurePdf, drawBrochurePage } from "../../lib/societyBrochure";
 import { zipStore } from "../../lib/zipStore";
 import { googlePhotoUri } from "../../lib/society";
+import { cityLabel } from "../../lib/cities";
 import { uploadInventoryPhotos } from "../../lib/inventory";
 import { saveCrmBuilding } from "../../lib/crmPropertyInternal";
 import { ONBOARD_STATUS, RENT_TYPES, decideSocietyOnboard, setSocietyLive, slotLabel } from "../../lib/societyPartners";
@@ -86,9 +87,16 @@ async function assetsFor(s) {
 /* ── The list and the map ─────────────────────────────────────────────────── */
 
 function List() {
-  const { access } = useCrm();
+  const { access, city: crmCity, cityState } = useCrm();
   const navigate = useNavigate();
   const superAdmin = isSuperAdminEmail(access.email);
+  // The CRM's city picker (CrmCity.jsx): one city, or every city this person works.
+  const inCity = cityState?.inCity;
+  const oneCity = crmCity && crmCity !== "all" ? crmCity : null;
+  // Which city the import and the nearby fill are for: the city on screen, else picked here.
+  const [pickCity, setPickCity] = useState("Bengaluru");
+  const importCity = oneCity || pickCity;
+  const canImport = SOCIETY_CITIES.includes(importCity);
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState("");
   const [zone, setZone] = useState("all");
@@ -104,9 +112,12 @@ function List() {
   const load = useCallback(() => fetchProspects().then((d) => { setRows(d ?? []); setErr(""); }, (e) => setErr(prospectError(e))), []);
   useEffect(() => { load(); }, [load]);
 
+  // Societies of the city (or cities) on screen; anything from before 2026-11-29 is Bangalore's.
+  const cityRows = useMemo(() => (rows ?? []).filter((r) => !inCity || inCity(r.city || "Bengaluru")), [rows, inCity]);
+  useEffect(() => { setZone("all"); setRoad("all"); }, [crmCity]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (rows ?? []).filter((r) => (view === "hidden" ? r.hidden : !r.hidden)
+    return cityRows.filter((r) => (view === "hidden" ? r.hidden : !r.hidden)
       && (view !== "verify" || (r.researched && !r.verified))
       && (view !== "review" || r.onboard_status === "submitted")
       && (view !== "onboarding" || (r.onboard_status && r.onboard_status !== "approved"))
@@ -116,8 +127,9 @@ function List() {
       && (road === "all" || r.road === road)
       && (status === "all" || r.status === status)
       && (!needle || `${r.name} ${r.area}`.toLowerCase().includes(needle)));
-  }, [rows, zone, road, status, view, q]);
-  const count = (pred) => (rows ?? []).filter((r) => !r.hidden && pred(r)).length;
+  }, [cityRows, zone, road, status, view, q]);
+  const count = (pred) => cityRows.filter((r) => !r.hidden && pred(r)).length;
+  const citiesOnScreen = SOCIETY_CITIES.filter((c) => cityRows.some((r) => (r.city || "Bengaluru") === c));
 
   const runImport = async () => {
     const cells = sweepCells().length;
@@ -139,8 +151,8 @@ function List() {
   const runOsmImport = async () => {
     setJob({ label: "Asking OpenStreetMap", done: 0, total: 1 });
     try {
-      const { elements, failed } = await fetchOsm((done, total, part) => setJob({ label: `Asking OpenStreetMap${part ? ` · ${part}` : ""} (a minute each)`, done, total }));
-      const found = osmRows(elements);
+      const { elements, failed } = await fetchOsm((done, total, part) => setJob({ label: `Asking OpenStreetMap · ${cityLabel(importCity)}${part ? ` · ${part}` : ""} (a minute each)`, done, total }), importCity);
+      const found = osmRows(elements, importCity);
       const known = new Set((rows ?? []).map((r) => r.place_id));
       setPreview({ rows: found, fresh: found.filter((r) => !known.has(r.place_id)).length, failed: failed.length, failedParts: failed });
     } catch (e) {
@@ -150,12 +162,13 @@ function List() {
     }
   };
   // What's nearby (schools, hospitals, groceries, metro) from OpenStreetMap, for societies with nothing there yet.
-  const fillNearby = async (list) => {
-    const need = (list ?? []).filter((r) => !r.hidden && !Object.keys(r.nearby || {}).length && r.lat != null);
-    if (!need.length) { say("Every society already has what's nearby."); return; }
+  // One city at a time: OpenStreetMap is asked about that city's parts only.
+  const fillNearby = async (list, city = importCity) => {
+    const need = (list ?? []).filter((r) => (r.city || "Bengaluru") === city && !r.hidden && !Object.keys(r.nearby || {}).length && r.lat != null);
+    if (!need.length) { say(`Every society in ${cityLabel(city)} already has what's nearby.`); return; }
     setJob({ label: "Finding what's nearby", done: 0, total: 1 });
     try {
-      const { pois, failed } = await fetchOsmPlaces((done, total, part) => setJob({ label: `Finding what's nearby${part ? ` · ${part}` : ""}`, done, total }));
+      const { pois, failed } = await fetchOsmPlaces((done, total, part) => setJob({ label: `Finding what's nearby · ${cityLabel(city)}${part ? ` · ${part}` : ""}`, done, total }), city);
       const out = need.map((r) => ({ id: r.id, nearby: nearbyFor(r, pois) })).filter((r) => r.nearby);
       setJob({ label: "Saving what's nearby", done: 0, total: out.length });
       const n = await saveNearby(out, (done, total) => setJob({ label: "Saving what's nearby", done, total }));
@@ -169,6 +182,7 @@ function List() {
   };
   const saveImport = async () => {
     const list = preview.rows;
+    const city = list[0]?.city || "Bengaluru";
     setPreview(null);
     setJob({ label: "Saving", done: 0, total: list.length });
     try {
@@ -177,7 +191,7 @@ function List() {
       // Then what's nearby for the new ones, from the same free source.
       const fresh = await fetchProspects();
       setRows(fresh ?? []);
-      await fillNearby(fresh);
+      await fillNearby(fresh, city);
     } catch (e) {
       say(prospectError(e), "error");
     } finally {
@@ -206,7 +220,7 @@ function List() {
         }
       };
       await Promise.all([worker(), worker(), worker()]);
-      const tag = road !== "all" ? roadLabel(road) : zone !== "all" ? ZONES.find((z) => z.key === zone)?.label : "All areas";
+      const tag = road !== "all" ? roadLabel(road) : zone !== "all" ? ZONES.find((z) => z.key === zone)?.label : oneCity ? `All of ${cityLabel(oneCity)}` : "All areas";
       download(new Blob([zipStore(files)], { type: "application/zip" }), `MovEazy society brochures - ${tag}.zip`);
     } catch (e) {
       say(prospectError(e), "error");
@@ -217,13 +231,24 @@ function List() {
 
   if (err) return <p style={{ color: "#EF4444" }}>{err}</p>;
   if (!rows) return <Loading />;
+  const haveCity = rows.some((r) => (r.city || "Bengaluru") === importCity);
 
   return (
     <>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        {superAdmin && <Btn variant="primary" disabled={!!job} onClick={runOsmImport}>{rows.length ? "Refresh from OpenStreetMap (free)" : "Import from OpenStreetMap (free)"}</Btn>}
-        {superAdmin && rows.length > 0 && <Btn disabled={!!job} onClick={() => fillNearby(rows)}>Fill what&apos;s nearby (free)</Btn>}
-        {superAdmin && <Btn disabled={!!job} onClick={runImport} title="Needs GOOGLE_MAPS_API_KEY on Vercel">Google import</Btn>}
+        {superAdmin && !oneCity && (
+          <select className="crm-input" style={{ flex: "0 0 auto" }} value={pickCity} onChange={(e) => setPickCity(e.target.value)} aria-label="City to import">
+            {SOCIETY_CITIES.map((c) => <option key={c} value={c}>{cityLabel(c)}</option>)}
+          </select>
+        )}
+        {superAdmin && canImport && (
+          <>
+            <Btn variant="primary" disabled={!!job} onClick={runOsmImport}>{haveCity ? `Refresh ${cityLabel(importCity)} from OpenStreetMap (free)` : `Import ${cityLabel(importCity)} from OpenStreetMap (free)`}</Btn>
+            {haveCity && <Btn disabled={!!job} onClick={() => fillNearby(rows)}>Fill what&apos;s nearby · {cityLabel(importCity)} (free)</Btn>}
+            {importCity === "Bengaluru" && <Btn disabled={!!job} onClick={runImport} title="Needs GOOGLE_MAPS_API_KEY on Vercel">Google import</Btn>}
+          </>
+        )}
+        {superAdmin && !canImport && <span className="crm-mute" style={{ fontSize: 12.5 }}>Societies are imported for {SOCIETY_CITIES.map(cityLabel).join(", ")}.</span>}
         <Btn disabled={!!job || !shown.length} onClick={zipAll}><Download size={14} style={{ verticalAlign: -2 }} /> Brochures (ZIP) · {shown.filter((r) => !r.hidden).length}</Btn>
         <input className="crm-input" style={{ flex: "1 1 200px", minWidth: 0, maxWidth: 320 }} placeholder="Search a society or area" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search societies" />
       </div>
@@ -255,10 +280,10 @@ function List() {
       )}
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Chip on={zone === "all"} onClick={() => { setZone("all"); setRoad("all"); }}>All of Bangalore · {count(() => true)}</Chip>
-        {ZONES.map((z) => {
+        <Chip on={zone === "all"} onClick={() => { setZone("all"); setRoad("all"); }}>{oneCity ? `All of ${cityLabel(oneCity)}` : "All cities"} · {count(() => true)}</Chip>
+        {ZONES.filter((z) => citiesOnScreen.includes(z.city)).map((z) => {
           const n = count((x) => zoneOf(x.road) === z.key);
-          return n ? <Chip key={z.key} on={zone === z.key} onClick={() => { setZone(z.key); setRoad("all"); }}>{z.label} · {n}</Chip> : null;
+          return n ? <Chip key={z.key} on={zone === z.key} onClick={() => { setZone(z.key); setRoad("all"); }}>{citiesOnScreen.length > 1 ? `${cityLabel(z.city)} · ` : ""}{z.label} · {n}</Chip> : null;
         })}
         <select className="crm-input" style={{ flex: "0 1 240px", minWidth: 0 }} value={road} onChange={(e) => setRoad(e.target.value)} aria-label="Area">
           <option value="all">Every area{zone !== "all" ? ` in ${ZONES.find((z) => z.key === zone)?.label}` : ""}</option>
@@ -279,8 +304,8 @@ function List() {
         ))}
       </div>
 
-      {rows.length === 0 ? (
-        <Empty>No societies yet.{superAdmin ? " Import them from OpenStreetMap above." : " The super admin imports them."}</Empty>
+      {cityRows.length === 0 ? (
+        <Empty>No societies {oneCity ? `in ${cityLabel(oneCity)} ` : ""}yet.{superAdmin ? (canImport ? " Import them from OpenStreetMap above." : "") : " The super admin imports them."}</Empty>
       ) : (
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "stretch" }}>
           <div style={{ flex: "1 1 460px", minWidth: 0, height: "min(70vh, 640px)", minHeight: 320, borderRadius: 12, overflow: "hidden", border: `1px solid ${C.line}`, isolation: "isolate" }}>
@@ -645,7 +670,7 @@ function Detail({ id }) {
           </label>
           <label style={{ flex: "0 1 170px" }}><span style={label}>Area (map)</span>
             <select className="crm-input" style={{ width: "100%" }} value={draft.road} onChange={(e) => set({ road: e.target.value })}>
-              {ROADS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+              {ROADS.filter((r) => r.city === (s.city || cityOfRoad(s.road))).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
           </label>
           <label style={{ flex: "1 1 160px" }}><span style={label}>Area</span>

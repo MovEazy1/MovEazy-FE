@@ -18,6 +18,7 @@ import {
   LEAD_STAGES, ONBOARD_STATUS, addSociety, currentSpot, distanceLabel, fetchMySocieties, fetchNearbySocieties, fetchSocietyLeads,
   stageLabel, startSociety, updateSocietyLead,
 } from "../../lib/societyPartners";
+import { roadFor, roadLabel } from "../../lib/societyProspects";
 
 const SocietiesMap = lazy(() => import("./SocietiesMap"));
 import SocietyPreview from "./SocietyPreview";
@@ -50,6 +51,9 @@ function stateLine(s) {
 
 function Nearby() {
   const navigate = useNavigate();
+  const { me } = usePartner();
+  // The partner's city (multi_city.sql): they see and add societies there only.
+  const city = me?.city || me?.partner?.city || "Bengaluru";
   const [spot, setSpot] = useState(null);
   const [spotErr, setSpotErr] = useState("");
   const [rows, setRows] = useState(null);
@@ -82,7 +86,9 @@ function Nearby() {
     setBusy("add");
     try {
       const here = await currentSpot();
-      const r = await addSociety({ name, lat: here.lat, lng: here.lng });
+      // Filed under the area it's in (lib/societyProspects.js), like the imported ones.
+      const road = roadFor(here.lat, here.lng, city);
+      const r = await addSociety({ name, lat: here.lat, lng: here.lng, road: road || "other", area: road && city !== "Bengaluru" ? roadLabel(road) : "" });
       setAdding(false);
       navigate(pp(`/societies/${r.id}`));
     } catch (e) { toast(errText(e), "error"); } finally { setBusy(""); }

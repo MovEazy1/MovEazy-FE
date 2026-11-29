@@ -36,7 +36,7 @@ export default function FindSocietyPage() {
     try {
       const { brochureAssets, brochureFileName, brochurePdf } = await import("../../lib/societyBrochure");
       const view = {
-        name: s.name, road: s.road, area: s.area, lat: s.lat, lng: s.lng, facts: { ...(s.facts_all || {}), about: s.about || "" },
+        name: s.name, road: s.road, city: s.city, area: s.area, lat: s.lat, lng: s.lng, facts: { ...(s.facts_all || {}), about: s.about || "" },
         rents: s.rents || {}, nearby: s.nearby || {}, amenities: s.amenities_all || [], photos: s.photos_all || [],
       };
       const assets = await brochureAssets(view, { logoSrc: logoOnLight, fallback: { url: coverFor(s.code).url, credit: `${coverFor(s.code).by}, ${coverFor(s.code).license} (representative)` } });

@@ -113,7 +113,9 @@ export const fetchCrmSocietyLeads = () => rpc("crm_society_leads").then((r) => r
 
 /* ── Tenants ──────────────────────────────────────────────────────────────── */
 
-export const fetchLiveSocieties = (lat = null, lng = null) => rpc("societies_live", { p_lat: lat, p_lng: lng }).then((r) => r ?? []);
+/** Listed societies in `cities` (the tenant's search cities — lib/cities.js searchCities), nearest first when a spot is given. */
+export const fetchLiveSocieties = (lat = null, lng = null, cities = null) =>
+  rpc("societies_live", { p_lat: lat, p_lng: lng, p_cities: cities?.length ? cities : null }).then((r) => r ?? []);
 export const fetchLiveSociety = (code) => rpc("society_live", { p_code: code });
 
 /** "Get flats": the lead goes to the partner; returns { society, partner_first_name, partner_phone }. */

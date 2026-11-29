@@ -14,14 +14,23 @@
  * OpenStreetMap import asks zone by zone, and fills what's nearby (schools,
  * hospitals, groceries, metro) from OpenStreetMap as well. `road` holds the
  * area's key.
+ *
+ * Since 2026-11-29 Mumbai (BMC) and Gurugram's rental belt as well
+ * (lib/societyCities.js): every society carries its city, the import and the
+ * nearby fill run city by city, and the areas and zones are per city.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { haversineKm } from "./geo";
-import { CITY_AREAS, ZONES, cityAreaFor, zoneBoxes } from "./bangaloreAreas";
+import { CITY_AREAS, ZONES as BLR_ZONES, cityAreaFor, zoneBoxes } from "./bangaloreAreas";
+import { OTHER_CITY_AREAS, OTHER_CITY_ZONES, SOCIETY_CITY_NAMES, otherCityAreaFor, otherCityParts } from "./societyCities";
 
-export { ZONES };
-/** Every area a society can be in: the six roads around HSR, then the city's. */
-export const ROADS = [
+/** The cities societies are imported for, in order. */
+export const SOCIETY_CITIES = ["Bengaluru", ...SOCIETY_CITY_NAMES];
+/** Every zone, each with its city (Bangalore's keys are plain, the others' prefixed). */
+export const ZONES = [...BLR_ZONES.map((z) => ({ ...z, city: "Bengaluru" })), ...OTHER_CITY_ZONES];
+export const zonesOf = (city) => ZONES.filter((z) => z.city === city);
+/** Every area a society can be in: the six roads around HSR, then Bangalore's, then the other cities'. */
+const BLR_ROADS = [
   { key: "hsr", label: "HSR Layout", color: "#0E7C68", zone: "southeast" },
   { key: "sarjapur", label: "Sarjapur Road", color: "#CC3F28", zone: "southeast" },
   { key: "haralur", label: "Haralur Road", color: "#7C3AED", zone: "southeast" },
@@ -30,6 +39,12 @@ export const ROADS = [
   { key: "kudlu", label: "Kudlu Road", color: "#BE185D", zone: "southeast" },
   ...CITY_AREAS.map(({ key, label, color, zone }) => ({ key, label, color, zone })),
 ];
+export const ROADS = [
+  ...BLR_ROADS.map((r) => ({ ...r, city: "Bengaluru" })),
+  ...OTHER_CITY_AREAS.map(({ key, label, color, zone, city }) => ({ key, label, color, zone, city })),
+];
+/** The city an area key is in (Bengaluru for anything unknown — everything before 2026-11-29 was). */
+export const cityOfRoad = (key) => ROADS.find((r) => r.key === key)?.city ?? "Bengaluru";
 /** The zone an area is in ("southeast" for the six roads). */
 export const zoneOf = (key) => ROADS.find((r) => r.key === key)?.zone ?? null;
 export const roadLabel = (key) => ROADS.find((r) => r.key === key)?.label ?? key;
@@ -92,7 +107,8 @@ export function sweepCells() {
  * within a kilometre of it; else the city area it's deepest inside; else a
  * road around HSR up to 1.5 km; else none.
  */
-export function roadFor(lat, lng) {
+export function roadFor(lat, lng, city = "Bengaluru") {
+  if (city !== "Bengaluru") return otherCityAreaFor(city, lat, lng);
   if (inHsr(lat, lng)) return "hsr";
   const [key, km] = roadDistances(lat, lng).sort((a, b) => a[1] - b[1])[0];
   if (km <= NEAR_ROAD_KM) return key;
@@ -211,8 +227,12 @@ const ONE_TOWER = /\b(tower|block|wing|phase|club ?house|building|complex|house|
 
 const osmPhone = (t) => String(t.phone || t["contact:phone"] || t["contact:mobile"] || "").split(";")[0].trim();
 
-/** OpenStreetMap's answer → import rows: societies near the six roads, with any agencies nearby. */
-export function osmRows(elements) {
+/**
+ * OpenStreetMap's answer → import rows: societies in the city's areas (for
+ * Bangalore, near the six roads or in a city area), with any agencies nearby.
+ * Outside Bangalore a society's `area` is its area's name (the CRM's).
+ */
+export function osmRows(elements, city = "Bengaluru") {
   // Ways and relations come with their bounding box ("out bb"); a node with its spot.
   const els = (elements || []).filter((e) => e?.tags && (e.bounds || e.center || e.lat != null));
   const at = (e) => (e.bounds
@@ -240,10 +260,11 @@ export function osmRows(elements) {
     .map(toPlace).filter((a) => a.name && a.phone);
 
   return mergeSocieties([...areas.map(toPlace), ...buildings])
-    .map((s) => ({ ...s, road: roadFor(s.lat, s.lng) }))
+    .map((s) => ({ ...s, road: roadFor(s.lat, s.lng, city) }))
     .filter((s) => s.road)
     .map((s) => ({
-      place_id: s.place_id, name: s.name, road: s.road, area: s.area, address: s.address,
+      place_id: s.place_id, name: s.name, road: s.road, city,
+      area: city === "Bengaluru" ? s.area : roadLabel(s.road), address: s.address,
       lat: s.lat, lng: s.lng, maps_url: s.maps_url, phone: s.phone, agents: nearestAgents(s, agents),
     }));
 }
@@ -263,23 +284,33 @@ async function overpass(query, waitMs = 90000) {
   return null;
 }
 
-/** The parts of the city the import asks about, one at a time: the six roads, then each zone. */
-export function osmParts() {
+/**
+ * The parts of a city the import asks about, one at a time: for Bangalore the
+ * six roads, then each zone; elsewhere each zone (lib/societyCities.js).
+ * → [{ label, box, areaIds? }]
+ */
+export function osmParts(city = "Bengaluru") {
+  if (city !== "Bengaluru") return otherCityParts(city);
   return [{ label: "HSR & its roads", box: OSM_BOX }, ...zoneBoxes().map((z) => ({ label: z.label, box: z.box.join(",") }))];
 }
-const societiesQuery = (box) => OSM_QUERY.split(OSM_BOX).join(box).replace("[timeout:120]", "[timeout:180]");
+/** A part's question: inside its box — and, when it has them, inside the city's boundary (Mumbai: BMC). */
+export function societiesQuery(part) {
+  const q = OSM_QUERY.split(`(${OSM_BOX})`).join(part.areaIds?.length ? `(${part.box})(area.city)` : `(${part.box})`).replace("[timeout:120]", "[timeout:180]");
+  return part.areaIds?.length ? q.replace("[timeout:180];", `[timeout:180];
+area(id:${part.areaIds.join(",")})->.city;`) : q;
+}
 
 /**
  * Every part of the city from OpenStreetMap. → { elements, failed: [labels] }.
  * Calls onProgress(done, total, label).
  */
-export async function fetchOsm(onProgress) {
-  const parts = osmParts();
+export async function fetchOsm(onProgress, city = "Bengaluru") {
+  const parts = osmParts(city);
   const seen = new Map();
   const failed = [];
   for (let i = 0; i < parts.length; i++) {
     onProgress?.(i, parts.length, parts[i].label);
-    const els = await overpass(societiesQuery(parts[i].box));
+    const els = await overpass(societiesQuery(parts[i]));
     if (!els) { failed.push(parts[i].label); continue; }
     for (const e of els) seen.set(`${e.type}/${e.id}`, e);
   }
@@ -305,8 +336,8 @@ const nearbyQuery = (box) => `[out:json][timeout:180];
 out center tags;`;
 
 /** Schools, hospitals, groceries and stations across the city. → { pois, failed }. */
-export async function fetchOsmPlaces(onProgress) {
-  const parts = osmParts();
+export async function fetchOsmPlaces(onProgress, city = "Bengaluru") {
+  const parts = osmParts(city);
   const pois = new Map();
   const failed = [];
   for (let i = 0; i < parts.length; i++) {

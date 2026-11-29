@@ -11,6 +11,7 @@ import { Phone } from "lucide-react";
 import { Btn, C, Chip, Empty, Loading, relTime } from "./crmUi";
 import { LEAD_STAGES, fetchCrmSocietyLeads, stageLabel } from "../../lib/societyPartners";
 import { formatForDisplay } from "../../lib/mobile";
+import { useCityFilter } from "./crmCityFilter";
 
 const OVERDUE_MIN = 30;
 const TONE = { new: "#B45309", called: "#1D4ED8", visit_set: "#7C3AED", visit_done: "#0E7C68", closed: "#059669", lost: "#6B7280" };
@@ -23,15 +24,17 @@ export default function CrmSocietyLeadsPage() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
   const [now, setNow] = useState(() => Date.now());
+  // The CRM's city picker: leads of societies in the city on screen (each lead carries its society's city).
+  const cityF = useCityFilter();
   const load = useCallback(() => fetchCrmSocietyLeads().then((r) => { setRows(r); setErr(""); }, (e) => setErr(e?.message || "Couldn't load the leads.")), []);
   useEffect(() => { load(); const t = setInterval(() => { setNow(Date.now()); load(); }, 60000); return () => clearInterval(t); }, [load]);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (rows ?? []).filter((l) => (stage === "all" ? true : stage === "open" ? !["closed", "lost"].includes(l.stage) : stage === "late" ? overdue(l, now) : l.stage === stage)
+    return (rows ?? []).filter((l) => cityF.ok(l.city) && (stage === "all" ? true : stage === "open" ? !["closed", "lost"].includes(l.stage) : stage === "late" ? overdue(l, now) : l.stage === stage)
       && (!needle || `${l.name} ${l.phone} ${l.society} ${l.partner}`.toLowerCase().includes(needle)));
-  }, [rows, stage, q, now]);
-  const count = (pred) => (rows ?? []).filter(pred).length;
+  }, [rows, stage, q, now, cityF]);
+  const count = (pred) => (rows ?? []).filter((l) => cityF.ok(l.city) && pred(l)).length;
 
   return (
     <div className="crm-scroll" style={{ flex: 1 }}>

@@ -15,12 +15,13 @@
 import QRCode from "qrcode";
 import { jpegsToPdf } from "./pdfImage";
 import { commuteMinutes, formatCommute } from "./commute";
-import { rentRange, roadLabel } from "./societyProspects";
+import { cityOfRoad, rentRange, roadLabel } from "./societyProspects";
+import { JOB_HUBS } from "./societyCities";
 
 export const BROCHURE_WHATSAPP = "919146969162";
 export const brochureWhatsappLabel = "+91 91469 69162";
 
-/** Where people from these societies work and go. */
+/** Where people from Bangalore's societies work and go (other cities: lib/societyCities.js JOB_HUBS). */
 export const TECH_PARKS = [
   { name: "RMZ Ecoworld", lat: 12.9298, lng: 77.6846 },
   { name: "RMZ Ecospace", lat: 12.9241, lng: 77.6811 },
@@ -332,7 +333,9 @@ function drawPage2(ctx, s, { map, logoImg }) {
 
   // Commute.
   sectionTitle(ctx, "Getting to work", 44, y);
-  const trips = TECH_PARKS.map((t) => [t.name, commuteMinutes({ lat: s.lat, lng: s.lng }, t)]).filter(([, m]) => m != null);
+  const city = s.city || cityOfRoad(s.road);
+  const hubs = city === "Bengaluru" ? TECH_PARKS : JOB_HUBS[city] || [];
+  const trips = hubs.map((t) => [t.name, commuteMinutes({ lat: s.lat, lng: s.lng }, t)]).filter(([, m]) => m != null);
   {
     const cols = 2;
     const colW = (W - 88) / cols;

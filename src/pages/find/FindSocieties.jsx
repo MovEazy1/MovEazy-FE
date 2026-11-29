@@ -1,5 +1,6 @@
 /**
- * moveazy.co.in/find/societies — gated societies across Bangalore: the ones
+ * moveazy.co.in/find/societies — gated societies in the tenant's city (Bangalore,
+ * Mumbai, Gurugram; "Include NCR" adds the other NCR cities): the ones
  * MovEazy partners onboarded (checked in person: photos taken there — "Verified
  * by MovEazy partner"), and the ones our research covers (amenities, typical
  * rents, what's nearby) until a partner does. Filter by amenities and budget;
@@ -11,6 +12,7 @@ import { ArrowRight, BadgeCheck, LocateFixed, MapPin } from "lucide-react";
 import { FindShell, useFindGate } from "./findKit";
 import { fetchLiveSocieties, distanceLabel, currentSpot } from "../../lib/societyPartners";
 import { rentRange } from "../../lib/societyProspects";
+import { cityLabel, useSiteCity } from "../../lib/cities";
 import { AMENITY_FILTERS, BHK_FILTERS, BUDGETS, budgetLabel, filterSocieties } from "../../lib/societyFilters";
 import { coverFor } from "../../lib/amenityPhotos";
 
@@ -34,10 +36,18 @@ export default function FindSocieties() {
   const { ok, unknown } = useMemo(() => filterSocieties(rows ?? [], { amenities: amen, budget, bhk }), [rows, amen, budget, bhk]);
   const filtering = amen.length > 0 || budget > 0;
   const toggleAmen = (id) => setAmen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  useEffect(() => { fetchLiveSocieties().then(setRows, () => setRows([])); }, []);
+  // The city they're searching in (the header's city button changes it).
+  const { city, cities } = useSiteCity();
+  const cityKey = cities.join(",");
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    fetchLiveSocieties(null, null, cityKey.split(",")).then((r) => live && setRows(r), () => live && setRows([]));
+    return () => { live = false; };
+  }, [cityKey]);
   const nearMe = async () => {
     setLocating(true);
-    try { const s = await currentSpot(); setRows(await fetchLiveSocieties(s.lat, s.lng)); } catch { /* keep the list as it is */ } finally { setLocating(false); }
+    try { const s = await currentSpot(); setRows(await fetchLiveSocieties(s.lat, s.lng, cities)); } catch { /* keep the list as it is */ } finally { setLocating(false); }
   };
 
   const card = (s) => (
@@ -51,7 +61,7 @@ export default function FindSocieties() {
       <div className="fd-deal-body">
         <span className="fd-deal-type">Gated society{s.facts?.builder ? ` · ${s.facts.builder}` : ""}</span>
         <button type="button" className="fd-deal-title" onClick={() => navigate(`/find/societies/${s.code}`)}>{s.name}</button>
-        <p className="fd-deal-where"><MapPin size={14} /> {[s.area, distanceLabel(s.metres) && `${distanceLabel(s.metres)} away`].filter(Boolean).join(" · ") || "Bengaluru"}</p>
+        <p className="fd-deal-where"><MapPin size={14} /> {[s.area, distanceLabel(s.metres) && `${distanceLabel(s.metres)} away`].filter(Boolean).join(" · ") || cityLabel(s.city || city)}</p>
         {rentLine(s.rents) && <p className="fd-deal-rent" style={{ fontSize: 18 }}>{rentLine(s.rents)}</p>}
         {(s.amenities ?? []).length > 0 && (
           <p className="fd-deal-why">{s.amenities.slice(0, 4).join(" · ")}{s.amenity_count > 4 ? ` +${s.amenity_count - 4}` : ""}</p>
@@ -64,7 +74,7 @@ export default function FindSocieties() {
   );
 
   return (
-    <FindShell kicker="Gated societies" title="Societies" sub="Gated societies across Bangalore — amenities, typical rents and what's nearby. Filter by what you need and your budget."
+    <FindShell kicker="Gated societies" title="Societies" sub={`Gated societies across ${cityLabel(city)} — amenities, typical rents and what's nearby. Filter by what you need and your budget.`}
       aside={<button type="button" className="fd-timer" style={{ cursor: "pointer", border: 0 }} onClick={nearMe} disabled={locating}>
         <LocateFixed size={17} /> {locating ? "Finding you…" : "Nearest to me"}</button>}>
       {gate}
@@ -95,7 +105,7 @@ export default function FindSocieties() {
         </section>
       )}
       {allowed && (rows === null ? <div className="fd-empty">Loading societies…</div> : rows.length === 0 ? (
-        <div className="fd-empty"><b>Societies are being added</b>Check back soon.</div>
+        <div className="fd-empty"><b>Societies in {cityLabel(city)} are being added</b>Check back soon.</div>
       ) : ok.length + unknown.length === 0 ? (
         <div className="fd-empty"><b>No society matches all of that</b>Try fewer amenities or a higher budget.</div>
       ) : (

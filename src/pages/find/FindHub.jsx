@@ -18,7 +18,7 @@ import { FindShell, useFindGate } from "./findKit";
 import { DAY_KINDS, fetchDealsFeed, untilMidnightIst, weekLabel } from "../../lib/deals";
 import { addLeadInterest } from "../../lib/leadIntake";
 import { fetchLiveSocieties } from "../../lib/societyPartners";
-import { useSiteCity } from "../../lib/cities";
+import { cityLabel, useSiteCity } from "../../lib/cities";
 
 const SOON_KEY = "mz-notify-me";
 const readSoon = () => { try { return JSON.parse(localStorage.getItem(SOON_KEY) || "[]"); } catch { return []; } };
@@ -54,10 +54,11 @@ export default function FindHub() {
   const { allowed, gate } = useFindGate();
   const [feed, setFeed] = useState(null);
   const [societies, setSocieties] = useState(0);
-  useEffect(() => { fetchLiveSocieties().then((r) => setSocieties(r.length), () => {}); }, []);
   const [left, setLeft] = useState(() => untilMidnightIst());
-  // This city's deals (lib/cities.js), again when it changes.
-  const { city } = useSiteCity();
+  // This city's deals and societies (lib/cities.js), again when it changes.
+  const { city, cities } = useSiteCity();
+  const cityKey = cities.join(",");
+  useEffect(() => { setSocieties(0); fetchLiveSocieties(null, null, cityKey.split(",")).then((r) => setSocieties(r.length), () => {}); }, [cityKey]);
   useEffect(() => { fetchDealsFeed(city).then(setFeed, () => setFeed({ steal: [], day: [] })); }, [city]);
   useEffect(() => { const t = setInterval(() => setLeft(untilMidnightIst()), 30000); return () => clearInterval(t); }, []);
 
@@ -82,7 +83,7 @@ export default function FindHub() {
           <button type="button" className="fh-card" onClick={() => navigate("/find/societies")}>
             <div className="fh-card-head"><span className="fh-ic"><MapIcon size={22} /></span>{societies > 0 && <span className="fh-tag">{societies} societies</span>}</div>
             <h2>Societies</h2>
-            <p>Gated societies across Bangalore — amenities, typical rents and what&apos;s nearby. Filter by what you need and your budget.</p>
+            <p>Gated societies across {cityLabel(city)} — amenities, typical rents and what&apos;s nearby. Filter by what you need and your budget.</p>
             <span className="fh-cta">See the societies <ArrowRight size={17} /></span>
           </button>
 

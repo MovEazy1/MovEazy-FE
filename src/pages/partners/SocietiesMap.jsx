@@ -20,7 +20,9 @@ function Centre({ spot, focus }) {
 
 export default function SocietiesMap({ spot, societies = [], focusId, onPick }) {
   const focus = focusId ? societies.find((s) => s.id === focusId) : null;
-  const centre = spot ? [spot.lat, spot.lng] : [12.9116, 77.6474];
+  // Where they are; else the nearest of their city's societies (the list is their city's only).
+  const first = societies.find((s) => s.lat != null);
+  const centre = spot ? [spot.lat, spot.lng] : first ? [Number(first.lat), Number(first.lng)] : [12.9116, 77.6474];
   return (
     <MapContainer center={centre} zoom={15} scrollWheelZoom tap={false} style={{ width: "100%", height: "100%" }}>
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" maxZoom={19} />
