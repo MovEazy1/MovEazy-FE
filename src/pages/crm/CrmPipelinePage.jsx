@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCrm } from "./CrmShell";
 import { FollowUpActions } from "./FollowUpControls";
+import { MarkClosedSheet } from "./MarkClosed";
 import {
   CLOSED_STATUSES, STATUSES, setClientStatus, tempColor,
 } from "../../lib/crmClients";
@@ -70,6 +71,7 @@ export default function CrmPipelinePage() {
   const [over, setOver] = useState("");
   const [mineOnly, setMineOnly] = useState(false);
   const [phoneStage, setPhoneStage] = useState("fresh");
+  const [closing, setClosing] = useState(null);
 
   const canWrite = access.has(SCOPES.CLIENTS_WRITE);
   const showToast = (message, tone = "ok") => {
@@ -104,8 +106,7 @@ export default function CrmPipelinePage() {
       // Closing needs a reason or a property, and that belongs on the record
       // where the prompt lives — dropping a card can't capture it.
       if (CLOSED_STATUSES.includes(status)) {
-        navigate(`/crm/clients?client=${client.id}`);
-        showToast("Closing needs a reason — finish it on the record");
+        setClosing({ client, status });
         return;
       }
       try {
@@ -119,7 +120,7 @@ export default function CrmPipelinePage() {
         showToast(e?.message || "Could not move the card", "error");
       }
     },
-    [crm, access.email, navigate],
+    [crm, access.email],
   );
 
   return (
@@ -198,6 +199,9 @@ export default function CrmPipelinePage() {
         </div>
       </div>
 
+      {closing && (
+        <MarkClosedSheet client={closing.client} initialStatus={closing.status} onClose={() => setClosing(null)} onToast={showToast} />
+      )}
       <Toast {...(toast ?? {})} />
     </div>
   );

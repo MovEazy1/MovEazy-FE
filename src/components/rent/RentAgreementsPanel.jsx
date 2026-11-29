@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { siteCity } from "../../lib/cities";
+import { clearRentPrefill, rentFormFromPrefill, takeRentPrefill } from "../../lib/movedIn";
 import CitySelect from "../city/CitySelect";
 import { RentStyles, StatusBadge, Steps, Field } from "./rentUi";
 import {
@@ -18,7 +19,9 @@ import {
 export default function RentAgreementsPanel({ role = "tenant", title = "Rent agreements", city }) {
   const { user, loginWithGoogle } = useAuth();
   const [items, setItems] = useState(null);
-  const [mode, setMode] = useState("list"); // list | new
+  // Arrived from the moved-in page: open the request form with the flat filled in.
+  const [prefill] = useState(() => takeRentPrefill());
+  const [mode, setMode] = useState(prefill ? "new" : "list"); // list | new
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -49,9 +52,9 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
       {err && <div className="ra-err">{err}</div>}
 
       {mode === "new" ? (
-        <RequestForm role={role} city={city || siteCity()} busy={busy} setBusy={setBusy}
-          onCancel={() => setMode("list")}
-          onDone={async () => { setMode("list"); await load(); }} />
+        <RequestForm role={role} city={city || siteCity()} busy={busy} setBusy={setBusy} prefill={prefill}
+          onCancel={() => { clearRentPrefill(); setMode("list"); }}
+          onDone={async () => { clearRentPrefill(); setMode("list"); await load(); }} />
       ) : items === null ? (
         <div className="ra-muted">Loading…</div>
       ) : items.length === 0 ? (
@@ -105,8 +108,8 @@ function AgreementCard({ a, onChanged }) {
 
 /* ── The request form ───────────────────────────────────────────────────────── */
 
-function RequestForm({ role, city, onCancel, onDone, busy, setBusy }) {
-  const [f, setF] = useState(() => emptyRequest(role, city));
+function RequestForm({ role, city, onCancel, onDone, busy, setBusy, prefill = null }) {
+  const [f, setF] = useState(() => (prefill ? rentFormFromPrefill({ ...prefill, city: prefill.city || city }, role) : emptyRequest(role, city)));
   const [errs, setErrs] = useState([]);
   const set = (patch) => setF((p) => ({ ...p, ...patch }));
   const setIn = (key, patch) => setF((p) => ({ ...p, [key]: { ...p[key], ...patch } }));

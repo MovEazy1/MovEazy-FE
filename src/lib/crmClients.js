@@ -108,7 +108,9 @@ export const fetchClients = () =>
       // Active / Probable / Dormant, and what they asked to be told about (lead_types.sql).
       "lead_type,lead_type_at,lead_type_by,interests," +
       // The city they search in, and where they are now (multi_city.sql).
-      "city,current_city",
+      "city,current_city," +
+      // Who referred them and their ₹1,000 off (moved_in.sql).
+      "referred_by,referral_discount",
     // MovEazy's own leads, plus tenants from a partner's QR poster (via = 'qr',
     // partner_qr_leads.sql), which both MovEazy and the broker follow up. Any
     // other number that first came through a partner broker is theirs

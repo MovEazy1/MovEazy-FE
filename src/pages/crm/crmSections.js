@@ -4,7 +4,7 @@
  */
 import {
   BarChart3, Bell, Briefcase, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
-  Map as MapIcon, MapPin, MessageCircle, QrCode, ScanLine, Settings, ShieldCheck, Smartphone, UserPlus, Users, Wallet, Wrench,
+  Map as MapIcon, MapPin, MessageCircle, QrCode, ScanLine, Settings, ShieldCheck, Smartphone, Star, UserPlus, Users, Wallet, Wrench,
 } from "lucide-react";
 import { SCOPES } from "../../lib/adminScopes";
 
@@ -47,6 +47,8 @@ export const RAIL = [
   { to: "/crm/ops", code: "IO", label: "Inventory Ops", icon: Wrench, group: "Flats" },
   { to: "/crm/visits", code: "VS", label: "Visits", icon: CalendarCheck, group: "Tenants" },
   { to: "/crm/payments", code: "PY", label: "Payments", icon: Wallet, group: "Tenants" },
+  // What closed clients said on their moved-in page, and the ₹1,000 referral payouts (moved_in.sql).
+  { to: "/crm/feedback", code: "FB", label: "Feedback", icon: Star, group: "Tenants" },
   // Partners and owners in their apps: time spent, last sign-in, every button pressed.
   { to: "/crm/app-analytics", code: "AN", label: "App analytics", icon: BarChart3, scope: SCOPES.ANALYTICS_READ, group: "Partners" },
   { to: "/crm/team", code: "TM", label: "Team", icon: ShieldCheck, scope: SCOPES.ROLES_WRITE, group: "Admin" },

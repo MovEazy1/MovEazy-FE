@@ -10,6 +10,7 @@ import { useSearchParams } from "react-router-dom";
 import { QrCode } from "lucide-react";
 import { useCrm } from "./CrmShell";
 import ClientRecord from "./ClientRecord";
+import { MarkClosedSheet } from "./MarkClosed";
 import MatchesPane from "./MatchesPane";
 import { useClientReactions } from "./PropertyQuickView";
 
@@ -282,6 +283,7 @@ export default function CrmClientsPage() {
   const [importing, setImporting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [closing, setClosing] = useState(null);
   // Opened at one client (?client=, e.g. from the phone's Notifications): straight to their record.
   const [mobileTab, setMobileTab] = useState(() => (params.get("client") ? "record" : "list"));
   const [localShortlists, setLocalShortlists] = useState(shortlists);
@@ -796,6 +798,15 @@ export default function CrmClientsPage() {
                   Shortlist {deadline}
                 </span>
               )}
+              {!ticking && access.has(SCOPES.CLIENTS_WRITE) && c.status !== "closed_by_us" && c.status !== "closed_outside" && (
+                // A span, not a button: the row itself is the button.
+                <span role="button" tabIndex={0} className="crm-num"
+                  onClick={(ev) => { ev.stopPropagation(); setClosing(c); }}
+                  onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); setClosing(c); } }}
+                  style={{ alignSelf: "flex-start", fontSize: 10.5, fontWeight: 700, color: C.accent, cursor: "pointer", textDecoration: "underline" }}>
+                  Mark closed
+                </span>
+              )}
             </button>
           );
         })}
@@ -908,6 +919,7 @@ export default function CrmClientsPage() {
           {mobileTab === "matches" && matchesPane}
         </div>
         {curateScreen}
+        {closing && <MarkClosedSheet client={closing} onClose={() => setClosing(null)} onToast={showToast} />}
         <Toast {...(toast ?? {})} />
       </div>
     );
@@ -921,6 +933,7 @@ export default function CrmClientsPage() {
         {matchesPane}
       </div>
       {curateScreen}
+      {closing && <MarkClosedSheet client={closing} onClose={() => setClosing(null)} onToast={showToast} />}
       <Toast {...(toast ?? {})} />
     </div>
   );

@@ -257,6 +257,13 @@ export function AuthProvider({ children }) {
         // dropped into the phone-less fallback is a bug the visitor sees.
         await adoptLeadIntake(sbUser);
       } catch { /* best-effort */ }
+      try {
+        // Arrived on a friend's /r/<code> link: tag this account Referred by them
+        // (moved_in.sql). Loaded only when a code is waiting.
+        let waiting = "";
+        try { waiting = localStorage.getItem("moveazy_ref") || ""; } catch { /* private mode */ }
+        if (waiting) await (await import("../lib/movedIn")).claimStoredReferral();
+      } catch { /* best-effort */ }
     })();
 
     try {

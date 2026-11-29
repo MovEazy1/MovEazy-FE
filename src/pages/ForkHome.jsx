@@ -14,7 +14,7 @@
  * asks for a number (or not, for a signed-in or known visitor), then opens the
  * AI broker, or goes straight to saved matches; "List my flat" is auth-gated.
  */
-import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight, BadgeCheck, CalendarCheck, ClipboardList, Globe, Home, Megaphone, MessageCircle, ShieldCheck, Sparkles, UserRound, Zap,
@@ -41,6 +41,15 @@ import { fetchMyTenantProfile, loadTenantProfile } from "../lib/tenantProfile";
 const AIBroker = lazy(() => import("../components/AIBroker"));
 const TenantHome = lazy(() => import("./tenant/TenantHome"));
 const TenantSignIn = lazy(() => import("./tenant/TenantSignIn"));
+const MovedIn = lazy(() => import("./movedIn/MovedIn"));
+
+// The moved-in page this device last saw for this account (moved_in.sql), so a
+// closed client's home draws at once instead of flashing the search home first.
+const MOVED_KEY = (uid) => `moveazy_moved_in:${uid}`;
+function cachedMovedIn(uid) {
+  if (!uid) return null;
+  try { return JSON.parse(localStorage.getItem(MOVED_KEY(uid)) || "null"); } catch { return null; }
+}
 const Cream = () => <div style={{ minHeight: "100vh", background: "#F4F2ED" }} />;
 
 /* ── copy: kept to the bone ─────────────────────────────────────────────── */
@@ -164,6 +173,20 @@ export default function ForkHome({ tenantEntry = false }) {
     return () => { alive = false; };
   }, [user]);
 
+  // Closed by the CRM (by us or outside): the home becomes their moved-in page.
+  const [movedIn, setMovedIn] = useState(() => cachedMovedIn(user?.uid));
+  const loadMovedIn = useCallback(async () => {
+    const uid = user?.uid;
+    if (!uid) { setMovedIn(null); return; }
+    try {
+      const d = await (await import("../lib/movedIn")).fetchMovedIn(null);
+      const keep = d?.ok ? d : null;
+      setMovedIn(keep);
+      try { keep ? localStorage.setItem(MOVED_KEY(uid), JSON.stringify(keep)) : localStorage.removeItem(MOVED_KEY(uid)); } catch { /* ignore */ }
+    } catch { /* offline: whatever the device last knew stands */ }
+  }, [user?.uid]);
+  useEffect(() => { setMovedIn(cachedMovedIn(user?.uid)); loadMovedIn(); }, [user?.uid, loadMovedIn]);
+
   // "List my Flat" — auth-gate, then open the inventory listing form.
   // Wait out the persisted-session restore before deciding: without this, a
   // signed-in visitor who clicks right after page load can see a false
@@ -275,14 +298,16 @@ export default function ForkHome({ tenantEntry = false }) {
     return (
       <div style={{ background: "#F4F2ED", minHeight: "100vh" }}>
         <MovEazyNav active="home" onFindFlat={find} />
-        <Suspense fallback={<Cream />}><TenantHome
+        {movedIn?.ok ? (
+          <Suspense fallback={<Cream />}><MovedIn data={movedIn} onReload={loadMovedIn} onList={() => listMyFlat()} /></Suspense>
+        ) : <Suspense fallback={<Cream />}><TenantHome
           underNav
           name={user.name}
           profile={{ name: user.name, phone: user.phone, ...tenantProfile }}
           onFind={() => startFlatSearch()}
           onList={() => listMyFlat()}
           onProfile={() => navigate("/tenant-profile")}
-        /></Suspense>
+        /></Suspense>}
         {flows}
       </div>
     );

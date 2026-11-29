@@ -14,7 +14,8 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
-import { CalendarClock, MessageCircle, UserPlus, X } from "lucide-react";
+import { CalendarClock, CheckCircle2, MessageCircle, UserPlus, X } from "lucide-react";
+import { MarkClosedSheet } from "./MarkClosed";
 import { useCrm } from "./CrmShell";
 import { Btn, C, Chip } from "./crmUi";
 import { whatsappUrl } from "../../lib/crmSettings";
@@ -310,7 +311,7 @@ function useClientAreas(client) {
  * The two buttons. `client` when the caller has the row; otherwise `clientId`
  * (and a name for the sheet's title) and the shell's copy is used.
  */
-export function FollowUpActions({ client: given, clientId, name = "", phone = "", partner = true, sm = true, onSaved, onToast, style }) {
+export function FollowUpActions({ client: given, clientId, name = "", phone = "", partner = true, close = true, sm = true, onSaved, onToast, style }) {
   const crm = useCrm();
   const client = useMemo(() => {
     const id = given?.id ?? clientId;
@@ -324,6 +325,7 @@ export function FollowUpActions({ client: given, clientId, name = "", phone = ""
   if (!client.id || !canWrite) return null;
   const next = client.next_follow_up_at;
   const late = next && new Date(next).getTime() < shownAt;
+  const closed = client.status === "closed_by_us" || client.status === "closed_outside";
 
   const saved = (row, outcome) => {
     crm?.patchClient?.(row);
@@ -342,7 +344,11 @@ export function FollowUpActions({ client: given, clientId, name = "", phone = ""
         <CalendarClock size={13} /> {next ? whenLabel(next).replace(/, (\d)/, " $1") : "Follow up"}
       </Btn>
       {partner && <Btn sm={sm} onClick={() => setOpen("partner")} title="Assign a broker partner"><UserPlus size={13} /> Assign partner</Btn>}
+      {close && !closed && <Btn sm={sm} onClick={() => setOpen("close")} title="Closed by us or outside — then send their feedback link"><CheckCircle2 size={13} /> Mark closed</Btn>}
       {open === "fu" && <FollowUpSheet client={client} onClose={() => setOpen("")} onSaved={saved} />}
+      {open === "close" && (
+        <MarkClosedSheet client={client} onClose={() => setOpen("")} onToast={onToast} onDone={(row) => onSaved?.(row)} />
+      )}
       {open === "partner" && (
         <AssignPartnerSheet client={client} areas={areas} onClose={() => setOpen("")}
           onDone={(r) => onToast?.(r.added?.length ? `Assigned to ${r.added.map((a) => a.name).join(", ")}` : "No new partner assigned")} />

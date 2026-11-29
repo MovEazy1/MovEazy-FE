@@ -76,6 +76,7 @@ const CrmShell = lazy(() => import("./pages/crm/CrmShell"));
 const CrmAppAnalyticsPage = lazy(() => import("./pages/crm/CrmAppAnalyticsPage"));
 const CrmClientsPage = lazy(() => import("./pages/crm/CrmClientsPage"));
 const CrmPipelinePage = lazy(() => import("./pages/crm/CrmPipelinePage"));
+const CrmFeedbackPage = lazy(() => import("./pages/crm/CrmFeedbackPage"));
 const CrmPropertiesPage = lazy(() => import("./pages/crm/CrmPropertiesPage"));
 const CrmPropertyForm = lazy(() => import("./pages/crm/CrmPropertyForm"));
 const CrmBrokersPage = lazy(() => import("./pages/crm/CrmBrokersPage"));
@@ -98,6 +99,8 @@ const CrmRentAgreementsPage = lazy(() => import("./pages/crm/CrmRentAgreementsPa
 // Rent agreements: the person's own agreements + request form, the party sign
 // page, and the vendor app (vendor.moveazy.co.in). See rent_agreements.sql.
 const RentAgreements = lazy(() => import("./pages/RentAgreements"));
+const MovedInPage = lazy(() => import("./pages/movedIn/MovedInPage"));
+const ReferralLanding = lazy(() => import("./pages/movedIn/ReferralLanding"));
 const RentSign = lazy(() => import("./pages/RentSign"));
 const VendorApp = lazy(() => import("./pages/vendor/VendorApp"));
 // The broker app. Its own route tree: at /partners here, and at the root of
@@ -389,6 +392,9 @@ function AppRoutes() {
         <Route path="/find/societies" element={<FindSocieties />} />
         <Route path="/find/societies/:code" element={<FindSocietyPage />} />
         <Route path="/my-visit/:id" element={<TenantLiveVisit />} />
+        {/* Once the CRM closes a client: feedback, rent agreement, refer a friend (moved_in.sql). */}
+        <Route path="/moved-in/:token" element={<MovedInPage />} />
+        <Route path="/r/:code" element={<ReferralLanding />} />
         <Route path="/societies" element={<ExploreSocieties />} />
         <Route path="/societies/:code" element={<SocietyPage />} />
         <Route path="/owners/*" element={<OwnerApp />} />
@@ -488,6 +494,7 @@ function AppRoutes() {
           <Route path="visits" element={<CrmVisitsPage />} />
           <Route path="notifications" element={<CrmNotificationsPage />} />
           <Route path="payments" element={<CrmPaymentsPage />} />
+          <Route path="feedback" element={<CrmFeedbackPage />} />
           <Route path="app-analytics" element={<CrmAppAnalyticsPage />} />
           <Route path="team" element={<CrmTeamPage />} />
           <Route path="settings" element={<CrmSettingsPage />} />

@@ -19,6 +19,8 @@ import { Btn, C, Chip, Empty, TempDot, deadlineLabel, inr, relTime } from "./crm
 import RequirementFields from "./RequirementFields";
 import PriorityControl from "./PriorityControl";
 import { FollowUpActions } from "./FollowUpControls";
+import { ClosePrompt, FeedbackLinkButton, SendFeedbackPrompt } from "./MarkClosed";
+import ClientReferral from "./ClientReferral";
 import PropertyQuickView from "./PropertyQuickView";
 import { ClientBrokerActivity, ClientTenantViews } from "./CrmTenantViews";
 import { SendDealsButtons } from "./CrmDealsPage";
@@ -491,77 +493,6 @@ function RequirementCard({ req, isOverride, canEdit, onChange, onReset, inferred
   );
 }
 
-/* ── Closing ──────────────────────────────────────────────────────────────── */
-
-function ClosePrompt({ status, reasons, onCancel, onConfirm }) {
-  const outside = status === "closed_outside";
-  const [reason, setReason] = useState(outside ? reasons[0] ?? "Other" : "");
-  const [propertyId, setPropertyId] = useState("");
-  const [rent, setRent] = useState("");
-  const [brokerage, setBrokerage] = useState("");
-  const [creditDate, setCreditDate] = useState("");
-
-  return (
-    <div className="crm-card" style={{ borderColor: outside ? C.textMute : C.accent, display: "flex", flexDirection: "column", gap: 10 }}>
-      <span className="crm-label" style={{ color: outside ? C.textMute : C.accent }}>
-        {outside ? "Closed outside — why?" : "Closed by us — the details"}
-      </span>
-
-      {outside ? (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {reasons.map((r) => (
-            <Chip key={r} on={reason === r} onClick={() => setReason(r)}>{r}</Chip>
-          ))}
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label">Property</span>
-              <input className="crm-input" value={propertyId} placeholder="MZ-XXXXXX"
-                onChange={(e) => setPropertyId(e.target.value.toUpperCase())} />
-            </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label">Rent agreed</span>
-              <input className="crm-input crm-num" type="number" value={rent} placeholder="44000"
-                onChange={(e) => setRent(e.target.value)} />
-            </label>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label">MovEazy brokerage</span>
-              <input className="crm-input crm-num" type="number" value={brokerage} placeholder="11250"
-                onChange={(e) => setBrokerage(e.target.value)} />
-            </label>
-            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label">Expected credit date</span>
-              <input className="crm-input" type="date" value={creditDate}
-                onChange={(e) => setCreditDate(e.target.value)} />
-            </label>
-          </div>
-        </>
-      )}
-
-      <div style={{ display: "flex", gap: 7 }}>
-        <Btn variant="primary"
-          onClick={() => onConfirm({
-            reason, propertyId,
-            rent: rent === "" ? null : Number(rent),
-            brokerage: brokerage === "" ? null : Number(brokerage),
-            creditDate,
-          })}>
-          Confirm
-        </Btn>
-        <Btn onClick={onCancel}>Cancel</Btn>
-      </div>
-      <p className="crm-mute" style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>
-        This marks their profile as no longer searching, so the site stops sending them matches.
-        {outside ? "" : " The deal then appears on the payments list awaiting the money."}
-      </p>
-    </div>
-  );
-}
-
 /* ── The pane ─────────────────────────────────────────────────────────────── */
 
 export default function ClientRecord({
@@ -572,6 +503,7 @@ export default function ClientRecord({
 }) {
   const [activities, setActivities] = useState([]);
   const [pendingClose, setPendingClose] = useState(null);
+  const [justClosed, setJustClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -641,6 +573,7 @@ export default function ClientRecord({
       // setClientStatus logged a staff "status" activity; fold it in so the
       // client leaves Fresh now, not after the next reload.
       onContactLogged(client.id, "status");
+      if (CLOSED_STATUSES.includes(status)) setJustClosed(true);
       setPendingClose(null);
       refreshActivities();
     } catch (e) {
@@ -780,9 +713,14 @@ export default function ClientRecord({
           </div>
         </div>
 
+        {justClosed && CLOSED_STATUSES.includes(client.status) && !pendingClose && (
+          <SendFeedbackPrompt client={client} onToast={onToast} onDone={() => setJustClosed(false)} />
+        )}
         {pendingClose && (
           <ClosePrompt
             status={pendingClose}
+            referred={!!client.referred_by}
+            busy={busy}
             reasons={settings?.closedOutsideReasons ?? []}
             onCancel={() => setPendingClose(null)}
             onConfirm={({ reason, propertyId, rent, brokerage, creditDate }) =>
@@ -894,6 +832,8 @@ export default function ClientRecord({
             {client.closed_rent ? ` · ${inr(client.closed_rent)}` : ""}
           </p>
         )}
+        <ClientReferral client={client} canWrite={canWrite} onPatch={onPatch} onToast={onToast} onChanged={refreshActivities}
+          linkButton={canWrite ? <FeedbackLinkButton client={client} onToast={onToast} /> : null} />
       </div>
     </div>
   );
