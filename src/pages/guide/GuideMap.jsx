@@ -20,7 +20,8 @@ const chokeIcon = (on) => L.divIcon({ className: "", html: `<div class="rg-choke
 const officeIcon = (color, letter) => L.divIcon({
   className: "", html: `<div class="rg-office" style="background:${color}"><span>${letter}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30],
 });
-const badgeIcon = (n) => L.divIcon({ className: "", html: `<div class="rg-badge">${n}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+// Sits just above the area's name label, not on it.
+const badgeIcon = (n) => L.divIcon({ className: "", html: `<div class="rg-badge">${n}</div>`, iconSize: [28, 28], iconAnchor: [14, 40] });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const labelIcon = (name, rent) => L.divIcon({
   className: "", html: `<div class="rg-arealabel">${esc(name)}${rent ? `<small>${esc(rent)}</small>` : ""}</div>`, iconSize: [0, 0],
