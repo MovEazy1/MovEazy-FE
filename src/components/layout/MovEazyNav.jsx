@@ -32,11 +32,11 @@ const OWNERS_URL = "https://owners.moveazy.co.in/";
 
 const LINK_BASE = {
   color: "#CBD9D5", fontWeight: 600, fontSize: "clamp(12px,1vw,14px)",
-  padding: "10px clamp(9px,1.1vw,18px)", borderRadius: 100, whiteSpace: "nowrap", flex: "none",
+  padding: "10px clamp(6px,.75vw,18px)", borderRadius: 100, whiteSpace: "nowrap", flex: "none",
 };
 const LINK_ACTIVE = {
   ...LINK_BASE, background: "#5EEAD4", color: "#04211D", fontWeight: 700,
-  padding: "10px clamp(11px,1.3vw,20px)",
+  padding: "10px clamp(9px,1vw,20px)",
 };
 
 function FlatIcon() {
@@ -475,7 +475,7 @@ export default function MovEazyNav({ active = "", transparentAtTop = false, onFi
           {/* Which city the flats are from (lib/cities.js): switch any time. */}
           <CitySwitch style={{ marginRight: "auto" }} />
 
-          <div className="mzn-nav-links" style={{ display: "flex", alignItems: "center", gap: "clamp(1px,.3vw,6px)", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.09)", borderRadius: 100, padding: 4, flex: "0 1 auto", minWidth: 0, maxWidth: 780, overflowX: "auto", scrollbarWidth: "none", justifyContent: "center", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)", maskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)" }}>
+          <div className="mzn-nav-links" style={{ display: "flex", alignItems: "center", gap: "clamp(1px,.2vw,6px)", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.09)", borderRadius: 100, padding: 4, flex: "0 1 auto", minWidth: 0, maxWidth: 860, overflowX: "auto", scrollbarWidth: "none", justifyContent: "safe center", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)", maskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)" }}>
             <Link to="/" className="mzn-nav-link" style={active === "home" ? LINK_ACTIVE : LINK_BASE}>Home</Link>
             <Link to="/how-it-works" className="mzn-nav-link" style={active === "how" ? LINK_ACTIVE : LINK_BASE}>How it Works</Link>
             <Link to="/rental-guide" className="mzn-nav-link" style={active === "guide" ? LINK_ACTIVE : LINK_BASE} title="Bangalore Rental Guide">Guide</Link>
