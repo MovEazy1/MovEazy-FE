@@ -1,16 +1,21 @@
 /**
- * The renting tips under the map: short cards that open into a picture and a
- * few lines. The words are the team's to change (CRM → Rental guide → Tips:
- * a blank line starts a new paragraph, "- " starts a list item); the
- * pictures, the budget calculator and the visit checklist are built in.
+ * The renting guide under the map: one open article, a section per topic,
+ * each with its picture or tool beside the words on a laptop (the rent
+ * timeline, the brokerage budget calculator, the visit checklist, the rent
+ * agreement at a glance). The contents rail (GuideContents) jumps between them.
+ *
+ * The words are the team's to change (CRM → Rental guide → Words: a blank
+ * line starts a new paragraph, "- " starts a list point); the pictures and
+ * tools are built in.
  */
 import { useMemo, useState } from "react";
-import { BadgeCheck, CalendarClock, ChevronDown, ClipboardCheck, Droplets, FileSignature, Scale, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarClock, ClipboardCheck, Droplets, FileSignature, Scale, TrendingUp, Wallet } from "lucide-react";
 import { brokerageBudget, inr } from "../../lib/guide/plan";
 
-/** The tips' default words. `short` is the one line under the title. */
+/** The sections' default words. `nav` is the contents label, `short` the line under the title. */
 export const TIP_DEFAULTS = {
   timing: {
+    nav: "Timing & rent",
     title: "Timing decides your rent",
     short: "Why ready-to-move flats are cheaper",
     body: `While the old tenant is still living there and the move-in date is weeks away, owners usually ask the current rent plus 10–15%.
@@ -21,6 +26,7 @@ Once the flat is lying empty, every day costs the owner — and the price keeps 
     take: "Always look at flats that are ready for immediate move-in. Book early for a later date and you'll usually pay more.",
   },
   demand: {
+    nav: "Demand & supply",
     title: "It's demand and supply",
     short: "Why good flats go in days",
     body: `Rent in Bangalore is pure demand and supply. Areas next to the big tech parks have far more people looking than flats free, so the good ones go in days and owners don't need to bargain.
@@ -29,6 +35,7 @@ A flat that's free right now has to be filled now; a flat free in six weeks has 
     take: "Shortlist fast, visit the same day, and decide when the numbers work.",
   },
   budget: {
+    nav: "Broker or not? Your budget",
     title: "Broker or not? Do the maths",
     short: "Your real budget, over your whole stay",
     body: `Don't fixate on "broker" or "without broker". What matters is what you pay over your whole stay.
@@ -39,6 +46,7 @@ We did exactly this across the flats we track: flats through brokers usually gav
     take: "Explore every option in your budget, with brokerage and without, and compare the total.",
   },
   ownerpays: {
+    nav: "'Owner-pays' websites",
     title: "Why rents look higher on 'owner-pays' websites",
     short: "The fee you can't see is still in your rent",
     body: `Some websites don't charge tenants. They charge the owners instead.
@@ -47,6 +55,7 @@ Owners don't swallow that cost — they push the rent up to make up for it. So y
     take: "A lower one-time fee can cost more than a higher rent. Always compare the total for your stay.",
   },
   how: {
+    nav: "How MovEazy works",
     title: "How MovEazy works",
     short: "We're mapping every broker in Bangalore",
     body: `Brokers hold the best on-ground inventory in Bangalore. Most good flats — especially the ready-to-move ones — reach a local broker long before they show up online.
@@ -55,6 +64,7 @@ So we're mapping every broker in the city and bringing their flats to you in one
     take: "Tell us where you work and what you need — we bring you flats from every broker in your best areas.",
   },
   checks: {
+    nav: "Water, power & society",
     title: "Water, power & society checks",
     short: "The things you find out only after moving in",
     body: `- Water: Cauvery supply, or borewell and tankers? Ask how much the society spends on tankers in summer.
@@ -64,26 +74,35 @@ So we're mapping every broker in the city and bringing their flats to you in one
 - Parking: a covered slot of your own, or first come first served?`,
     take: "Ask the society office, not only the owner.",
   },
-  agreement: {
-    title: "Agreement & yearly hike",
-    short: "What to check before you sign",
-    body: `- Agreements are usually for 11 months. Get the renewal hike written in — 5–10% a year is common.
-- Notice period (usually 1–2 months) and any lock-in period.
-- What can be taken from the deposit when you leave (painting, cleaning) and when it will be returned — in writing.
-- The owner's ID and proof of ownership; who pays for repairs.
-- Keep a dated photo record of the flat's condition on move-in day.`,
-    take: "If it isn't written in the agreement, it wasn't agreed.",
-  },
   visit: {
+    nav: "Visit checklist",
     title: "Visit checklist",
     short: "Tick these off on every visit",
-    body: "",
+    body: "Take this with you. Tick each one off in the flat — it takes five minutes and saves months of regret.",
     take: "",
+  },
+  agreement: {
+    nav: "Rent agreement & deposit",
+    title: "Rent agreement & security deposit",
+    short: "The standard terms in Bangalore — and what to get in writing",
+    body: `- Security deposit: usually 3–6 months' rent in Bangalore. It's negotiable — pay it by bank transfer, get a receipt, and write the exact amount in the agreement.
+- Deposit refund: write when it comes back (ideally the day you hand over the keys) and that only unpaid dues and damage backed by bills can be taken from it.
+- Painting and cleaning: owners usually take a fixed amount when you leave, often up to a month's rent. Agree the number before you sign, not when you move out.
+- 11-month agreement: most Bangalore agreements are for 11 months on e-stamp paper, because a lease over a year has to be registered. The stamp duty for 11 months is small.
+- Rent and yearly hike: the rent, the due date, and the renewal hike (5–10% a year is common) — all in writing.
+- Lock-in and notice: a lock-in of up to 6 months is common, then 1–2 months' notice from either side. Check what you owe if you leave during the lock-in.
+- Maintenance and bills: who pays the society maintenance, and the electricity (BESCOM) and water bills. Note the meter readings on move-in day.
+- Inventory: list every fitting and appliance, with photos of the flat's condition, signed by both of you.
+- Owner check: see the owner's ID and proof of ownership (tax receipt or sale deed), or a power of attorney if someone signs for them.
+- Police verification: many societies ask for the tenant's police verification — it can be done online.`,
+    take: "If it isn't written in the agreement, it wasn't agreed.",
   },
 };
 
-export const TIP_ORDER = ["timing", "demand", "budget", "ownerpays", "how", "checks", "agreement", "visit"];
-const ICONS = { timing: CalendarClock, demand: TrendingUp, budget: Wallet, ownerpays: Scale, how: BadgeCheck, checks: Droplets, agreement: FileSignature, visit: ClipboardCheck };
+/** The order on the page: the rent agreement and deposit at the bottom. */
+export const TIP_ORDER = ["timing", "demand", "budget", "ownerpays", "how", "checks", "visit", "agreement"];
+const ICONS = { timing: CalendarClock, demand: TrendingUp, budget: Wallet, ownerpays: Scale, how: BadgeCheck, checks: Droplets, visit: ClipboardCheck, agreement: FileSignature };
+export const sectionId = (k) => `rg-s-${k}`;
 
 const VISIT_ITEMS = [
   "Damp or seepage on walls and ceilings", "Sunlight and air in every room", "Water pressure in every tap and shower",
@@ -92,12 +111,32 @@ const VISIT_ITEMS = [
   "Wardrobes, fittings and flooring", "Security, CCTV and the gate", "The street after dark",
 ];
 
+/** The agreement at a glance (beside the points). */
+const AT_A_GLANCE = [
+  ["Security deposit", "3–6 months' rent"],
+  ["Agreement", "11 months, e-stamp"],
+  ["Yearly hike", "5–10%"],
+  ["Lock-in", "Up to 6 months"],
+  ["Notice", "1–2 months"],
+  ["Painting on exit", "Agree upfront"],
+];
+
 /** "- a\n- b" → list, blank line → paragraph. */
 function Body({ text }) {
   const blocks = String(text || "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   return blocks.map((b, i) => {
-    const lines = b.split("\n").map((l) => l.trim());
-    if (lines.every((l) => l.startsWith("- "))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</ul>;
+    const lines = b.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.every((l) => l.startsWith("- "))) {
+      return (
+        <ul key={i} className="rg-points">
+          {lines.map((l, j) => {
+            const t = l.slice(2);
+            const m = /^([^:]{2,40}):\s+(.*)$/.exec(t);
+            return <li key={j}>{m ? <><b>{m[1]}:</b> {m[2]}</> : t}</li>;
+          })}
+        </ul>
+      );
+    }
     return <p key={i}>{b}</p>;
   });
 }
@@ -113,7 +152,7 @@ function Timeline() {
       </defs>
       <line x1="20" y1="150" x2="500" y2="150" stroke="#E4E1D8" strokeWidth="2" />
       <line x1="20" y1="118" x2="500" y2="118" stroke="#B9C9C4" strokeDasharray="4 5" />
-      <text x="500" y="112" textAnchor="end" fontSize="12" fill="#5C6B67" fontWeight="700">old tenant's rent</text>
+      <text x="20" y="112" fontSize="12" fill="#5C6B67" fontWeight="700">old tenant's rent</text>
       <path d="M30 46 C 140 48, 200 70, 280 92 S 420 128, 495 140" fill="none" stroke="url(#rgTl)" strokeWidth="6" strokeLinecap="round" />
       <circle cx="30" cy="46" r="8" fill="#DC2626" /><circle cx="280" cy="92" r="8" fill="#F59E0B" /><circle cx="495" cy="140" r="8" fill="#10B981" />
       <text x="30" y="28" fontSize="14" fontWeight="800" fill="#0B1A17">+10–15%</text>
@@ -136,6 +175,7 @@ function BudgetCalc() {
   const stay = `${Number(years)} year${Number(years) === 1 ? "" : "s"}`;
   return (
     <div className="rg-calc">
+      <p className="rg-side-kicker">Budget calculator</p>
       <label>How many years will you stay?
         <input inputMode="decimal" value={years} aria-label="Years you'll stay"
           onChange={(e) => setYears(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 4))} />
@@ -157,55 +197,76 @@ function BudgetCalc() {
 function VisitList() {
   const [done, setDone] = useState(() => new Set());
   return (
-    <ul className="rg-check">
-      {VISIT_ITEMS.map((item) => (
-        <li key={item}>
-          <label className={done.has(item) ? "is-done" : ""}>
-            <input type="checkbox" checked={done.has(item)} onChange={() => setDone((s) => { const n = new Set(s); if (n.has(item)) n.delete(item); else n.add(item); return n; })} />
-            {item}
-          </label>
-        </li>
-      ))}
-    </ul>
+    <div className="rg-side-card">
+      <p className="rg-side-kicker">Tick as you go · {done.size}/{VISIT_ITEMS.length}</p>
+      <ul className="rg-check">
+        {VISIT_ITEMS.map((item) => (
+          <li key={item}>
+            <label className={done.has(item) ? "is-done" : ""}>
+              <input type="checkbox" checked={done.has(item)} onChange={() => setDone((s) => { const n = new Set(s); if (n.has(item)) n.delete(item); else n.add(item); return n; })} />
+              {item}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-export default function GuideTips({ tips = {}, brokers = 0 }) {
-  const [open, setOpen] = useState(() => new Set(["timing", "budget"]));
-  const merged = useMemo(() => Object.fromEntries(TIP_ORDER.map((k) => [k, { ...TIP_DEFAULTS[k], ...(tips?.[k] || {}) }])), [tips]);
-  const toggle = (k) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+function AgreementGlance() {
   return (
-    <section aria-labelledby="rg-tips-h">
+    <div className="rg-side-card">
+      <p className="rg-side-kicker">Bangalore at a glance</p>
+      <dl className="rg-glance">
+        {AT_A_GLANCE.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      <a className="rg-go rg-go--mint" href="/rent" style={{ textDecoration: "none", marginTop: 14 }}>
+        Get your rent agreement done <ArrowRight size={18} />
+      </a>
+      <p className="rg-note" style={{ marginTop: 8 }}>Stamped and e-signed by owner and tenant — with MovEazy.</p>
+    </div>
+  );
+}
+
+/** What sits beside a section's words on a laptop (below them on a phone). */
+const SIDE = { timing: () => <div className="rg-side-card"><Timeline /></div>, budget: BudgetCalc, visit: VisitList, agreement: AgreementGlance };
+
+/** The article's entries for the contents rail and chip bar. */
+export const tipContents = () => TIP_ORDER.map((k) => ({ id: sectionId(k), label: TIP_DEFAULTS[k].nav }));
+
+export default function GuideTips({ tips = {}, brokers = 0 }) {
+  const merged = useMemo(() => Object.fromEntries(TIP_ORDER.map((k) => [k, { ...TIP_DEFAULTS[k], ...(tips?.[k] || {}) }])), [tips]);
+  return (
+    <div className="rg-article" aria-labelledby="rg-tips-h">
       <div className="rg-tips-head">
         <p className="th-kicker">Renting in Bangalore</p>
         <h2 className="rg-h2" id="rg-tips-h">What nobody tells you before you rent</h2>
       </div>
-      <div className="rg-tips">
-        {TIP_ORDER.map((k) => {
-          const t = merged[k];
-          const Icon = ICONS[k];
-          const isOpen = open.has(k);
-          return (
-            <article key={k} className={`rg-tip${isOpen ? " is-open" : ""}`}>
-              <button type="button" className="rg-tip-head" onClick={() => toggle(k)} aria-expanded={isOpen}>
-                <span className="rg-tip-ic"><Icon size={21} /></span>
-                <span className="rg-tip-t"><b>{t.title}</b><span>{t.short}</span></span>
-                <ChevronDown className="rg-tip-chev" size={20} />
-              </button>
-              {isOpen && (
-                <div className="rg-tip-body">
-                  {k === "timing" && <Timeline />}
-                  <Body text={t.body} />
-                  {k === "budget" && <BudgetCalc />}
-                  {k === "how" && brokers > 0 && <p className="rg-take"><b>{Number(brokers).toLocaleString("en-IN")} brokers</b> mapped so far — and counting.</p>}
-                  {k === "visit" && <VisitList />}
-                  {t.take && <p className="rg-take">{t.take}</p>}
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
-    </section>
+      {TIP_ORDER.map((k, i) => {
+        const t = merged[k];
+        const Icon = ICONS[k];
+        const Side = SIDE[k];
+        return (
+          <section key={k} id={sectionId(k)} className={`rg-sec${Side ? " has-side" : ""}`} aria-labelledby={`${sectionId(k)}-h`}>
+            <header className="rg-sec-head">
+              <span className="rg-tip-ic"><Icon size={21} /></span>
+              <div>
+                <p className="rg-sec-num">{String(i + 1).padStart(2, "0")}</p>
+                <h3 id={`${sectionId(k)}-h`}>{t.title}</h3>
+                <p className="rg-sec-short">{t.short}</p>
+              </div>
+            </header>
+            <div className="rg-sec-body">
+              <div className="rg-sec-text">
+                <Body text={t.body} />
+                {k === "how" && brokers > 0 && <p className="rg-take"><b>{Number(brokers).toLocaleString("en-IN")} brokers</b> mapped so far — and counting.</p>}
+                {t.take && <p className="rg-take">{t.take}</p>}
+              </div>
+              {Side && <div className="rg-sec-side"><Side /></div>}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }

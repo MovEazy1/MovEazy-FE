@@ -179,7 +179,7 @@ function WordsTab({ draft, setDraft }) {
           onChange={(e) => setDraft((d) => ({ ...d, brokers: Number(e.target.value.replace(/[^\d]/g, "")) || 0 }))} />
       </label>
       <p style={{ margin: 0, fontSize: 12.5, color: C.textDim }}>A blank line starts a new paragraph; a line starting with “- ” is a list point. Leave a box as it is to keep our wording.</p>
-      {TIP_ORDER.filter((k) => k !== "visit").map((k) => {
+      {TIP_ORDER.map((k) => {
         const t = { ...TIP_DEFAULTS[k], ...(draft.tips[k] || {}) };
         return (
           <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: "grid", gap: 8 }}>

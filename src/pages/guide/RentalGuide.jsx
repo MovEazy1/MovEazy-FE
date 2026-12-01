@@ -28,7 +28,8 @@ import { mergeSettings } from "../../lib/guide/engine";
 import { decodePlan, encodePlan, peopleFor, planSummary, ready, timeLabel } from "../../lib/guide/plan";
 import { heatImage, useGuideEngine } from "./useGuideEngine";
 import GuidePlanner from "./GuidePlanner";
-import GuideTips from "./GuideTips";
+import GuideTips, { tipContents } from "./GuideTips";
+import GuideContents from "./GuideContents";
 import { GUIDE_CSS } from "./guideCss";
 
 const GuideMap = lazy(() => import("./GuideMap"));
@@ -37,6 +38,9 @@ const METRO_DATES = [["", "Metro today"], ["2027-06", "Mid 2027"], ["2028-03", "
 const LAYERS = [["jams", "Jams"], ["metro", "Metro"], ["societies", "Societies"], ["rents", "Rents"]];
 const JAM_LEGEND = [["#16A34A", "Moving"], ["#EAB308", "Slow"], ["#F97316", "Crawling"], ["#DC2626", "Jammed"]];
 const HEAT_LEGEND = [["#10B981", "Easy"], ["#84CC16", "Within limit"], ["#F59E0B", "Up to 25% over"], ["#F97316", "Up to 60% over"], ["#EF4444", "Far over"]];
+
+/** The page's contents: the map first, then every section of the guide. */
+const CONTENTS = [{ id: "rg-s-map", label: "Find your area" }, ...tipContents()];
 
 const isPhone = () => typeof window !== "undefined" && window.innerWidth <= 980;
 
@@ -221,7 +225,7 @@ export default function RentalGuide() {
       <style>{SITE_CSS + GUIDE_CSS}</style>
       <MovEazyNav active="guide" transparentAtTop onFindFlat={() => navigate("/find")} />
       <header className="rg-band rg-hero">
-        <div className="th-wrap rg-band-in">
+        <div className="rg-wrap rg-band-in">
           <p className="rg-kicker">{guide.label} Rental Guide</p>
           <h1 className="rg-h1">Find <em>where to live</em> in {guide.label} — before you find the flat.</h1>
           <p className="rg-sub">Tell us where you work and when. We map every office-hour jam, choke point and metro line (today's and the ones coming) and show the areas that fit your commute — for you, your partner or your flatmates.</p>
@@ -232,57 +236,64 @@ export default function RentalGuide() {
         </div>
       </header>
 
-      <main className="th-wrap rg-main">
-        <div className="rg-tool" ref={toolRef}>
-          <div className="rg-start">
-            <GuidePlanner part="start" group={group} people={people} onGroup={chooseGroup} />
-          </div>
-          <div className="rg-rest">
-            <GuidePlanner part="rest" group={group} people={people} offices={base?.offices || []} result={result} busy={busy} loading={!remote || !base} error={error || engine.failed}
-              focusKey={focus?.key} rents={remote?.rents || []} picking={picking} sent={sent} sending={sending}
-              onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick} onShow={() => run()}
-              onEdit={() => { setResult(null); setSent(false); }} onFocus={setFocus} onShare={share} sharing={sharing} onSend={send} />
-            {shareMsg && <p className="rg-note" role="status">{shareMsg}</p>}
-          </div>
+      <main className="rg-wrap rg-main">
+        {/* There is more than the map: the contents, as chips on a phone and a rail on a laptop. */}
+        <GuideContents variant="bar" items={CONTENTS} />
+        <div className="rg-page">
+          <aside className="rg-railcol"><GuideContents items={CONTENTS} /></aside>
+          <div className="rg-content">
+            <div className="rg-tool" id="rg-s-map" ref={toolRef}>
+              <div className="rg-start">
+                <GuidePlanner part="start" group={group} people={people} onGroup={chooseGroup} />
+              </div>
+              <div className="rg-rest">
+                <GuidePlanner part="rest" group={group} people={people} offices={base?.offices || []} result={result} busy={busy} loading={!remote || !base} error={error || engine.failed}
+                  focusKey={focus?.key} rents={remote?.rents || []} picking={picking} sent={sent} sending={sending}
+                  onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick} onShow={() => run()}
+                  onEdit={() => { setResult(null); setSent(false); }} onFocus={setFocus} onShare={share} sharing={sharing} onSend={send} />
+                {shareMsg && <p className="rg-note" role="status">{shareMsg}</p>}
+              </div>
 
-          <div className="rg-mapcol">
-            <div className="rg-controls">
-              <div className="rg-clock">
-                <button type="button" className="rg-play" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause the jam timer" : "Play the jam timer"}>
-                  {playing ? <Pause size={17} /> : <Play size={17} />}
-                </button>
-                <b>Weekday {timeLabel(hour)}</b>
-                <input type="range" min={7} max={23} step={0.5} value={hour} onChange={(e) => { setPlaying(false); setHour(Number(e.target.value)); }} aria-label="Time of day for the jams" />
+              <div className="rg-mapcol">
+                <div className="rg-controls">
+                  <div className="rg-clock">
+                    <button type="button" className="rg-play" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause the jam timer" : "Play the jam timer"}>
+                      {playing ? <Pause size={17} /> : <Play size={17} />}
+                    </button>
+                    <b>Weekday {timeLabel(hour)}</b>
+                    <input type="range" min={7} max={23} step={0.5} value={hour} onChange={(e) => { setPlaying(false); setHour(Number(e.target.value)); }} aria-label="Time of day for the jams" />
+                  </div>
+                  <div className="rg-chips">
+                    {METRO_DATES.map(([v, l]) => <button type="button" key={l} className={`rg-chip${when === v ? " is-on" : ""}`} aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
+                    <span style={{ width: 8 }} />
+                    {LAYERS.map(([k, l]) => <button type="button" key={k} className={`rg-chip rg-chip--soft${layers[k] ? " is-on" : ""}`} aria-pressed={layers[k]} onClick={() => setLayers((s) => ({ ...s, [k]: !s[k] }))}>{l}</button>)}
+                  </div>
+                </div>
+                <div className="rg-mapbox">
+                  {picking && (
+                    <div className="rg-pickbar">Tap where {people.find((p) => p.id === picking)?.label || "you"} work{people.find((p) => p.id === picking)?.label === "Me" ? "" : "s"}
+                      <button type="button" onClick={() => setPicking(null)}>Cancel</button></div>
+                  )}
+                  {showMap && ready2 ? (
+                    <Suspense fallback={<div className="rg-mapwait">Loading the map…</div>}>
+                      <GuideMap guide={guide} settings={settings} shapes={shapes} hour={hour} when={when} layers={layers} societies={societies}
+                        rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={result?.ranked}
+                        focus={focus} picking={picking} onPick={onPick} />
+                    </Suspense>
+                  ) : <div className="rg-mapwait">Loading the map…</div>}
+                </div>
+                <div className="rg-legend" style={{ marginTop: 10 }}>
+                  {(heat ? HEAT_LEGEND : JAM_LEGEND).map(([c, l]) => <span key={l}><i className={heat ? "sq" : ""} style={{ background: c }} />{l}</span>)}
+                  <span><i className="sq" style={{ background: "#DC2626", borderRadius: 99 }} />Choke point jammed</span>
+                  <span><i style={{ background: "repeating-linear-gradient(90deg,#2563EB 0 4px,transparent 4px 9px)" }} />Metro coming</span>
+                </div>
+                <p className="rg-note" style={{ marginTop: 8 }}>Typical weekday times from our own road model (OpenStreetMap roads, tuned by our team) — not live traffic. Each area's "Check on Google Maps" opens the live route.</p>
               </div>
-              <div className="rg-chips">
-                {METRO_DATES.map(([v, l]) => <button type="button" key={l} className={`rg-chip${when === v ? " is-on" : ""}`} aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
-                <span style={{ width: 8 }} />
-                {LAYERS.map(([k, l]) => <button type="button" key={k} className={`rg-chip rg-chip--soft${layers[k] ? " is-on" : ""}`} aria-pressed={layers[k]} onClick={() => setLayers((s) => ({ ...s, [k]: !s[k] }))}>{l}</button>)}
-              </div>
             </div>
-            <div className="rg-mapbox">
-              {picking && (
-                <div className="rg-pickbar">Tap where {people.find((p) => p.id === picking)?.label || "you"} work{people.find((p) => p.id === picking)?.label === "Me" ? "" : "s"}
-                  <button type="button" onClick={() => setPicking(null)}>Cancel</button></div>
-              )}
-              {showMap && ready2 ? (
-                <Suspense fallback={<div className="rg-mapwait">Loading the map…</div>}>
-                  <GuideMap guide={guide} settings={settings} shapes={shapes} hour={hour} when={when} layers={layers} societies={societies}
-                    rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={result?.ranked}
-                    focus={focus} picking={picking} onPick={onPick} />
-                </Suspense>
-              ) : <div className="rg-mapwait">Loading the map…</div>}
-            </div>
-            <div className="rg-legend" style={{ marginTop: 10 }}>
-              {(heat ? HEAT_LEGEND : JAM_LEGEND).map(([c, l]) => <span key={l}><i className={heat ? "sq" : ""} style={{ background: c }} />{l}</span>)}
-              <span><i className="sq" style={{ background: "#DC2626", borderRadius: 99 }} />Choke point jammed</span>
-              <span><i style={{ background: "repeating-linear-gradient(90deg,#2563EB 0 4px,transparent 4px 9px)" }} />Metro coming</span>
-            </div>
-            <p className="rg-note" style={{ marginTop: 8 }}>Typical weekday times from our own road model (OpenStreetMap roads, tuned by our team) — not live traffic. Each area's "Check on Google Maps" opens the live route.</p>
+
+            <GuideTips tips={overrides?.tips} brokers={Number(overrides?.brokers) || 0} />
           </div>
         </div>
-
-        <GuideTips tips={overrides?.tips} brokers={Number(overrides?.brokers) || 0} />
       </main>
 
       <RequirePhoneFirst open={Boolean(gate)} onClose={() => setGate(null)}
