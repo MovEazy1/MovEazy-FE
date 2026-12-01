@@ -6,48 +6,17 @@
  *   2  Societies — partner-onboarded and researched ones, with filters (society_public.sql)
  *   3  Steal Deals of the Week — this week's dates
  *   4  Deal of the Day — one per flat type, ends at midnight
- *   5  Bangalore Flat Renting Guide — coming soon, Notify me
+ *   5  Bangalore Rental Guide — /rental-guide (map: commutes, jams, metro, tips)
  *
- * "Notify me" notes the interest on their CRM record (lead_types.sql); only
- * browsing keeps a lead Probable.
+ * Only browsing keeps a lead Probable.
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BellRing, BookOpen, Check, Flame, ListChecks, Map as MapIcon, Timer } from "lucide-react";
+import { ArrowRight, BookOpen, Flame, ListChecks, Map as MapIcon, Timer } from "lucide-react";
 import { FindShell, useFindGate } from "./findKit";
 import { DAY_KINDS, fetchDealsFeed, untilMidnightIst, weekLabel } from "../../lib/deals";
-import { addLeadInterest } from "../../lib/leadIntake";
 import { fetchLiveSocieties } from "../../lib/societyPartners";
 import { cityLabel, useSiteCity } from "../../lib/cities";
-
-const SOON_KEY = "mz-notify-me";
-const readSoon = () => { try { return JSON.parse(localStorage.getItem(SOON_KEY) || "[]"); } catch { return []; } };
-
-function SoonCard({ id, icon: Icon, title, text }) {
-  const [asked, setAsked] = useState(() => readSoon().includes(id));
-  const [busy, setBusy] = useState(false);
-  const notify = async () => {
-    setBusy(true);
-    await addLeadInterest(id);
-    try { localStorage.setItem(SOON_KEY, JSON.stringify([...new Set([...readSoon(), id])])); } catch { /* not remembered */ }
-    setAsked(true);
-    setBusy(false);
-  };
-  return (
-    <div className="fh-card fh-card--soon">
-      <div className="fh-card-head"><span className="fh-ic fh-ic--soon"><Icon size={22} /></span><span className="fh-soon">Coming soon</span></div>
-      <h2>{title}</h2>
-      <p>{text}</p>
-      {asked ? (
-        <span className="fh-asked"><Check size={17} /> We&apos;ll tell you on WhatsApp when it&apos;s live</span>
-      ) : (
-        <button type="button" className="fh-cta fh-cta--soft" onClick={notify} disabled={busy}>
-          <BellRing size={17} /> {busy ? "Saving…" : "Notify me"}
-        </button>
-      )}
-    </div>
-  );
-}
 
 export default function FindHub() {
   const navigate = useNavigate();
@@ -105,8 +74,12 @@ export default function FindHub() {
             <span className="fh-cta">See today&apos;s deals <ArrowRight size={17} /></span>
           </button>
 
-          <SoonCard id="renting_guide" icon={BookOpen} title="Bangalore Flat Renting Guide"
-            text="Traffic choke points, what your budget gets you in each area, and everything a newcomer should know before renting in Bengaluru." />
+          <button type="button" className="fh-card" onClick={() => navigate("/rental-guide")}>
+            <div className="fh-card-head"><span className="fh-ic"><BookOpen size={22} /></span><span className="fh-tag">New</span></div>
+            <h2>Bangalore Rental Guide</h2>
+            <p>Where to live for your office — office-hour jams, choke points, today&apos;s and upcoming metro, and what nobody tells you before you rent.</p>
+            <span className="fh-cta">Open the guide <ArrowRight size={17} /></span>
+          </button>
         </div>
       )}
       <style>{HUB_CSS}</style>
@@ -137,12 +110,6 @@ const HUB_CSS = `
 .fh-cta--mint { align-self: flex-start; background: #5EEAD4; color: #04211D; border-radius: 999px; padding: 14px 24px; margin-top: 10px; font-size: 16.5px;
   box-shadow: 0 14px 34px rgba(94,234,212,.3); }
 
-.fh-card--soon { cursor: default; background: #FBFAF6; }
-.fh-card--soon:hover { transform: none; box-shadow: 0 10px 30px rgba(4,33,29,.06); }
-.fh-ic--soon { background: #F1ECE2; color: #8A6A2A; }
-.fh-soon { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8A6A2A; background: #F6EBD3; padding: 6px 11px; border-radius: 999px; }
-.fh-cta--soft { align-self: flex-start; border: 1.5px solid #04211D; background: #fff; color: #04211D; border-radius: 999px; padding: 11px 18px; cursor: pointer; font: inherit; font-weight: 800; }
-.fh-cta--soft:disabled { opacity: .6; }
 .fh-asked { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 7px; font-weight: 800; color: #0E7C68; font-size: 14.5px; }
 
 @media (max-width: 760px) {

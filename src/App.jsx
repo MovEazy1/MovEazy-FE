@@ -96,6 +96,7 @@ const CrmSocietyProspectsPage = lazy(() => import("./pages/crm/CrmSocietyProspec
 const CrmDealsPage = lazy(() => import("./pages/crm/CrmDealsPage"));
 const CrmSocietyLeadsPage = lazy(() => import("./pages/crm/CrmSocietyLeadsPage"));
 const CrmRentAgreementsPage = lazy(() => import("./pages/crm/CrmRentAgreementsPage"));
+const CrmRentalGuidePage = lazy(() => import("./pages/crm/CrmRentalGuidePage"));
 // Rent agreements: the person's own agreements + request form, the party sign
 // page, and the vendor app (vendor.moveazy.co.in). See rent_agreements.sql.
 const RentAgreements = lazy(() => import("./pages/RentAgreements"));
@@ -115,6 +116,7 @@ const DealOfTheDay = lazy(() => import("./pages/find/DealOfTheDay"));
 // Societies MovEazy partners onboarded, and each one's page (society_partners.sql).
 const FindSocieties = lazy(() => import("./pages/find/FindSocieties"));
 const FindSocietyPage = lazy(() => import("./pages/find/FindSocietyPage"));
+const RentalGuide = lazy(() => import("./pages/guide/RentalGuide"));
 // A visit with a MovEazy partner: meeting spot, "I am coming", live map (partner_live_visits.sql).
 const TenantLiveVisit = lazy(() => import("./pages/TenantLiveVisit"));
 const TenantVisitBubble = lazy(() => import("./pages/TenantLiveVisit").then((m) => ({ default: m.TenantVisitBubble })));
@@ -391,6 +393,9 @@ function AppRoutes() {
         <Route path="/find/deal-of-the-day" element={<DealOfTheDay />} />
         <Route path="/find/societies" element={<FindSocieties />} />
         <Route path="/find/societies/:code" element={<FindSocietyPage />} />
+        {/* The map-first renting guide (pages/guide), city-ready; /bangalore-rental-guide always opens Bangalore's. */}
+        <Route path="/rental-guide" element={<RentalGuide />} />
+        <Route path="/bangalore-rental-guide" element={<RentalGuide />} />
         <Route path="/my-visit/:id" element={<TenantLiveVisit />} />
         {/* Once the CRM closes a client: feedback, rent agreement, refer a friend (moved_in.sql). */}
         <Route path="/moved-in/:token" element={<MovedInPage />} />
@@ -501,6 +506,7 @@ function AppRoutes() {
           <Route path="areas" element={<CrmAreasPage />} />
           <Route path="society-prospects" element={<CrmSocietyProspectsPage />} />
           <Route path="deals" element={<CrmDealsPage />} />
+          <Route path="rental-guide" element={<CrmRentalGuidePage />} />
           <Route path="rent-agreements" element={<CrmRentAgreementsPage />} />
           <Route path="society-leads" element={<CrmSocietyLeadsPage />} />
           <Route path="society-prospects/:id" element={<CrmSocietyProspectsPage />} />

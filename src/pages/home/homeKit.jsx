@@ -100,6 +100,7 @@ export function SiteFooter({ onFind, onList }) {
           <div><h4>Renters</h4><ul>
             <li><a href="#" onClick={(e) => { e.preventDefault(); onFind(); }}>Find a home</a></li>
             <li><Link to="/how-it-works">How it works</Link></li>
+            <li><Link to="/rental-guide">Bangalore rental guide</Link></li>
             <li><Link to="/about">About us</Link></li>
           </ul></div>
           <div><h4>Owners &amp; brokers</h4><ul>

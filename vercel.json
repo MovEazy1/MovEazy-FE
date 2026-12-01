@@ -193,6 +193,26 @@
       "destination": "/find-deal-of-the-day.html"
     },
     {
+      "source": "/rental-guide",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.moveazy.co.in"
+        }
+      ],
+      "destination": "/rental-guide.html"
+    },
+    {
+      "source": "/bangalore-rental-guide",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.moveazy.co.in"
+        }
+      ],
+      "destination": "/bangalore-rental-guide.html"
+    },
+    {
       "source": "/((?!api/|assets/|join/).*)",
       "has": [
         {

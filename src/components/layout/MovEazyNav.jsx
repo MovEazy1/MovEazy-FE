@@ -5,7 +5,7 @@
  * Every page renders this so the navigation is identical site-wide. It carries
  * its own <style> block and scroll listener, so a page only has to drop it in.
  *
- * @param {"home"|"how"|"about"|"register-broker"|"my-properties"|"superadmin"|""} active — link to highlight
+ * @param {"home"|"how"|"guide"|"about"|"register-broker"|"my-properties"|"superadmin"|""} active — link to highlight
  * @param {boolean} transparentAtTop — true only on the dark hero home page, where
  *   the bar starts see-through and fades in a background as you scroll. Every
  *   other page keeps the solid bar so the light-background pages stay readable.
@@ -478,6 +478,7 @@ export default function MovEazyNav({ active = "", transparentAtTop = false, onFi
           <div className="mzn-nav-links" style={{ display: "flex", alignItems: "center", gap: "clamp(1px,.3vw,6px)", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.09)", borderRadius: 100, padding: 4, flex: "0 1 auto", minWidth: 0, maxWidth: 780, overflowX: "auto", scrollbarWidth: "none", justifyContent: "center", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)", maskImage: "linear-gradient(to right, transparent 0, black 14px, black calc(100% - 14px), transparent 100%)" }}>
             <Link to="/" className="mzn-nav-link" style={active === "home" ? LINK_ACTIVE : LINK_BASE}>Home</Link>
             <Link to="/how-it-works" className="mzn-nav-link" style={active === "how" ? LINK_ACTIVE : LINK_BASE}>How it Works</Link>
+            <Link to="/rental-guide" className="mzn-nav-link" style={active === "guide" ? LINK_ACTIVE : LINK_BASE} title="Bangalore Rental Guide">Guide</Link>
             <Link to="/about" className="mzn-nav-link" style={active === "about" ? LINK_ACTIVE : LINK_BASE}>About Us</Link>
             {/* Redundant with the avatar dropdown's "Post my Existing Flat" once
                signed in, and the pill row is tight — only a logged-out visitor
@@ -584,6 +585,7 @@ export default function MovEazyNav({ active = "", transparentAtTop = false, onFi
           <div className={`mzn-sheet ${menuOpen ? "is-open" : ""}`} role="menu">
             <Link to="/" className={`mzn-sheet-link ${active === "home" ? "is-active" : ""}`}>Home</Link>
             <Link to="/how-it-works" className={`mzn-sheet-link ${active === "how" ? "is-active" : ""}`}>How it Works</Link>
+            <Link to="/rental-guide" className={`mzn-sheet-link ${active === "guide" ? "is-active" : ""}`}>Rental Guide</Link>
             <Link to="/about" className={`mzn-sheet-link ${active === "about" ? "is-active" : ""}`}>About Us</Link>
             <button type="button" className="mzn-sheet-link" onClick={closeThen(registerOwner)}>
               Register as an Owner<span className="mzn-badge-new">new</span>

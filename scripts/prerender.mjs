@@ -57,11 +57,30 @@ const SITE_FONTS = ["sora-latin-800", "manrope-latin-600", "manrope-latin-700", 
 const ROUTE_FONTS = {
   "/how-it-works": SITE_FONTS, "/about": SITE_FONTS,
   "/find": SITE_FONTS, "/find/steal-deals": SITE_FONTS, "/find/deal-of-the-day": SITE_FONTS,
+  "/rental-guide": SITE_FONTS, "/bangalore-rental-guide": SITE_FONTS,
   "/contact": ["sora-latin-800", "manrope-latin-700", "manrope-latin-400", "manrope-latin-600", "inter-latin-700"],
   "/terms": POLICY_FONTS, "/privacy": POLICY_FONTS, "/refund-policy": POLICY_FONTS, "/delivery-policy": POLICY_FONTS,
   "/auth": ["inter-latin-600", "inter-latin-400", "inter-latin-500"],
   "/matches": ["manrope-latin-400", "manrope-latin-700"],
 };
+
+/** Pages with their own title and share preview (WhatsApp/Facebook read these from the HTML). */
+const GUIDE_META = {
+  title: "Bangalore Rental Guide — where to live for your office | MovEazy",
+  description: "Find where to live in Bangalore before you find the flat: office-hour jams, choke points, today's and upcoming metro, gated societies and renting tips — for you, your partner or flatmates. Free.",
+};
+const ROUTE_META = { "/rental-guide": GUIDE_META, "/bangalore-rental-guide": GUIDE_META };
+const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+function withMeta(html, path) {
+  const m = ROUTE_META[path];
+  if (!m) return html;
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${attr(m.title)}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${attr(m.description)}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${attr(m.title)}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${attr(m.description)}$2`)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1https://www.moveazy.co.in${path}$2`);
+}
 
 // In <head>, so it runs before the first paint: a signed-in visitor
 // (Supabase keeps the session in localStorage as sb-<project>-auth-token) or
@@ -215,7 +234,7 @@ for (const p of PAGES) {
     page = page.replace("</head>", `${HEAD}
 </head>`).replace(/<head>/, (m) => `${m}${fontPreloads(p.fonts)}`);
   }
-  writeFileSync(join(dist, p.file), page);
+  writeFileSync(join(dist, p.file), withMeta(page, p.page));
 }
 // Every other page and host: the shell, its code started after the first paint too.
 writeFileSync(join(dist, "app.html"), shell);

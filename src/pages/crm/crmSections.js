@@ -3,7 +3,7 @@
  * and top-bar titles. `scope` hides a section from whoever lacks it.
  */
 import {
-  BarChart3, Bell, Briefcase, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
+  BarChart3, Bell, BookOpen, Briefcase, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
   Map as MapIcon, MapPin, MessageCircle, QrCode, ScanLine, Settings, ShieldCheck, Smartphone, Star, UserPlus, Users, Wallet, Wrench,
 } from "lucide-react";
 import { SCOPES } from "../../lib/adminScopes";
@@ -38,6 +38,8 @@ export const RAIL = [
   // Gated societies around HSR the team is bringing on: the map, the people to call, the brochures.
   // What /find shows tenants: Steal Deals of the Week and Deal of the Day.
   { to: "/crm/deals", code: "DL", label: "Deals", icon: Flame, group: "Flats" },
+  // moveazy.co.in/rental-guide: choke points, jammed roads, metro dates, tip text (rental_guide.sql).
+  { to: "/crm/rental-guide", code: "RG", label: "Rental guide", icon: BookOpen, group: "Flats" },
   // Rent-agreement requests, the local vendors, per-city price and renewals.
   { to: "/crm/rent-agreements", code: "RA", label: "Rent agreements", icon: FileSignature, group: "Flats" },
   // Tenants who asked for flats in a live society, and the partner working each.

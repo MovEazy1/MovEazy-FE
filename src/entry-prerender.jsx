@@ -32,6 +32,7 @@ import SupabaseLogin from "./pages/SupabaseLogin";
 import FindHub from "./pages/find/FindHub";
 import StealDeals from "./pages/find/StealDeals";
 import DealOfTheDay from "./pages/find/DealOfTheDay";
+import RentalGuide from "./pages/guide/RentalGuide";
 import { PartnerStyles } from "./pages/partners/partnerUi";
 import { OwnerStyles } from "./pages/owners/ownerUi";
 import { SocietyStyles } from "./pages/society/societyUi";
@@ -88,6 +89,9 @@ export const ROUTES = {
   "/find": () => <FindHub />,
   "/find/steal-deals": () => <StealDeals />,
   "/find/deal-of-the-day": () => <DealOfTheDay />,
+  // The rental guide: its band, step 1 and the map's frame (the map and tips follow).
+  "/rental-guide": () => <RentalGuide />,
+  "/bangalore-rental-guide": () => <RentalGuide />,
   // A signed-out visitor's /matches (TopMatches, no preferences); signed-in ones get the plain page.
   "/matches": () => (
     <div style={{ minHeight: "100vh", background: "#fff" }}>
