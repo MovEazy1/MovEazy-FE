@@ -101,6 +101,14 @@ export default function RentalGuide() {
   const areas = useMemo(() => guide.areas(), [guide]);
   const engine = useGuideEngine({ city: guide.name, base: remote ? base : null, overrides, areas });
 
+  // A link to a section (#rg-s-agreement — or a tap on the contents before the app took over) lands on it.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!/^rg-s-[a-z]+$/.test(id)) return undefined;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 350);
+    return () => clearTimeout(t);
+  }, []);
+
   // A shared link (#p=…) opens with its plan.
   useEffect(() => {
     const plan = decodePlan(window.location.hash);
