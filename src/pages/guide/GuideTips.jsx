@@ -128,14 +128,17 @@ function Timeline() {
 
 function BudgetCalc() {
   const [rent, setRent] = useState("40000");
-  const [months, setMonths] = useState("11");
+  const [years, setYears] = useState("2");
   const R = Number(String(rent).replace(/[^\d]/g, ""));
-  const N = Number(months);
+  // Years asked (2 by default), months used: 2 years → 24 months. Half years count (1.5 → 18).
+  const N = Math.round(Number(years) * 12);
   const b = brokerageBudget(R, N);
+  const stay = `${Number(years)} year${Number(years) === 1 ? "" : "s"}`;
   return (
     <div className="rg-calc">
-      <label>How many months will you stay?
-        <input inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value.replace(/[^\d]/g, "").slice(0, 3))} aria-label="Months you'll stay" />
+      <label>How many years will you stay?
+        <input inputMode="decimal" value={years} aria-label="Years you'll stay"
+          onChange={(e) => setYears(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 4))} />
       </label>
       <label>Most rent you'd pay for a flat without brokerage (₹ a month)
         <input inputMode="numeric" value={rent} onChange={(e) => setRent(e.target.value.replace(/[^\d]/g, "").slice(0, 7))} aria-label="Most rent without brokerage" />
@@ -144,7 +147,7 @@ function BudgetCalc() {
         <div className="rg-calc-out" aria-live="polite">
           Your budget for flats with brokerage
           <b>{inr(b)} a month</b>
-          {inr(R)} − {inr(R)} ÷ {N} months. A flat with brokerage at up to {inr(b)} costs you about the same or less over {N} months as a {inr(R)} flat without — so look at both.
+          {inr(R)} − {inr(R)} ÷ {N} months ({stay}). A flat with brokerage at up to {inr(b)} costs you about the same or less over {stay} as a {inr(R)} flat without — so look at both.
         </div>
       ) : <p className="rg-note">Put in your stay and your rent to see your budget.</p>}
     </div>

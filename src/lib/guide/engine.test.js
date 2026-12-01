@@ -224,6 +224,7 @@ describe("plan", () => {
   it("the brokerage budget is R − R/N", () => {
     expect(brokerageBudget(40000, 11)).toBe(36364);
     expect(brokerageBudget(40000, 22)).toBe(38182);
+    expect(brokerageBudget(40000, 2 * 12)).toBe(38333); // the calculator's default: 2 years
     expect(brokerageBudget(40000, 0)).toBe(0);
     expect(brokerageBudget("", 11)).toBe(0);
   });
