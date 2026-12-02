@@ -22,7 +22,7 @@ const shortDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—";
 
 export const COLUMNS = [
-  { key: "id",     label: "Id",     of: (l) => l.property_id || "—" },
+  { key: "id",     label: "Code",   of: (l) => l.code || l.property_id || "—" },
   { key: "home",   label: "Home",   of: (l) => `${l.flat_type || "—"}${l.furnishing ? ` · ${l.furnishing}` : ""}` },
   { key: "area",   label: "Area",   of: (l) => l.area || "—" },
   { key: "rent",   label: "Rent",   of: (l) => inr(l.rent) || "—" },
@@ -55,7 +55,11 @@ export function matchesFilters(listing, filters = {}) {
  * looked as if it were missing from the CRM.
  */
 export function listingIdIn(query) {
-  const m = /\bMZ-[A-Z0-9]{4,}\b/i.exec(String(query ?? ""));
+  const s = String(query ?? "");
+  // The internal id (MZ-FQ5U48) or the human code (BLR-HSR-00142, BLR-00142,
+  // AE-DXB-JLT-00007) — on their own or inside a pasted link.
+  const m = /\bMZ-[A-Z0-9]{4,}\b/i.exec(s)
+    || /\b(?:[A-Z]{2}-)?[A-Z]{2,4}(?:-[A-Z0-9]{2,6})?-\d{4,}\b/i.exec(s);
   return m ? m[0].toUpperCase() : "";
 }
 
@@ -66,9 +70,10 @@ export function matchesSearch(listing, query) {
   // An id anywhere in the query is an exact lookup: someone who pasted a link
   // wants that flat, not every flat whose text happens to contain the rest.
   const id = listingIdIn(raw);
-  if (id) return String(listing.property_id ?? "").toUpperCase() === id;
+  if (id) return String(listing.property_id ?? "").toUpperCase() === id
+    || String(listing.code ?? "").toUpperCase() === id;
   const needle = raw.toLowerCase();
-  return [listing.property_id, listing.area, listing.title, listing.flat_type, listing.poster_name, listing.phone]
+  return [listing.property_id, listing.code, listing.area, listing.title, listing.flat_type, listing.poster_name, listing.phone]
     .join(" ").toLowerCase().includes(needle);
 }
 

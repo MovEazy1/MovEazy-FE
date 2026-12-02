@@ -118,7 +118,7 @@ export const setDayDeal = (day, kind, propertyId, city) =>
 
 /** WhatsApp text for sharing a deal. */
 export function dealShareUrl(listing, what = "Steal Deal") {
-  const link = `https://www.moveazy.co.in/property/${encodeURIComponent(listing.id)}`;
+  const link = `https://www.moveazy.co.in/property/${encodeURIComponent(listing.code || listing.id)}`;
   const text = `${what} on MovEazy: ${listing.title} · ${listing.price}\n${link}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

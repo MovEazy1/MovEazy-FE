@@ -98,7 +98,7 @@ export function loadAreas({ fresh = false } = {}) {
   if (inflight && !fresh) return inflight;
   inflight = (async () => {
     try {
-      const { data, error } = await supabasePublic.from("areas").select("id,city,name,chip,parent_id,sort,active").order("sort").order("name");
+      const { data, error } = await supabasePublic.from("areas").select("id,city,name,chip,parent_id,sort,active,code").order("sort").order("name");
       if (error) throw error;
       if (Array.isArray(data) && data.length) {
         publish(data, true);

@@ -266,7 +266,7 @@ export async function createInventoryItem(draft, poster) {
 // partner app only; no public select names them.
 const OPTIONAL_INVENTORY_COLS = [
   "maintenance", "floor_number", "total_floors", "partner_visible", "partner_share_pct", "property_type", "area_sqft",
-  "rent_flag",
+  "rent_flag", "code",
 ];
 
 /**
@@ -323,7 +323,7 @@ export const PUBLIC_INVENTORY_COLS =
   "bathrooms, furnishing, max_flatmates, gender_pref, occupants_allowed, maintenance, " +
   "floor_number, total_floors, " +
   "amenities, lifestyle, house_rules, title, description, images, " +
-  "cover_image_url, status, is_verified, view_count, created_at, updated_at, rent_flag";
+  "cover_image_url, status, is_verified, view_count, created_at, updated_at, rent_flag, code";
 
 /**
  * Whole listing rows, poster contact included — only the caller's own
@@ -407,11 +407,17 @@ export async function fetchMyInventory(uid) {
  */
 export async function fetchInventoryByIds(propertyIds = []) {
   if (!isSupabaseConfigured || !supabase || !propertyIds.length) return [];
-  const { data, error } = await selectTolerantly(
-    "inventory",
-    PUBLIC_INVENTORY_COLS,
-    (q) => q.in("property_id", propertyIds),
-  );
+  // A ref is either the internal property_id (MZ-…) or the pretty code
+  // (BLR-HSR-00142) — both are uppercase, so match either, case-insensitively.
+  const keys = [...new Set(propertyIds.map((k) => String(k ?? "").trim()).filter(Boolean))];
+  if (!keys.length) return [];
+  const list = (vals) => vals.map((v) => `"${v.replace(/"/g, "")}"`).join(",");
+  const up = keys.map((k) => k.toUpperCase());
+  const byIdOnly = (q) => q.in("property_id", keys);
+  const byIdOrCode = (q) => q.or(`property_id.in.(${list(keys)}),code.in.(${list(up)})`);
+  let { data, error } = await selectTolerantly("inventory", PUBLIC_INVENTORY_COLS, byIdOrCode);
+  // A pre-migration database has no `code` column: fall back to id-only.
+  if (error && isMissingColumn(error)) ({ data, error } = await selectTolerantly("inventory", PUBLIC_INVENTORY_COLS, byIdOnly));
   if (error) return [];
   return data || [];
 }
@@ -524,6 +530,7 @@ export function mapInventoryToListing(row) {
     row.posted_by === "broker" ? "Broker" : row.posted_by === "tenant" ? "Tenant" : "Owner";
   return {
     id: row.property_id,
+    code: String(row.code || "").trim(),
     lat: num(row.latitude),
     lng: num(row.longitude),
     bhk: String(row.flat_type || "").trim(),

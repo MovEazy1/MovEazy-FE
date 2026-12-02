@@ -33,6 +33,7 @@ export default function CrmAreasPage() {
   const [toast, setToast] = useState(null);
   const [draft, setDraft] = useState({ name: "", parent_id: "", chip: false });
   const [renaming, setRenaming] = useState(null); // { id, name }
+  const [coding, setCoding] = useState(null); // { id, code } — editing an area's short code
 
   const say = (message, tone = "ok") => { setToast({ message, tone }); setTimeout(() => setToast(null), 3200); };
   const on = rows.filter((r) => r.active);
@@ -82,6 +83,12 @@ export default function CrmAreasPage() {
     const name = renaming.name.trim();
     if (!name || name === byId.get(renaming.id)?.name) { setRenaming(null); return; }
     if (await run(() => saveArea({ id: renaming.id, name }), "Renamed")) setRenaming(null);
+  };
+
+  const saveCode = async () => {
+    const code = (coding.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    if (!code || code === (byId.get(coding.id)?.code || "")) { setCoding(null); return; }
+    if (await run(() => saveArea({ id: coding.id, code }), `Code set to ${code}`)) setCoding(null);
   };
 
   return (
@@ -154,6 +161,21 @@ export default function CrmAreasPage() {
                       <>
                         <strong style={{ fontSize: 14 }}>{r.name}</strong>
                         {parent && <span className="crm-mute" style={{ fontSize: 12 }}>in {parent.name}</span>}
+                        {coding?.id === r.id ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <input className="crm-input" autoFocus value={coding.code} maxLength={4} style={{ width: 70, fontFamily: "ui-monospace, monospace", textTransform: "uppercase" }}
+                              onChange={(e) => setCoding({ ...coding, code: e.target.value })}
+                              onKeyDown={(e) => { if (e.key === "Enter") saveCode(); if (e.key === "Escape") setCoding(null); }} aria-label={`Code for ${r.name}`} />
+                            <button type="button" className="crm-btn" style={{ padding: 4 }} disabled={busy} onClick={saveCode} aria-label="Save code"><Check size={14} /></button>
+                            <button type="button" className="crm-btn" style={{ padding: 4 }} onClick={() => setCoding(null)} aria-label="Cancel"><X size={14} /></button>
+                          </span>
+                        ) : (
+                          <button type="button" className="crm-btn" title="The area's short code in a property code (BLR-HSR-00142)"
+                            style={{ padding: "1px 6px", fontFamily: "ui-monospace, monospace", fontSize: 11.5, fontWeight: 700, color: C.textDim, cursor: canEdit ? "pointer" : "default" }}
+                            disabled={!canEdit} onClick={() => canEdit && setCoding({ id: r.id, code: r.code || "" })} aria-label={`Code ${r.code || "unset"} for ${r.name}`}>
+                            {r.code || "—"}
+                          </button>
+                        )}
                         {canEdit && <button type="button" className="crm-btn" style={{ padding: 3, border: "none", background: "transparent" }} onClick={() => setRenaming({ id: r.id, name: r.name })} aria-label={`Rename ${r.name}`}><Pencil size={13} color={C.textMute} /></button>}
                       </>
                     )}

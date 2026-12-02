@@ -414,7 +414,7 @@ export default function PropertyModal({
     // Built by propertyLink like every other share: /p/:id so WhatsApp previews
     // the flat, and attributed so the open isn't anonymous. This one used to
     // hand out a bare /map?listingId= — no preview, no attribution.
-    const id = String(property?.id || "");
+    const id = String(property?.code || property?.id || "");
     const method = navigator.share ? "native" : "copy";
     const url = propertyLink(id, shareVia("listing", method));
     const title = property?.title ? `MovEazy · ${property.title}` : "MovEazy listing";
@@ -1138,6 +1138,11 @@ export default function PropertyModal({
                   <MapPin size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: "2px", color: T.textMute }} />
                   <span>{property.address || property.areas || "Location not provided"}</span>
                 </p>
+                {property.code && (
+                  <p style={{ margin: "-8px 0 16px", fontSize: "12.5px", color: T.textMute, fontWeight: 700, letterSpacing: "0.04em" }}>
+                    Property code: <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", color: T.textDim }}>{property.code}</span>
+                  </p>
+                )}
 
                 {/* Rent and deposit are the pair every renter compares on. */}
                 <div

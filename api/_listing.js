@@ -91,7 +91,7 @@ export const APP_LISTING_COLS =
   "bathrooms, furnishing, max_flatmates, gender_pref, occupants_allowed, maintenance, " +
   "floor_number, total_floors, " +
   "amenities, lifestyle, house_rules, title, description, images, " +
-  "cover_image_url, status, is_verified, view_count, created_at, updated_at, rent_flag";
+  "cover_image_url, status, is_verified, view_count, created_at, updated_at, rent_flag, code";
 
 /** The flat page's row for a published flat, exactly as the app would get it, or null. Never throws. */
 export async function fetchAppListingRow(propertyId) {
@@ -99,7 +99,8 @@ export async function fetchAppListingRow(propertyId) {
   if (!/^[A-Z0-9-]{3,40}$/.test(id) || !SUPABASE_URL || !SUPABASE_KEY) return null;
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/inventory?select=${encodeURIComponent(APP_LISTING_COLS)}&property_id=in.(${encodeURIComponent(id)})`,
+      // Match the internal id OR the human code (BLR-HSR-00142), both uppercase.
+      `${SUPABASE_URL}/rest/v1/inventory?select=${encodeURIComponent(APP_LISTING_COLS)}&or=${encodeURIComponent(`(property_id.eq.${id},code.eq.${id})`)}&limit=1`,
       { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } },
     );
     if (!res.ok) return null;

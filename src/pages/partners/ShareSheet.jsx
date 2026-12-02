@@ -13,11 +13,12 @@ import { bhkLabel, customerMessage, displayLink, inr, partnerPropertyLink } from
 export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", onClose, onSent }) {
   const [qr, setQr] = useState("");
   const message = customerMessage(l, { leadName });
-
+  // New posters and QR carry the human code (BLR-HSR-00142); old links still resolve.
+  const ref = l.code || l.property_id;
 
   const showQr = async () => {
     try {
-      setQr(await QRCode.toDataURL(partnerPropertyLink(l.property_id, "qr"), { width: 560, margin: 1, color: { dark: "#111827" } }));
+      setQr(await QRCode.toDataURL(partnerPropertyLink(ref, "qr"), { width: 560, margin: 1, color: { dark: "#111827" } }));
     } catch {
       toast("Could not make a QR code", "error");
     }
@@ -45,21 +46,21 @@ export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", 
           <div style={{ minWidth: 0 }}>
             <strong style={{ display: "block" }}>{bhkLabel(l)} in {l.area}</strong>
             <span style={{ fontSize: 14 }}>{inr(l.rent)} / month</span>
-            <span style={{ display: "block", color: "#2563EB", fontSize: 13 }}>{displayLink(l.property_id)}</span>
+            <span style={{ display: "block", color: "#2563EB", fontSize: 13 }}>{displayLink(ref)}</span>
           </div>
         </div>
       </div>
 
       {qr ? (
         <div className="pz-pad" style={{ textAlign: "center" }}>
-          <img src={qr} alt={`QR code for ${displayLink(l.property_id)}`} style={{ width: "min(280px, 80vw)", borderRadius: 12, border: "1px solid var(--line)" }} />
+          <img src={qr} alt={`QR code for ${displayLink(ref)}`} style={{ width: "min(280px, 80vw)", borderRadius: 12, border: "1px solid var(--line)" }} />
           <p className="pz-meta">Customer scans this to open the property page.</p>
           <button type="button" className="pz-btn" onClick={() => setQr("")}>Back to share options</button>
         </div>
       ) : (
         <>
           <div className="pz-pad" style={{ paddingTop: 0 }}>
-            <ShareOptions url={partnerPropertyLink(l.property_id, leadPhone ? "whatsapp" : "share")} phone={leadPhone} onShare={() => onSent?.()}
+            <ShareOptions url={partnerPropertyLink(ref, leadPhone ? "whatsapp" : "share")} phone={leadPhone} onShare={() => onSent?.()}
               waLabel={leadName ? `WhatsApp ${leadName.split(" ")[0]}` : undefined} title={`${bhkLabel(l)} in ${l.area}`}
               message={message} post={`🏠 ${bhkLabel(l)} for rent in ${l.area || "Bengaluru"} — ${inr(l.rent)}/month. Photos and details:`} />
           </div>
