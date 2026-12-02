@@ -1,18 +1,24 @@
 /**
- * The rental guide's three tiny steps: who's moving → where each of you works
- * (and when, how, how long a ride is OK) → your best areas, with "Send me
- * flats here" (the only step that asks for a phone number).
+ * The rental guide's five steps: what matters to you (weightage) → who's
+ * moving → where each of you works (and when, how, how long a ride is OK) →
+ * your flat type and budget → your best areas, ranked by all of it, with
+ * "worth a stretch" areas and "Send me flats here" (the only step that asks
+ * for a phone number).
  */
 import { useEffect, useRef, useState } from "react";
-import { Bike, Briefcase, Bus, Car, Check, Heart, Loader2, MapPin, Plus, Search, Send, Share2, TrainFront, User, Users, X } from "lucide-react";
+import { ArrowRight, Bike, Briefcase, Bus, Car, Check, Heart, Loader2, MapPin, Plus, Search, Send, Share2, TrainFront, User, Users, X } from "lucide-react";
 import { searchPlaces } from "../../lib/geocode";
 import {
-  GROUPS, MAX_FLATMATES, MODE_LABELS, PERSON_COLORS, TIMES, googleMapsLink, inr, inrShort, minutesLabel, newPerson, ready, rentFor, schoolTrip,
+  GROUPS, MAX_FLATMATES, MODE_LABELS, PERSON_COLORS, TIMES, googleMapsLink, inr, inrShort, minutesLabel, newPerson, ready, schoolTrip,
 } from "../../lib/guide/plan";
+import { factorLabel } from "../../lib/guide/factors";
+import { highlights } from "../../lib/guide/rank";
+import GuidePriorities from "./GuidePriorities";
+import { AreaFacts, rentLine } from "./GuideAreaCard";
 
 const GROUP_ICONS = { solo: User, family: Heart, flatmates: Users };
 const MODE_ICONS = { car: Car, bike: Bike, metro: TrainFront, shuttle: Bus };
-const BHKS = [["1 RK", "r1"], ["1 BHK", "r1"], ["2 BHK", "r2"], ["3 BHK", "r3"]];
+const BHKS = [["1 RK"], ["1 BHK"], ["2 BHK"], ["3 BHK"], ["4 BHK"]];
 
 function OfficePicker({ person, offices, onPick, onPickOnMap, picking }) {
   const [q, setQ] = useState("");
@@ -126,86 +132,111 @@ function PersonCard({ person, index, offices, canRemove, onChange, onRemove, onP
   );
 }
 
-function AreaCard({ area, rank, people, rents, active, onFocus }) {
-  const r = rentFor(rents, area.label);
-  const rent = r?.r2 ? `2 BHK ${inrShort(r.r2)}` : r?.r1 ? `1 BHK ${inrShort(r.r1)}` : r?.r3 ? `3 BHK ${inrShort(r.r3)}` : "";
-  const over = area.mins.map((m, k) => (Number.isFinite(m.worst) ? m.worst - people[k].limit : Infinity));
-  const allOk = over.every((o) => o <= 0);
+function AreaCard({ area, rank, people, bhk, weights, levels, labelOf, active, onFocus, onArea }) {
+  const over = (area.mins || []).map((m, k) => (Number.isFinite(m.worst) ? m.worst - people[k].limit : Infinity));
+  const hl = highlights(area, weights, levels);
   return (
-    <button type="button" className={`rg-area${active ? " is-on" : ""}`} onClick={onFocus}>
-      <div className="rg-area-top">
-        <span className="rg-rank">{rank}</span>
-        <span className="rg-area-name">{area.label}</span>
-        {rent && <span className="rg-rent">{rent}</span>}
-      </div>
-      <div className="rg-mins">
-        {area.mins.map((m, k) => (
-          <span key={k} className={`rg-min ${over[k] <= 0 ? "is-ok" : "is-over"}`} title={`Morning ${minutesLabel(m.am)} · Evening ${minutesLabel(m.pm)}`}>
-            <span className="rg-dot" style={{ background: PERSON_COLORS[k % PERSON_COLORS.length], width: 9, height: 9 }} />
-            {people[k].label} {minutesLabel(m.worst)}
-          </span>
-        ))}
-      </div>
-      <p className={`rg-verdict${allOk ? " is-ok" : ""}`}>
-        {allOk
-          ? (people.length > 1 ? "Within everyone's limit" : "Within your limit")
-          : over.map((o, k) => {
-            if (o <= 0) return null;
-            return Number.isFinite(o) ? `${people[k].label} ${Math.round(o)} min over` : `No sensible ${MODE_LABELS[people[k].mode].toLowerCase()} route for ${people[k].label}`;
-          }).filter(Boolean).join(" · ")}
-      </p>
-      {active && (
-        <div className="rg-gmaps">
-          {people.map((p, k) => (
-            <a key={k} href={googleMapsLink({ lat: area.lat, lng: area.lng }, p.office, p.mode)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-              Check {people.length > 1 ? `${p.label}'s ` : ""}route on Google Maps ↗
-            </a>
+    <div className={`rg-area${active ? " is-on" : ""}`}>
+      <button type="button" className="rg-area-btn" onClick={onFocus} aria-expanded={active}>
+        <div className="rg-area-top">
+          <span className="rg-rank">{rank}</span>
+          <span className="rg-area-name">{area.label}</span>
+          <span className="rg-match" title="How well it fits what matters to you">{area.match.score}% fit</span>
+        </div>
+        {area.rent && <p className="rg-rentline">{rentLine(area.rent, bhk)}</p>}
+        <div className="rg-mins">
+          {(area.mins || []).map((m, k) => (
+            <span key={k} className={`rg-min ${over[k] <= 0 ? "is-ok" : "is-over"}`} title={`Morning ${minutesLabel(m.am)} · Evening ${minutesLabel(m.pm)}`}>
+              <span className="rg-dot" style={{ background: PERSON_COLORS[k % PERSON_COLORS.length], width: 9, height: 9 }} />
+              {people[k].label} {minutesLabel(m.worst)}{over[k] > 0 && Number.isFinite(over[k]) ? ` (+${Math.round(over[k])})` : ""}
+            </span>
           ))}
         </div>
+        {(hl.good.length > 0 || hl.bad.length > 0) && (
+          <div className="rg-hl">
+            {hl.good.map((k) => <span key={k} className="is-good">✓ {factorLabel(k)}</span>)}
+            {hl.bad.map((k) => <span key={k} className="is-bad">✗ {factorLabel(k)}</span>)}
+          </div>
+        )}
+        {hl.missesMust.length > 0 && <p className="rg-must">Doesn't meet your must-have: {hl.missesMust.map(factorLabel).join(", ")}</p>}
+      </button>
+      {active && (
+        <>
+          <AreaFacts area={area} bhk={bhk} labelOf={labelOf} onArea={onArea} />
+          <div className="rg-gmaps">
+            {people.map((p, k) => p.office && (
+              <a key={k} href={googleMapsLink({ lat: area.lat, lng: area.lng }, p.office, p.mode)} target="_blank" rel="noreferrer">
+                Check {people.length > 1 ? `${p.label}'s ` : ""}route on Google Maps ↗
+              </a>
+            ))}
+          </div>
+        </>
       )}
-    </button>
+    </div>
   );
 }
 
+function StretchCard({ s, bhk, onApply, onFocus }) {
+  const parts = [s.extraMin ? `${s.extraMin} more minutes` : "", s.extraRent ? `${inr(s.extraRent)} more a month` : ""].filter(Boolean).join(" and ");
+  return (
+    <div className="rg-stretch">
+      <button type="button" className="rg-stretch-main" onClick={onFocus}>
+        <b>{s.area.label}</b>
+        <span>{s.why.length ? `Better for ${s.why.join(" and ")}` : "A better fit for what matters to you"} — if you allow {parts}.</span>
+        {s.area.rent && <small>{rentLine(s.area.rent, bhk)}</small>}
+      </button>
+      <button type="button" className="rg-btn" onClick={onApply}>Allow {s.extraMin ? `+${s.extraMin} min` : ""}{s.extraMin && s.extraRent ? " & " : ""}{s.extraRent ? `+${inrShort(s.extraRent)}` : ""}</button>
+    </div>
+  );
+}
+
+/**
+ * The finder's steps. part "start": the current question (steps 1–4, above
+ * the map on a phone); part "rest": the results (step 5, below the map).
+ */
 export default function GuidePlanner({
-  part = "all", group, people, offices, result, busy, loading, error, focusKey, rents, picking, sent, sending,
-  onGroup, onPeople, onPickOnMap, onShow, onEdit, onFocus, onShare, sharing, onSend,
+  part = "all", step, group, people, offices, levels, weights, preset, learnedMoves, bhk, budget,
+  ranked, stretch, split, busy, loading, error, focusKey, labelOf, picking, sent, sending,
+  onLevel, onWeights, onStep, onGroup, onPeople, onPickOnMap, onBhk, onBudget, onShow, onFocus, onArea, onStretch,
+  onShare, sharing, onSend,
 }) {
-  const [bhk, setBhk] = useState("2 BHK");
-  const [budget, setBudget] = useState("");
   const [chosen, setChosen] = useState([]);
-  const top = result?.ranked?.slice(0, 5) || [];
+  const top = (ranked || []).slice(0, 5);
+  const topKey = top.map((a) => a.key).join(",");
   useEffect(() => { setChosen(top.slice(0, 3).map((a) => a.label)); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
+  }, [topKey]);
 
   const update = (i, p) => onPeople(people.map((x, k) => (k === i ? p : x)));
   const remove = (i) => onPeople(people.filter((_, k) => k !== i));
   const allReady = people.length > 0 && people.every(ready);
   const hasSchool = people.some((p) => p.school);
 
-  const start = (
-    <div className="rg-card">
-        <p className="rg-step">Step 1</p>
-        <h2 className="rg-q">Who's moving?</h2>
-        <div className="rg-groups" role="radiogroup" aria-label="Who's moving">
-          {GROUPS.map((g) => {
-            const Icon = GROUP_ICONS[g.id];
-            return (
-              <button type="button" key={g.id} role="radio" aria-checked={group === g.id} className={`rg-group${group === g.id ? " is-on" : ""}`} onClick={() => onGroup(g.id)}>
-                <Icon size={22} /> {g.label}
-              </button>
-            );
-          })}
-        </div>
-    </div>
-  );
-  if (part === "start") return start;
-  return (
-    <>
-      {part === "all" && start}
-      {group && !result && (
+  const question = (() => {
+    if (step === 1) {
+      return <GuidePriorities levels={levels} weights={weights} preset={preset} learnedMoves={learnedMoves} onLevel={onLevel} onWeights={onWeights} onNext={() => onStep(2)} />;
+    }
+    if (step === 2) {
+      return (
         <div className="rg-card">
           <p className="rg-step">Step 2</p>
+          <h2 className="rg-q">Who's moving?</h2>
+          <div className="rg-groups" role="radiogroup" aria-label="Who's moving">
+            {GROUPS.map((g) => {
+              const Icon = GROUP_ICONS[g.id];
+              return (
+                <button type="button" key={g.id} role="radio" aria-checked={group === g.id} className={`rg-group${group === g.id ? " is-on" : ""}`} onClick={() => onGroup(g.id)}>
+                  <Icon size={22} /> {g.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+    if (step === 3) {
+      return (
+        <div className="rg-card">
+          <p className="rg-step">Step 3</p>
           <h2 className="rg-q">{people.length > 1 ? "Where do you each work?" : "Where do you work?"}</h2>
           <p className="rg-hint">Office hours and how you travel change everything in Bangalore — the map works it out for a normal weekday.</p>
           <div style={{ display: "grid", gap: 12 }}>
@@ -221,46 +252,77 @@ export default function GuidePlanner({
             {group === "family" && !hasSchool && (
               <button type="button" className="rg-add" onClick={() => onPeople([...people, schoolTrip()])}><Plus size={16} /> Add kid's school</button>
             )}
-            {error && <p className="rg-err">{error}</p>}
-            <button type="button" className="rg-go" disabled={!allReady || busy || loading} onClick={onShow}>
-              {busy || (loading && allReady)
-                ? <><Loader2 size={18} className="rg-spin" /> {busy ? "Working out the commutes…" : "Getting the map ready…"}</>
-                : <><Briefcase size={18} /> Show my best areas</>}
-            </button>
-            {!allReady && <p className="rg-note">Pick {people.length > 1 ? "everyone's" : "your"} office to see the best areas.</p>}
+            <button type="button" className="rg-go" disabled={!allReady} onClick={() => onStep(4)}>Next: your flat and budget <ArrowRight size={18} /></button>
+            {!allReady && <p className="rg-note">Pick {people.length > 1 ? "everyone's" : "your"} office to go on.</p>}
           </div>
         </div>
-      )}
-
-      {result && (
+      );
+    }
+    if (step === 4) {
+      return (
         <div className="rg-card">
-          <p className="rg-step">Step 3</p>
-          <h2 className="rg-q">{people.length > 1 ? "Your best areas, together" : "Your best areas"}</h2>
-          <p className="rg-hint">Weekday office hours, the slower of your morning and evening trips. Green on the map = within {people.length > 1 ? "everyone's" : "your"} limit.</p>
-          <div className="rg-results">
-            {top.length === 0 && <p className="rg-err">We couldn't find a commute for this. Try another way of travelling or a longer ride.</p>}
-            {top.map((a, i) => (
-              <AreaCard key={a.key} area={a} rank={i + 1} people={people} rents={rents} active={focusKey === a.key} onFocus={() => onFocus(a)} />
-            ))}
-            {result.split && (
-              <div className="rg-split">
-                <b>Or take two flats.</b>{" "}
-                {result.split.groups.map((g) => `${g.people.map((k) => people[k].label).join(" + ")} in ${g.area.label}`).join(", and ")}
-                {result.split.strain <= 1 ? " — everyone within their limit." : " — far closer for everyone."}
-              </div>
-            )}
-            {people.some((p) => p.mode === "metro") && top.some((a) => a.mins.some((m) => !Number.isFinite(m.worst))) && (
-              <p className="rg-note">No sensible metro route yet for some areas — try the "Mid 2027" or "2028" metro above the map.</p>
-            )}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="rg-btn rg-btn--wa" onClick={onShare} disabled={sharing}><Share2 size={16} /> {sharing ? "Making your map…" : "Share my map"}</button>
-              <button type="button" className="rg-btn" onClick={onEdit}>Change offices</button>
+          <p className="rg-step">Step 4</p>
+          <h2 className="rg-q">Your flat and budget</h2>
+          <p className="rg-hint">We show each area's typical rent for this flat type — in a gated society when that matters to you.</p>
+          <p className="rg-label">Flat type</p>
+          <div className="rg-chips" style={{ marginBottom: 12 }}>
+            {BHKS.map(([b]) => <button type="button" key={b} className={`rg-chip${bhk === b ? " is-on" : ""}`} aria-pressed={bhk === b} onClick={() => onBhk(b)}>{b}</button>)}
+          </div>
+          <p className="rg-label">Most rent you'd pay a month</p>
+          <input className="rg-input" style={{ paddingLeft: 12, marginBottom: 12 }} inputMode="numeric" placeholder="₹50,000" value={budget ? inr(budget) : ""}
+            onChange={(e) => onBudget(Number(e.target.value.replace(/[^\d]/g, "").slice(0, 7)) || 0)} aria-label="Most rent a month" />
+          {error && <p className="rg-err">{error}</p>}
+          <button type="button" className="rg-go" disabled={busy || loading} onClick={onShow}>
+            {busy || loading
+              ? <><Loader2 size={18} className="rg-spin" /> {busy ? "Working out your best areas…" : "Getting the map ready…"}</>
+              : <><Briefcase size={18} /> Show my best areas</>}
+          </button>
+        </div>
+      );
+    }
+    return null;
+  })();
+
+  if (part === "start") return question;
+  if (step !== 5 || !ranked) return part === "all" ? question : null;
+
+  return (
+    <>
+      <div className="rg-card">
+        <p className="rg-step">Step 5</p>
+        <h2 className="rg-q">{people.length > 1 ? "Your best areas, together" : "Your best areas"}</h2>
+        <p className="rg-hint">Ranked by what matters to you — commute at office hours, {budget ? "rent for your budget, " : ""}and everything you weighed. Tap an area for its full picture.</p>
+        <div className="rg-results">
+          {top.length === 0 && <p className="rg-err">We couldn't find areas for this. Try another way of travelling or a longer ride.</p>}
+          {top.map((a, i) => (
+            <AreaCard key={a.key} area={a} rank={i + 1} people={people} bhk={bhk} weights={weights} levels={levels} labelOf={labelOf}
+              active={focusKey === a.key} onFocus={() => onFocus(a)} onArea={onArea} />
+          ))}
+          {stretch?.length > 0 && (
+            <div className="rg-stretches">
+              <p className="rg-label">Worth a stretch</p>
+              {stretch.map((s) => <StretchCard key={s.area.key} s={s} bhk={bhk} onApply={() => onStretch(s)} onFocus={() => onFocus(s.area)} />)}
             </div>
+          )}
+          {split && (
+            <div className="rg-split">
+              <b>Or take two flats.</b>{" "}
+              {split.groups.map((g) => `${g.people.map((k) => people[k].label).join(" + ")} in ${g.area.label}`).join(", and ")}
+              {split.strain <= 1 ? " — everyone within their limit." : " — far closer for everyone."}
+            </div>
+          )}
+          {people.some((p) => p.mode === "metro") && top.some((a) => (a.mins || []).some((m) => !Number.isFinite(m.worst))) && (
+            <p className="rg-note">No sensible metro route yet for some areas — try the "Mid 2027" or "2028" metro above the map.</p>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="rg-btn rg-btn--wa" onClick={onShare} disabled={sharing}><Share2 size={16} /> {sharing ? "Making your map…" : "Share my map"}</button>
+            <button type="button" className="rg-btn" onClick={() => onStep(1)}>Change what matters</button>
+            <button type="button" className="rg-btn" onClick={() => onStep(3)}>Change offices</button>
           </div>
         </div>
-      )}
+      </div>
 
-      {result && top.length > 0 && (
+      {top.length > 0 && (
         <div className="rg-card">
           <p className="rg-step">Want flats?</p>
           <h2 className="rg-q">Send me flats in these areas</h2>
@@ -277,11 +339,7 @@ export default function GuidePlanner({
                   );
                 })}
               </div>
-              <div className="rg-chips">
-                {BHKS.map(([b]) => <button type="button" key={b} className={`rg-chip${bhk === b ? " is-on" : ""}`} aria-pressed={bhk === b} onClick={() => setBhk(b)}>{b}</button>)}
-              </div>
-              <input className="rg-input" style={{ paddingLeft: 12 }} inputMode="numeric" placeholder="Max rent a month (₹)" value={budget ? inr(budget) : ""}
-                onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, "").slice(0, 7))} aria-label="Max rent a month" />
+              <p className="rg-note">{bhk}{budget ? ` · up to ${inr(budget)} a month` : ""} — change them in step 4.</p>
               <button type="button" className="rg-go rg-go--mint" disabled={!chosen.length || sending} onClick={() => onSend({ areas: chosen, bhk, budget: Number(budget) || 0 })}>
                 <Send size={18} /> {sending ? "Sending…" : "Send me flats here"}
               </button>

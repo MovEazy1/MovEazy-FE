@@ -15,7 +15,7 @@ import { rentFor } from "../../lib/guide/plan";
 const GUIDE_AREAS = Object.values(GUIDE_CITIES).flatMap((g) => g.areas().map((a) => ({ label: a.label, city: g.label })));
 
 const errText = (e) => e?.message || "Something went wrong.";
-const blank = { area: "", label: "", r1: "", r2: "", r3: "", s2: "", s3: "" };
+const blank = { area: "", label: "", r1: "", r2: "", r3: "", s2: "", s3: "", maintenance: "" };
 const toForm = (r) => Object.fromEntries(Object.keys(blank).map((k) => [k, r?.[k] == null ? "" : String(r[k])]));
 
 function Row({ row, canEdit, onSaved, say, isNew = false, onCancel, guideArea = "" }) {

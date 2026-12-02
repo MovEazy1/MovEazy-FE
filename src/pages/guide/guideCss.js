@@ -38,6 +38,73 @@ export const GUIDE_CSS = `
 .rg-intro li b { display: block; font-size: 14.5px; color: #F1F6F4; }
 .rg-intro-tip { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(94,234,212,.15); font-size: 13px; color: #CFE3DE; display: flex; gap: 8px; align-items: center; }
 
+/* Step 1: what matters — one tap per factor, then the weightage. */
+.rg-prios { display: grid; gap: 6px; }
+.rg-prio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #F1EEE7; }
+.rg-prio-l { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+.rg-seg { display: inline-flex; background: #F4F2ED; border-radius: 999px; padding: 3px; gap: 2px; }
+.rg-seg-b { border: 0; background: none; border-radius: 999px; padding: 6px 9px; font: inherit; font-size: 12px; font-weight: 800; color: #6B7A76; cursor: pointer; white-space: nowrap; }
+.rg-seg-b.is-on.is-l0 { background: #fff; color: #5C6B67; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.rg-seg-b.is-on.is-l1 { background: #E4F6F1; color: #0E5E50; }
+.rg-seg-b.is-on.is-l2 { background: #0E7C68; color: #fff; }
+.rg-seg-b.is-on.is-l3 { background: #04211D; color: #5EEAD4; }
+.rg-wts { margin-top: 16px; padding: 14px; border-radius: 16px; background: #FBFAF6; border: 1px solid var(--line); display: grid; gap: 8px; }
+.rg-wts-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rg-wts-head b { font-size: 15px; }
+.rg-wts-head span { font-size: 12.5px; color: var(--dim); flex: 1; }
+.rg-wt { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(40px, 1fr) auto; gap: 8px; align-items: center; }
+.rg-wt-l { font-size: 13px; font-weight: 700; color: var(--ink); }
+.rg-wt-bar { height: 8px; border-radius: 99px; background: #ECE8DF; overflow: hidden; }
+.rg-wt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0E7C68, #5EEAD4); border-radius: 99px; }
+.rg-wt-n { display: inline-flex; align-items: center; gap: 2px; }
+.rg-wt-n input { width: 34px; text-align: center; border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 2px; font: inherit; font-size: 13px; font-weight: 800; color: var(--ink); background: #fff; }
+.rg-wt-n b { font-size: 12px; color: var(--dim); margin-right: 2px; }
+.rg-wt-n button { width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; line-height: 1; }
+.rg-wt-n button:disabled { opacity: .35; cursor: default; }
+.rg-learnt { margin: 0; padding: 9px 11px; border-radius: 12px; background: #FFF7E6; color: #7A4F00; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: flex-start; }
+.rg-learnt svg { flex: none; margin-top: 2px; }
+
+/* Step 5: results ranked by everything that matters. */
+.rg-area-btn { display: block; width: 100%; border: 0; background: none; padding: 13px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.rg-area.is-on { border-color: #0E7C68; box-shadow: 0 0 0 3px rgba(14,124,104,.12); }
+.rg-area > .rg-facts-box, .rg-area > .rg-gmaps { padding: 0 14px 12px; margin: 0; }
+.rg-match { font-weight: 800; font-size: 12.5px; color: #0E5E50; background: #E4F6F1; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.rg-rentline { margin: 7px 0 0; font-size: 13.5px; font-weight: 700; color: #04211D; }
+.rg-hl { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
+.rg-hl span { font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 999px; }
+.rg-hl .is-good { background: #E4F6F1; color: #0E5E50; }
+.rg-hl .is-bad { background: #FDECEA; color: #B42318; }
+.rg-must { margin: 8px 0 0; font-size: 12.5px; font-weight: 800; color: #B42318; }
+.rg-facts-box { display: grid; gap: 8px; }
+.rg-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.rg-tags span { font-size: 11.5px; font-weight: 800; padding: 4px 8px; border-radius: 999px; background: #F4F2ED; color: #4A5A56; }
+.rg-dotlist { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.rg-dotlist div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rg-dotlist dt { font-size: 12px; color: var(--dim); font-weight: 700; }
+.rg-dotlist dd { margin: 0; display: inline-flex; align-items: center; gap: 4px; }
+.rg-dotlist small { font-size: 11px; color: var(--dim); font-weight: 800; }
+.rg-dots { display: inline-flex; gap: 2px; }
+.rg-dots i { width: 7px; height: 7px; border-radius: 99px; background: #E4E1D8; }
+.rg-dots i.is-on { background: #0E7C68; }
+.rg-areanote { margin: 0; font-size: 13.5px; line-height: 1.5; color: #26332F; }
+.rg-alts { margin: 0; font-size: 13px; color: var(--dim); }
+.rg-stretches { display: grid; gap: 8px; margin-top: 4px; }
+.rg-stretch { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 16px; border: 1.5px dashed #E0B354; background: #FFFAEE; }
+.rg-stretch-main { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; gap: 2px; }
+.rg-stretch-main b { font-size: 15px; }
+.rg-stretch-main span { font-size: 13px; color: #5C4A1E; line-height: 1.4; }
+.rg-stretch-main small { font-size: 12px; font-weight: 700; color: #04211D; }
+.rg-stretch .rg-btn { flex: none; min-height: 38px; font-size: 13px; }
+.rg-lens { border: 0; border-radius: 999px; padding: 9px 12px; font: inherit; font-weight: 800; font-size: 12.5px; color: #04211D; background: rgba(255,255,255,.96);
+  box-shadow: 0 6px 18px rgba(4,33,29,.14); cursor: pointer; }
+.rg-legend-h { color: var(--ink); }
+.rg-areapop { display: grid; gap: 6px; min-width: 250px; }
+.rg-areapop .rg-match { justify-self: start; }
+.rg-stepper.rg-stepper--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.rg-stepper.rg-stepper--5 button { flex-direction: column; align-items: flex-start; gap: 4px; padding: 7px 7px; }
+.rg-stepper--5 .rg-stepper-t b { font-size: 11.5px; }
+.rg-stepper--5 .rg-stepper-t small { font-size: 10.5px; }
+
 /* The panel's progress: 1 → 2 → 3, the current step lit, done ones ticked (tap to go back). */
 .rg-stepper { position: sticky; top: 0; z-index: 2; list-style: none; margin: 0 -16px; padding: 16px 16px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
   background: linear-gradient(#052723 75%, rgba(5,39,35,0)); }
@@ -103,7 +170,7 @@ export const GUIDE_CSS = `
 .rg-note { font-size: 12.5px; color: var(--dim); line-height: 1.45; margin: 0; }
 
 .rg-results { display: flex; flex-direction: column; gap: 10px; }
-.rg-area { border: 1.5px solid var(--line); border-radius: 18px; padding: 13px 14px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+.rg-area { border: 1.5px solid var(--line); border-radius: 18px; background: #fff; width: 100%; }
 .rg-area.is-on { border-color: #0E7C68; box-shadow: 0 0 0 3px rgba(14,124,104,.12); }
 .rg-area-top { display: flex; align-items: center; gap: 10px; }
 .rg-rank { width: 30px; height: 30px; border-radius: 99px; background: #04211D; color: #5EEAD4; display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
@@ -228,13 +295,14 @@ export const GUIDE_CSS = `
   .rg-stepper, .rg-intro { display: none; }
   .rg-panel .rg-card { border-color: var(--line); box-shadow: 0 10px 28px rgba(4,33,29,.06); }
   .rg-note--panel { color: var(--dim); }
-  .rg-mapcol { scroll-margin-top: 76px; }
-  .rg-rest { scroll-margin-top: 76px; }
+  .rg-start, .rg-mapcol, .rg-rest { scroll-margin-top: 136px; }
   .rg-mapbox { height: 62vh; min-height: 380px; }
   .rg-controls { position: static; margin: 0 0 10px; pointer-events: auto; }
   .rg-controls .rg-chips { flex-wrap: wrap; background: none; box-shadow: none; padding: 0; }
   .rg-controls .rg-chip { padding: 7px 12px; font-size: 13px; }
   .rg-clock { min-width: 0; flex: 1 1 100%; border-radius: 16px; box-shadow: none; }
+  .rg-lens { box-shadow: none; border: 1.5px solid var(--line); }
+  .rg-seg-b { padding: 6px 7px; font-size: 11.5px; }
   .rg-legend { position: static; background: none; box-shadow: none; padding: 0; margin-top: 10px; }
   .rg-pickbar { bottom: auto; top: 12px; }
   .rg-finder-head { margin-bottom: 12px; }

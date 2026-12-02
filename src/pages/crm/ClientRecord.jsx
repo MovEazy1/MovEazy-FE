@@ -25,6 +25,7 @@ import PropertyQuickView from "./PropertyQuickView";
 import { ClientBrokerActivity, ClientTenantViews } from "./CrmTenantViews";
 import { SendDealsButtons } from "./CrmDealsPage";
 import CitySelect from "../../components/city/CitySelect";
+import ClientGuideAnswers from "./CrmGuideAnswers";
 
 /* ── Small pieces ─────────────────────────────────────────────────────────── */
 
@@ -766,6 +767,9 @@ export default function ClientRecord({
           onChange={onRequirementChange} onReset={onRequirementReset} inferred={inferred} office={ownAnswers?.office} />
 
         <WhatTheyToldUs ownAnswers={ownAnswers} />
+
+        {/* What they told the rental guide, and how their likes have tuned it (rental_guide_areas.sql). */}
+        <ClientGuideAnswers clientId={client.id} />
 
         <PropertiesShown client={client} shortlists={shortlists} inventory={inventory} reactions={reactions}
           canEdit={canWrite} onPatchListing={onPatchListing} onToast={onToast} />

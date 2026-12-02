@@ -20,6 +20,7 @@ import { Btn, C, Chip, Toast } from "./crmUi";
 import { BASEMAP, GUIDE_CITIES } from "../../lib/guide/cities";
 import { fetchGuide, saveGuideSettings } from "../../lib/guide/guideApi";
 import { TIP_DEFAULTS, TIP_ORDER } from "../guide/GuideTips";
+import CrmGuideAreas from "./CrmGuideAreas";
 
 const errText = (e) => e?.message || "Something went wrong.";
 /** [[8,11],[17,21]] ↔ "8–11, 17–21" */
@@ -212,7 +213,7 @@ export default function CrmRentalGuidePage() {
   const [shapes, setShapes] = useState(null);
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [tab, setTab] = useState("chokes");
+  const [tab, setTab] = useState("areas");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
   const say = (message, tone = "ok") => { setToast({ message, tone }); setTimeout(() => setToast(null), 3200); };
@@ -255,7 +256,7 @@ export default function CrmRentalGuidePage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          {[["chokes", "Choke points"], ["roads", "Jammed roads"], ["metro", "Metro"], ["words", "Words & numbers"]].map(([k, l]) => <Chip key={k} on={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}
+          {[["areas", "Areas"], ["chokes", "Choke points"], ["roads", "Jammed roads"], ["metro", "Metro"], ["words", "Words & numbers"]].map(([k, l]) => <Chip key={k} on={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}
           <span style={{ flex: 1 }} />
           {tab === "chokes" && draft && <Btn sm onClick={resetChokes}>Put back our list</Btn>}
           <Btn variant="primary" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : dirty ? "Save changes" : "Saved"}</Btn>
@@ -266,6 +267,7 @@ export default function CrmRentalGuidePage() {
             {tab === "roads" && <RoadsTab draft={draft} setDraft={setDraft} base={base} />}
             {tab === "metro" && <MetroTab draft={draft} setDraft={setDraft} base={base} />}
             {tab === "words" && <WordsTab draft={draft} setDraft={setDraft} />}
+            {tab === "areas" && <CrmGuideAreas city={city} say={say} />}
           </>
         )}
       </div>

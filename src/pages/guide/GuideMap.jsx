@@ -6,12 +6,15 @@
  * colour wash and the best areas numbered.
  */
 import { useEffect, useMemo, useState } from "react";
-import { CircleMarker, ImageOverlay, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, ImageOverlay, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { chokeLoad, corridorLoad } from "../../lib/guide/engine";
-import { PERSON_COLORS, inrShort, rentFor } from "../../lib/guide/plan";
+import { PERSON_COLORS, inrShort } from "../../lib/guide/plan";
 import { BASEMAP } from "../../lib/guide/cities";
+import { fromFive, societyScore } from "../../lib/guide/factors";
+import { areaRent } from "../../lib/guide/rank";
+import { AreaFacts } from "./GuideAreaCard";
 
 const jamColor = (load) => (load >= 0.75 ? "#16A34A" : load >= 0.55 ? "#EAB308" : load >= 0.4 ? "#F97316" : "#DC2626");
 export const JAM_LEGEND = [["#16A34A", "Moving"], ["#EAB308", "Slow"], ["#F97316", "Crawling"], ["#DC2626", "Jammed"]];
@@ -86,20 +89,65 @@ function Societies({ list }) {
   });
 }
 
-function AreaLabels({ areas, rents, bhk }) {
+function AreaLabels({ areas, rents, bhk, levels }) {
   const z = useZoom();
   if (z < 12) return null;
   return areas.map((a) => {
-    const r = rentFor(rents, a.label);
-    const v = r?.[bhk] || r?.r2 || r?.r1 || r?.r3;
-    const kind = r?.[bhk] ? bhk : r?.r2 ? "r2" : r?.r1 ? "r1" : "r3";
-    const rent = v ? `${kind === "r1" ? "1" : kind === "r3" ? "3" : "2"} BHK ${inrShort(v)}` : "";
+    const r = a.rent || areaRent(rents, a.label, bhk, (levels?.society ?? 0) >= 2);
+    const rent = r ? `${bhk}${r.kind === "society" ? " society" : ""} ${inrShort(r.value)}` : "";
     return <Marker key={a.key} position={[a.lat, a.lng]} icon={labelIcon(a.label, rent)} interactive={false} />;
   });
 }
 
+const lensColor = (v) => (v === null || v === undefined ? "#94A3B8" : v >= 0.75 ? "#16A34A" : v >= 0.55 ? "#84CC16" : v >= 0.4 ? "#EAB308" : v >= 0.25 ? "#F97316" : "#DC2626");
+
+/** Each area's value under the chosen lens, 0–1 (1 = best for a renter), or null. */
+function lensValues(lens, areas, rents, bhk, levels) {
+  const out = {};
+  if (lens === "rent") {
+    const vals = areas.map((a) => [a.key, a.rent?.value ?? areaRent(rents, a.label, bhk, (levels?.society ?? 0) >= 2)?.value ?? null]);
+    const known = vals.map(([, v]) => v).filter((v) => v > 0);
+    const lo = Math.min(...known);
+    const hi = Math.max(...known);
+    for (const [k, v] of vals) out[k] = v > 0 ? (hi > lo ? 1 - (v - lo) / (hi - lo) : 0.6) : null;
+    return out;
+  }
+  for (const a of areas) {
+    const raw = a.profileScores || a.scores || {};
+    out[a.key] = lens === "match" ? (a.match ? a.match.score / 100 : null)
+      : lens === "society" ? (fromFive(raw.society) ?? societyScore(a.societies))
+      : fromFive(raw[lens]);
+  }
+  return out;
+}
+
+/** The areas as soft zones coloured by the lens; tap one for its card. */
+function AreaLens({ lens, areas, rents, bhk, levels, labelOf, onArea }) {
+  const values = useMemo(() => (lens ? lensValues(lens, areas, rents, bhk, levels) : {}), [lens, areas, rents, bhk, levels]);
+  if (!lens) return null;
+  return areas.map((a) => {
+    const v = values[a.key];
+    const color = lensColor(v);
+    const rent = a.rent || areaRent(rents, a.label, bhk, (levels?.society ?? 0) >= 2);
+    return (
+      <Circle key={`lens-${a.key}`} center={[a.lat, a.lng]} radius={Math.max(600, (Number(a.km) || 1.2) * 850)}
+        pathOptions={{ color, weight: 1.5, opacity: 0.8, fillColor: color, fillOpacity: v === null || v === undefined ? 0.06 : 0.2 }}>
+        <Tooltip sticky>{a.label}{a.match ? ` · ${a.match.score}% fit` : ""}</Tooltip>
+        <Popup maxWidth={340} minWidth={260}>
+          <div className="rg-pop rg-areapop">
+            <b>{a.label}</b>
+            {a.match && <span className="rg-match">{a.match.score}% fit for you</span>}
+            <AreaFacts area={{ ...a, rent }} bhk={bhk} labelOf={labelOf} onArea={onArea} />
+          </div>
+        </Popup>
+      </Circle>
+    );
+  });
+}
+
 export default function GuideMap({
-  guide, settings, shapes, hour, when, layers, societies, rents, areas, heat, grid, people, ranked, focus, picking, onPick, bhk = "r2",
+  guide, settings, shapes, hour, when, layers, societies, rents, areas, heat, grid, people, ranked, focus, picking, onPick, bhk = "2 BHK",
+  lens = "", lensAreas, levels, labelOf = (k) => k, onArea,
 }) {
   const offices = useMemo(() => people.map((p, i) => (p.office ? {
     lat: p.office.lat, lng: p.office.lng, name: p.office.label, who: p.label,
@@ -116,6 +164,7 @@ export default function GuideMap({
       <Picker on={Boolean(picking)} onPick={onPick} />
       <Framer offices={offices} focus={focus} />
 
+      <AreaLens lens={lens} areas={lensAreas || areas} rents={rents} bhk={bhk} levels={levels} labelOf={labelOf} onArea={onArea} />
       {heat && grid && <ImageOverlay url={heat} bounds={[[grid.s, grid.w], [grid.n, grid.e]]} opacity={0.85} className="rg-heat" zIndex={250} />}
 
       {layers.jams && shapes && roads.map((r) => {
@@ -149,7 +198,7 @@ export default function GuideMap({
       })}
 
       {layers.societies && <Societies list={societies} />}
-      {layers.rents && <AreaLabels areas={areas} rents={rents} bhk={bhk} />}
+      {layers.rents && <AreaLabels areas={lensAreas || areas} rents={rents} bhk={bhk} levels={levels} />}
 
       {layers.jams && chokes.map((c) => {
         const on = chokeLoad(c, hour) >= 0.5;

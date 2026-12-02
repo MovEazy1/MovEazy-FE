@@ -10,6 +10,7 @@
 
 const lower = (s) => String(s || "").trim().toLowerCase();
 import { expandAreas } from "../data/preferenceOptions";
+import { guideFit } from "./guide/leadFit";
 
 function toArr(v) {
   if (Array.isArray(v)) return v.map((x) => String(x || "").trim()).filter(Boolean);
@@ -157,7 +158,15 @@ export function scoreMatch(listing, requirementRaw) {
     breakdown.occupants = hit.length ? WEIGHTS.occupants : 0;
   }
 
-  const pct = possible > 0 ? Math.round((score / possible) * 100) : 0;
+  let pct = possible > 0 ? Math.round((score / possible) * 100) : 0;
+
+  // ── Their priorities (rental-guide weightage, tuned by their likes): 40% of the score when known.
+  const fit = requirementRaw?.guide ? guideFit(l, requirementRaw.guide) : null;
+  if (fit) {
+    breakdown.priorities = fit.score;
+    pct = possible > 0 ? Math.round(pct * 0.6 + fit.score * 0.4) : fit.score;
+    if (fit.strong.length) reasons.push(`Strong on what they weigh: ${fit.strong.join(", ")}`);
+  }
   return { score: blockers.length ? 0 : pct, rawScore: pct, reasons, blockers, breakdown };
 }
 

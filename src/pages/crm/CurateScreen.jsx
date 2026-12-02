@@ -28,6 +28,7 @@ import { fetchClientPasses, logActivity, passFlat, unpassFlat, upsertShortlist }
 import { fetchCuratedShares, fetchRecentCuratedShares, markCuratedSent, saveCuratedDraft } from "../../lib/curatedShares";
 import { buildTemplateVars, renderTemplate, whatsappUrl } from "../../lib/crmSettings";
 import { scoreMatch } from "../../lib/inventoryMatch";
+import { useLeadGuides } from "../../lib/guide/useLeadGuides";
 import { SCOPES } from "../../lib/adminScopes";
 import { listingMedia, listingCover, MediaItem } from "../partners/partnerMedia";
 import ThumbImg from "../../components/ThumbImg";
@@ -129,7 +130,11 @@ export default function CurateScreen({
 }) {
   // What the flats are ranked and pre-selected by: their requirement, or — with
   // nothing stated — what the flats they opened imply, same as Matches.
-  const rank = rankBy || requirement;
+  // Ranked by their requirement — and by their rental-guide weightage when they have one.
+  const guides = useLeadGuides([client.id], client.city || "Bengaluru");
+  const leadGuide = guides.get(client.id);
+  const baseRank = rankBy || requirement;
+  const rank = useMemo(() => (leadGuide ? { ...baseRank, guide: leadGuide } : baseRank), [baseRank, leadGuide]);
   const canWrite = access.has(SCOPES.CLIENTS_WRITE);
   const canEditReq = access.has(SCOPES.REQUIREMENTS_WRITE);
   const [tray, setTray] = useState([]);

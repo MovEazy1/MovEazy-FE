@@ -20,6 +20,8 @@ function bengaluruAreas() {
     { key: "haralur", label: "Haralur Road", lat: 12.9025, lng: 77.6608 },
     { key: "hosaroad", label: "Hosa Road", lat: 12.872, lng: 77.663 },
     { key: "kudlu", label: "Kudlu", lat: 12.8905, lng: 77.645 },
+    { key: "silver", label: "Silver County Road", lat: 12.8925, lng: 77.664 },
+    { key: "kasavanahalli", label: "Kasavanahalli", lat: 12.907, lng: 77.677 },
   ];
   return [
     ...extra,

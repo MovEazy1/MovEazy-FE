@@ -14,7 +14,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, MapPinned, Pause, Play, Share2, Trophy } from "lucide-react";
+import { Check, Pause, Play } from "lucide-react";
 import MovEazyNav from "../../components/layout/MovEazyNav";
 import RequirePhoneFirst from "../../components/RequirePhoneFirst";
 import { LandingStyles } from "../landing/landingKit";
@@ -23,9 +23,11 @@ import { useAuth } from "../../context/AuthContext";
 import { useSiteCity } from "../../lib/cities";
 import { hasLeadPhone, leadSnapshot, saveLead } from "../../lib/leadIntake";
 import { guideFor } from "../../lib/guide/cities";
-import { fetchGuide, fetchGuideSocieties, sendGuideFlats } from "../../lib/guide/guideApi";
+import { fetchGuide, fetchGuideAreas, fetchGuideProfile, fetchGuideSocieties, saveGuideProfile, sendGuideFlats } from "../../lib/guide/guideApi";
+import { biggestMoves, defaultLevels, weightsFromLevels } from "../../lib/guide/factors";
+import { rankAreasFor, stretchOptions } from "../../lib/guide/rank";
 import { mergeSettings } from "../../lib/guide/engine";
-import { GROUPS, decodePlan, encodePlan, peopleFor, planSummary, ready, timeLabel } from "../../lib/guide/plan";
+import { GROUPS, decodePlan, encodePlan, inrShort, newPerson, peopleFor, planSummary, ready, timeLabel } from "../../lib/guide/plan";
 import { heatImage, useGuideEngine } from "./useGuideEngine";
 import GuidePlanner from "./GuidePlanner";
 import GuideTips, { tipContents } from "./GuideTips";
@@ -36,6 +38,10 @@ const GuideMap = lazy(() => import("./GuideMap"));
 
 const METRO_DATES = [["", "Metro today"], ["2027-06", "Mid 2027"], ["2028-03", "2028"]];
 const LAYERS = [["jams", "Jams"], ["metro", "Metro"], ["societies", "Societies"], ["rents", "Rents"]];
+const LENS_LEGEND = [["#16A34A", "Great"], ["#84CC16", "Good"], ["#EAB308", "OK"], ["#F97316", "Weak"], ["#DC2626", "Poor"]];
+/** Colour the areas by… (the map's area lens). */
+const LENSES = [["", "Areas: off"], ["match", "Areas: your fit"], ["society", "Areas: gated societies"], ["walk", "Areas: walkability"],
+  ["cafes", "Areas: cafes"], ["traffic", "Areas: internal traffic"], ["rent", "Areas: rent"]];
 const JAM_LEGEND = [["#16A34A", "Moving"], ["#EAB308", "Slow"], ["#F97316", "Crawling"], ["#DC2626", "Jammed"]];
 const HEAT_LEGEND = [["#10B981", "Easy"], ["#84CC16", "Within limit"], ["#F59E0B", "Up to 25% over"], ["#F97316", "Up to 60% over"], ["#EF4444", "Far over"]];
 
@@ -47,24 +53,19 @@ const isPhone = () => typeof window !== "undefined" && window.innerWidth <= 980;
 /** After the first paint, when the browser is idle. */
 const later = (fn) => (typeof window !== "undefined" && "requestIdleCallback" in window ? window.requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 120));
 
-/** The finder's three steps, the current one lit; a done step shows what was chosen. */
-function Stepper({ step, group, people, result, onStep }) {
-  const offices = people.filter((p) => p.office).length;
-  const items = [
-    ["Who's moving", group ? GROUPS.find((g) => g.id === group)?.label : ""],
-    [people.length > 1 ? "Your offices" : "Your office", step > 2 ? `${offices} set` : ""],
-    ["Best areas", result?.ranked?.[0] ? `#1 ${result.ranked[0].label}` : ""],
-  ];
+/** The finder's five steps, the current one lit; a done step shows what was chosen (tap to go back). */
+function Stepper({ step, maxStep, summaries, onStep }) {
+  const items = ["What matters", "Who's moving", "Offices", "Flat & budget", "Best areas"];
   return (
-    <ol className="rg-stepper" aria-label="Your progress">
-      {items.map(([label, done], i) => {
+    <ol className="rg-stepper rg-stepper--5" aria-label="Your progress">
+      {items.map((label, i) => {
         const n = i + 1;
-        const state = n < step ? "done" : n === step ? "on" : "next";
+        const state = n === step ? "on" : n <= maxStep ? "done" : "next";
         return (
           <li key={n} className={`rg-stepper-i is-${state}`} aria-current={state === "on" ? "step" : undefined}>
-            <button type="button" onClick={() => onStep(n)} disabled={state === "next"}>
-              <span className="rg-stepper-n">{state === "done" ? <Check size={14} /> : n}</span>
-              <span className="rg-stepper-t"><b>{label}</b>{done && <small>{done}</small>}</span>
+            <button type="button" onClick={() => onStep(n)} disabled={state === "next"} title={summaries[i] || label}>
+              <span className="rg-stepper-n">{state === "done" ? <Check size={13} /> : n}</span>
+              <span className="rg-stepper-t"><b>{label}</b>{state === "done" && summaries[i] && <small>{summaries[i]}</small>}</span>
             </button>
           </li>
         );
@@ -87,6 +88,17 @@ export default function RentalGuide() {
   const [societies, setSocieties] = useState([]);
   const [showMap, setShowMap] = useState(false);
 
+  const [step, setStepRaw] = useState(1);
+  const [maxStep, setMaxStep] = useState(1);
+  const [levels, setLevels] = useState(() => defaultLevels());
+  const [preset, setPreset] = useState(() => weightsFromLevels(defaultLevels()));
+  const [weights, setWeights] = useState(() => weightsFromLevels(defaultLevels()));
+  const [learnedMoves, setLearnedMoves] = useState([]);
+  const [touched, setTouched] = useState(false);
+  const [bhk, setBhk] = useState("2 BHK");
+  const [budget, setBudget] = useState(0);
+  const [lens, setLens] = useState("society");
+  const [profiles, setProfiles] = useState(null);
   const [group, setGroup] = useState("");
   const [people, setPeople] = useState([]);
   const [picking, setPicking] = useState(null);
@@ -119,14 +131,42 @@ export default function RentalGuide() {
       guide.shapes().then((s) => live && setShapes(s));
       fetchGuide(guide.name).then((g) => live && setRemote(g), () => live && setRemote({ settings: {}, rents: [] }));
       fetchGuideSocieties(guide.name).then((s) => live && setSocieties(s), () => {});
+      fetchGuideAreas(guide.name).then((a) => live && setProfiles(a?.length ? a : []), () => live && setProfiles([]));
     });
     return () => { live = false; };
   }, [guide]);
 
   const overrides = remote?.settings || null;
   const settings = useMemo(() => (base ? mergeSettings(base, overrides || {}) : null), [base, overrides]);
-  const areas = useMemo(() => guide.areas(), [guide]);
-  const engine = useGuideEngine({ city: guide.name, base: remote ? base : null, overrides, areas });
+  const areas = useMemo(() => (profiles?.length ? profiles : guide.areas()), [guide, profiles]);
+  const engine = useGuideEngine({ city: guide.name, base: remote && profiles ? base : null, overrides, areas });
+  const labelOf = useCallback((k) => areas.find((a) => a.key === k)?.label || k, [areas]);
+
+  // The visitor's saved priorities and plan (and what their likes have taught us since).
+  const restored = useRef(false);
+  useEffect(() => {
+    let live = true;
+    fetchGuideProfile().then((pr) => {
+      if (!live || !pr || !pr.levels || !Object.keys(pr.levels).length) return;
+      restored.current = true;
+      setLevels(pr.levels);
+      if (pr.preset && Object.keys(pr.preset).length) setPreset(pr.preset);
+      if (pr.weights && Object.keys(pr.weights).length) setWeights(pr.weights);
+      if (pr.learned > 0) setLearnedMoves(biggestMoves(pr.preset, pr.weights, 3));
+      const plan = pr.plan || {};
+      if (plan.bhk) setBhk(plan.bhk);
+      if (plan.budget) setBudget(Number(plan.budget) || 0);
+      if (!decodePlan(window.location.hash) && plan.group && Array.isArray(plan.people) && plan.people.length) {
+        setGroup(plan.group);
+        setPeople(plan.people.map((x) => newPerson(x.label || "Me", {
+          office: Number.isFinite(x.lat) ? { label: x.office || "Office", lat: x.lat, lng: x.lng } : null,
+          mode: x.mode || "car", reachBy: x.reachBy ?? 9.5, leaveAt: x.leaveAt ?? 18.5, limit: x.limit || 45, school: Boolean(x.school),
+        })));
+        setMaxStep(4);
+      }
+    }, () => {});
+    return () => { live = false; };
+  }, []);
 
   // A link to a section (#rg-s-agreement — or a tap on the contents before the app took over) lands on it.
   useEffect(() => {
@@ -142,6 +182,23 @@ export default function RentalGuide() {
     if (plan) { setGroup(plan.group); setPeople(plan.people); }
   }, []);
 
+  const setStep = useCallback((n) => {
+    setStepRaw(n);
+    setMaxStep((m) => Math.max(m, n));
+    if (!isPhone()) panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    else setTimeout(() => toolRef.current?.querySelector(n === 5 ? ".rg-rest" : ".rg-start")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }, []);
+  const onLevel = (k, v) => {
+    const next = { ...levels, [k]: v };
+    const w = weightsFromLevels(next);
+    setLevels(next);
+    setPreset(w);
+    setWeights(w);
+    setLearnedMoves([]);
+    setTouched(true);
+  };
+  const onWeights = (w) => { setWeights(w); setTouched(true); };
+
   const run = useCallback(async (list = people, w = when) => {
     if (!list.length || !list.every(ready)) return;
     setBusy(true);
@@ -149,16 +206,53 @@ export default function RentalGuide() {
     try {
       const payload = list.map((p) => ({ lat: p.office.lat, lng: p.office.lng, mode: p.mode, reachBy: p.reachBy, leaveAt: p.leaveAt, limit: p.limit }));
       const r = await engine.compute(payload, w, group === "flatmates" && list.length > 1);
-      setResult({ ranked: r.ranked, split: r.split, cells: r.cells.map((c) => c.worst) });
+      setResult({ ranked: r.ranked, minsByKey: r.minsByKey, split: r.split, cells: r.cells.map((c) => c.worst) });
       setFocus(null);
+      setLens("match");
+      setTouched(true);
+      setStepRaw(5);
+      setMaxStep(5);
       if (isPhone()) setTimeout(() => toolRef.current?.querySelector(".rg-mapcol")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-      else setTimeout(() => panelTo(".rg-rest"), 60);
+      else panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e?.message || "Couldn't work that out. Please try again.");
     } finally {
       setBusy(false);
     }
   }, [engine, people, when, group]);
+
+  // Every area for this person, by everything they weighed; and the stretches worth making.
+  const ranked = useMemo(() => (result?.minsByKey ? rankAreasFor({
+    areas, minsByKey: result.minsByKey, people, weights, levels, rents: remote?.rents || [], bhk, budget, metro: settings?.metro, when,
+  }) : null), [result, areas, people, weights, levels, remote, bhk, budget, settings, when]);
+  const stretch = useMemo(() => (ranked ? stretchOptions(ranked, { people, budget, levels }) : []), [ranked, people, budget, levels]);
+  const applyStretch = (st) => {
+    if (st.extraMin) setPeople((list) => list.map((p) => ({ ...p, limit: Math.min(180, p.limit + st.extraMin) })));
+    if (st.extraRent) setBudget((b) => b + st.extraRent);
+    setFocus(st.area);
+  };
+  const focusArea = (k) => {
+    const a = (ranked || areas).find((x) => x.key === k);
+    if (a) setFocus(a);
+  };
+
+  // What we keep for the team (and the person's next visit): saved a moment after each change.
+  useEffect(() => {
+    if (!touched && !restored.current) return undefined;
+    if (!touched) return undefined;
+    const t = setTimeout(() => {
+      saveGuideProfile({
+        city: guide.name, levels, preset, weights,
+        plan: {
+          group, bhk, budget,
+          people: people.map((x) => ({ label: x.label, office: x.office?.label || "", lat: x.office?.lat ?? null, lng: x.office?.lng ?? null,
+            mode: x.mode, reachBy: x.reachBy, leaveAt: x.leaveAt, limit: x.limit, school: Boolean(x.school) })),
+        },
+        results: (ranked || []).slice(0, 5).map((a) => ({ key: a.key, label: a.label, score: a.match.score, mins: (a.mins || []).map((m) => Math.round(m.worst)) })),
+      }).catch(() => {});
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [touched, guide.name, levels, preset, weights, group, bhk, budget, people, ranked]);
 
   // A shared plan computes as soon as the engine can.
   const autoRan = useRef(false);
@@ -173,7 +267,7 @@ export default function RentalGuide() {
   useEffect(() => {
     setHeat(result && engine.grid ? heatImage(engine.grid, result.cells, people.map((p) => p.limit)) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, engine.grid]);
+  }, [result, engine.grid, people.map((p) => p.limit).join(",")]);
 
   // The metro date changes a metro rider's answer: work it out again.
   const lastWhen = useRef(when);
@@ -190,24 +284,19 @@ export default function RentalGuide() {
     return () => clearInterval(t);
   }, [playing]);
 
-  /** Laptop: the question panel scrolls itself to a step. */
-  const panelTo = (sel) => {
-    const panel = panelRef.current;
-    const el = panel?.querySelector(sel);
-    if (panel && el) panel.scrollTo({ top: Math.max(0, el.offsetTop - 70), behavior: "smooth" });
-  };
-
   const chooseGroup = (g) => {
-    if (g === group) return;
-    setGroup(g);
-    setPeople(peopleFor(g));
-    setResult(null);
-    setSent(false);
+    if (g !== group) {
+      setGroup(g);
+      setPeople(peopleFor(g));
+      setResult(null);
+      setSent(false);
+      if (g === "family" && (levels.schools ?? 0) === 0) onLevel("schools", 2);
+    }
     engine.start();
-    if (isPhone()) setTimeout(() => toolRef.current?.querySelector(".rg-rest")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    else setTimeout(() => panelTo(".rg-rest"), 60);
+    setTouched(true);
+    setStep(3);
   };
-  const changePeople = (list) => { setPeople(list); setResult(null); setSent(false); };
+  const changePeople = (list) => { setPeople(list); setResult(null); setSent(false); setTouched(true); };
   const startPick = (id) => {
     setPicking((cur) => (cur === id ? null : id));
     toolRef.current?.querySelector(".rg-mapcol")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -227,7 +316,7 @@ export default function RentalGuide() {
       const { drawShareCard, shareCard } = await import("./shareCard");
       const url = shareUrl();
       const blob = await drawShareCard({
-        cityLabel: guide.label, heat, grid: engine.grid, metro: settings?.metro, when, people, ranked: result?.ranked, url,
+        cityLabel: guide.label, heat, grid: engine.grid, metro: settings?.metro, when, people, ranked, url,
         shapes, roads: settings?.roads, chokes: settings?.chokes, hour,
       });
       const how = await shareCard(blob, { url, text: `Where we should live in ${guide.label} for our offices — made with MovEazy's rental guide:` });
@@ -263,7 +352,19 @@ export default function RentalGuide() {
   };
 
   const ready2 = Boolean(settings && shapes);
-  const step = !group ? 1 : !result ? 2 : 3;
+  const offices = people.filter((x) => x.office).length;
+  const summaries = [
+    `${Object.values(levels).filter((v) => v === 3).length} must-have${Object.values(levels).filter((v) => v === 3).length === 1 ? "" : "s"}`,
+    group ? GROUPS.find((g) => g.id === group)?.label : "",
+    offices ? `${offices} set` : "",
+    [bhk, budget ? inrShort(budget) : ""].filter(Boolean).join(" · "),
+    ranked?.[0] ? `#1 ${ranked[0].label}` : "",
+  ];
+  /** Back to any step already reached, or on to the next one. */
+  const goStep = (n) => {
+    if (n === 5 && !result) return;
+    if (n <= maxStep || n === step + 1) setStep(n);
+  };
   return (
     <div className="lp lp--tenant th fd">
       <LandingStyles />
@@ -273,9 +374,9 @@ export default function RentalGuide() {
         <div className="rg-wrap rg-band-in">
           <p className="rg-kicker">{guide.label} Rental Guide</p>
           <h1 className="rg-h1">Find <em>where to live</em> in {guide.label} — before you find the flat.</h1>
-          <p className="rg-sub">Tell us where you work and when. We map every office-hour jam, choke point and metro line (today's and the ones coming) and show the areas that fit your commute — for you, your partner or your flatmates.</p>
+          <p className="rg-sub">Tell us what matters to you and where you work. We map every area's gated societies, walkability, cafes and internal traffic, every office-hour jam and choke point, and the metro (today's and the ones coming) — and rank the areas that fit you, your partner or your flatmates.</p>
           <ul className="rg-facts">
-            <li>Office-hour jams</li><li>Choke points</li><li>Metro today &amp; upcoming</li><li>Gated societies</li><li>Free · no sign-up</li>
+            <li>Gated societies</li><li>Walkability &amp; cafes</li><li>Internal traffic</li><li>Office-hour jams</li><li>Metro today &amp; upcoming</li><li>Free · no sign-up</li>
           </ul>
           {fallback && <p className="rg-fallback">The guide for {siteCity} is coming soon — here's {guide.label}'s.</p>}
         </div>
@@ -290,33 +391,32 @@ export default function RentalGuide() {
             {/* The area finder: its own block, the questions in a dark panel, the map filling the rest (not a <section>: the pre-built copy keeps it). */}
             <div className="rg-finder" id="rg-s-map" ref={toolRef} role="region" aria-labelledby="rg-finder-h">
               <div className="rg-finder-head">
-                <p className="rg-finder-kicker">3 quick questions · free</p>
+                <p className="rg-finder-kicker">5 quick steps · free</p>
                 <h2 className="rg-finder-h" id="rg-finder-h">Help me finalize a perfect area for my stay</h2>
-                <p className="rg-finder-sub">Tell us who's moving and where you work. We colour the map by your peak-hour commute and rank the areas that fit — for you, your partner or your flatmates.</p>
+                <p className="rg-finder-sub">Not everything is commute. Tell us what matters — societies, cafes, walkability, traffic, rent — who's moving and where you work. We weigh it all, rank the areas that fit and tell you where a small stretch gets you more.</p>
               </div>
               <div className="rg-tool">
                 <div className="rg-panel" ref={panelRef}>
-                  <Stepper step={step} group={group} people={people} result={result}
-                    onStep={(n) => { if (n === 2 && result) { setResult(null); setSent(false); } panelRef.current?.scrollTo({ top: 0, behavior: "smooth" }); }} />
+                  <Stepper step={step} maxStep={maxStep} summaries={summaries} onStep={goStep} />
                   <div className="rg-start">
-                    <GuidePlanner part="start" group={group} people={people} onGroup={chooseGroup} />
+                    <GuidePlanner part="start" step={step} group={group} people={people} offices={base?.offices || []} levels={levels} weights={weights} preset={preset}
+                    learnedMoves={learnedMoves} bhk={bhk} budget={budget} ranked={ranked} stretch={stretch} split={result?.split}
+                    busy={busy} loading={!remote || !base || !profiles} error={error || engine.failed} focusKey={focus?.key} labelOf={labelOf}
+                    picking={picking} sent={sent} sending={sending}
+                    onLevel={onLevel} onWeights={onWeights} onStep={goStep} onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick}
+                    onBhk={(v) => { setBhk(v); setTouched(true); }} onBudget={(v) => { setBudget(v); setTouched(true); }}
+                    onShow={() => { engine.start(); run(); }} onFocus={setFocus} onArea={focusArea} onStretch={applyStretch}
+                    onShare={share} sharing={sharing} onSend={send} />
                   </div>
-                  {!group && (
-                    <div className="rg-intro">
-                      <p className="rg-intro-h">What you'll get</p>
-                      <ul>
-                        <li><MapPinned size={18} /><span><b>Your commute on the map</b>Every area coloured by your peak-hour ride, morning and evening.</span></li>
-                        <li><Trophy size={18} /><span><b>Your 5 best areas</b>Ranked so everyone's ride stays within their limit — or two flats, if that's fairer.</span></li>
-                        <li><Share2 size={18} /><span><b>A map to share</b>Send it to your partner or flatmates on WhatsApp.</span></li>
-                      </ul>
-                      <p className="rg-intro-tip"><Play size={14} /> Or press play on the map to watch Bangalore's office-hour jams build up.</p>
-                    </div>
-                  )}
                   <div className="rg-rest">
-                    <GuidePlanner part="rest" group={group} people={people} offices={base?.offices || []} result={result} busy={busy} loading={!remote || !base} error={error || engine.failed}
-                      focusKey={focus?.key} rents={remote?.rents || []} picking={picking} sent={sent} sending={sending}
-                      onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick} onShow={() => run()}
-                      onEdit={() => { setResult(null); setSent(false); }} onFocus={setFocus} onShare={share} sharing={sharing} onSend={send} />
+                    <GuidePlanner part="rest" step={step} group={group} people={people} offices={base?.offices || []} levels={levels} weights={weights} preset={preset}
+                    learnedMoves={learnedMoves} bhk={bhk} budget={budget} ranked={ranked} stretch={stretch} split={result?.split}
+                    busy={busy} loading={!remote || !base || !profiles} error={error || engine.failed} focusKey={focus?.key} labelOf={labelOf}
+                    picking={picking} sent={sent} sending={sending}
+                    onLevel={onLevel} onWeights={onWeights} onStep={goStep} onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick}
+                    onBhk={(v) => { setBhk(v); setTouched(true); }} onBudget={(v) => { setBudget(v); setTouched(true); }}
+                    onShow={() => { engine.start(); run(); }} onFocus={setFocus} onArea={focusArea} onStretch={applyStretch}
+                    onShare={share} sharing={sharing} onSend={send} />
                     {shareMsg && <p className="rg-note rg-note--panel" role="status">{shareMsg}</p>}
                   </div>
                 </div>
@@ -333,6 +433,9 @@ export default function RentalGuide() {
                     <div className="rg-chips" role="group" aria-label="Metro as of">
                       {METRO_DATES.map(([v, l]) => <button type="button" key={l} className={`rg-chip${when === v ? " is-on" : ""}`} aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
                     </div>
+                    <select className="rg-lens" value={lens} onChange={(e) => setLens(e.target.value)} aria-label="Colour the areas by">
+                      {LENSES.filter(([v]) => v !== "match" || ranked).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
                     <div className="rg-chips" role="group" aria-label="Show on the map">
                       {LAYERS.map(([k, l]) => <button type="button" key={k} className={`rg-chip rg-chip--soft${layers[k] ? " is-on" : ""}`} aria-pressed={layers[k]} onClick={() => setLayers((st) => ({ ...st, [k]: !st[k] }))}>{l}</button>)}
                     </div>
@@ -345,13 +448,16 @@ export default function RentalGuide() {
                     {showMap && ready2 ? (
                       <Suspense fallback={<div className="rg-mapwait">Loading the map…</div>}>
                         <GuideMap guide={guide} settings={settings} shapes={shapes} hour={hour} when={when} layers={layers} societies={societies}
-                          rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={result?.ranked}
-                          focus={focus} picking={picking} onPick={onPick} />
+                          rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={ranked?.slice(0, 5)}
+                          focus={focus} picking={picking} onPick={onPick} lens={lens} lensAreas={ranked || areas} levels={levels} bhk={bhk}
+                          labelOf={labelOf} onArea={focusArea} />
                       </Suspense>
                     ) : <div className="rg-mapwait">Loading the map…</div>}
                   </div>
                   <div className="rg-legend">
-                    {(heat ? HEAT_LEGEND : JAM_LEGEND).map(([c, l]) => <span key={l}><i className={heat ? "sq" : ""} style={{ background: c }} />{l}</span>)}
+                    {lens && <span className="rg-legend-h">{LENSES.find(([v]) => v === lens)?.[1]}:</span>}
+                    {lens && LENS_LEGEND.map(([c, l]) => <span key={`l-${l}`}><i className="sq" style={{ background: c, opacity: 0.75 }} />{l}</span>)}
+                    {!lens && (heat ? HEAT_LEGEND : JAM_LEGEND).map(([c, l]) => <span key={l}><i className={heat ? "sq" : ""} style={{ background: c }} />{l}</span>)}
                     <span><i className="sq" style={{ background: "#DC2626", borderRadius: 99 }} />Choke point jammed</span>
                     <span><i style={{ background: "repeating-linear-gradient(90deg,#2563EB 0 4px,transparent 4px 9px)" }} />Metro coming</span>
                   </div>

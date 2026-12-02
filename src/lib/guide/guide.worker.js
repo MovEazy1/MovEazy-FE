@@ -4,9 +4,9 @@
  *
  * in:  { type: "init", city, base, overrides, areas }
  *      { type: "compute", id, people: [{ lat, lng, mode, reachBy, leaveAt, limit }], when, split }
- * out: { type: "ready", grid } | { type: "result", id, cells: [{ worst, am, pm }], ranked, split } | { type: "error", id, message }
+ * out: { type: "ready", grid } | { type: "result", id, cells: [{ worst, am, pm }], ranked, minsByKey, split } | { type: "error", id, message }
  */
-import { decodeNet, makeCity, personCells, rankAreas, bestSplit } from "./engine";
+import { decodeNet, makeCity, personCells, rankAreas, bestSplit, minutesAt } from "./engine";
 
 const NETS = {
   Bengaluru: () => import("../../data/guide/bengaluru-net.json").then((m) => m.default),
@@ -38,12 +38,15 @@ self.onmessage = async (e) => {
       const cells = msg.people.map((p) => personCells(ctx, p, msg.when || ""));
       const ranked = rankAreas(ctx, areas, msg.people, cells);
       const split = msg.split ? bestSplit(ctx, areas, msg.people, cells, ranked) : null;
+      // Every area's minutes per person (the page ranks them by everything else that matters).
+      const minsByKey = Object.fromEntries(areas.map((a) => [a.key, minutesAt(ctx, cells, a.lat, a.lng)]));
       const transfer = cells.flatMap((c) => [c.worst.buffer, c.am.buffer, c.pm.buffer]);
       self.postMessage({
         type: "result",
         id: msg.id,
         cells,
         ranked: ranked.slice(0, 12).map(plainArea),
+        minsByKey,
         split: split && { strain: split.strain, groups: split.groups.map((g) => ({ people: g.people, area: plainArea(g.area) })) },
       }, transfer);
     }

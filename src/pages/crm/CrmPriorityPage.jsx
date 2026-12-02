@@ -34,6 +34,7 @@ import { SendDealsButtons } from "./CrmDealsPage";
 import { effectiveFacts, groupInterestByClient, inferRequirement, requirementForMatching } from "../../lib/crmPropertyInterest";
 import { summariseClients } from "../../lib/crmLeadBuckets";
 import { scoreMatch } from "../../lib/inventoryMatch";
+import { useLeadGuides } from "../../lib/guide/useLeadGuides";
 import { describeSharing, fetchPartnerListingMap, telLink } from "../../lib/partners";
 import {
   DAY, NO_BUDGET, POOLS, addToPriority, clientIn, fitsClient, flatIn, flatPool, followUp, freshFor, isHot, isSilent, lastSignal,
@@ -93,6 +94,8 @@ export default function CrmPriorityPage() {
   const summaries = useMemo(() => summariseClients(clients.filter((c) => activeIds.has(c.id)), { activities: touches, shortlists }),
     [clients, activeIds, touches, shortlists]);
 
+  // Each lead's rental-guide weightage (tuned by their likes), when they have one: it ranks their flats too.
+  const guides = useLeadGuides([...activeIds]);
   const people = useMemo(() => [...activeIds].map((id) => {
     const c = clientById.get(id);
     const own = c.user_id ? ownBy.get(c.user_id) : null;
@@ -102,8 +105,9 @@ export default function CrmPriorityPage() {
     const requirement = { ...EMPTY_REQ, ...(stored ?? {}) };
     const matchReq = requirementForMatching(requirement, inferred);
     // Matching on what we know: the requirement, else their own answers.
-    const req = (stored && (stored.localities?.length || stored.budget_max)) ? matchReq
+    const base = (stored && (stored.localities?.length || stored.budget_max)) ? matchReq
       : { ...matchReq, localities: facts.localities.value, flat_types: facts.flat_types.value, budget_min: facts.budget.min, budget_max: facts.budget.max };
+    const req = guides.get(id) ? { ...base, guide: guides.get(id) } : base;
     const placed = placeClient(facts);
     const lastContactAt = summaries.get(id)?.lastContactAt || 0;
     const signal = lastSignal(id, { shortlists, touches });
@@ -115,7 +119,7 @@ export default function CrmPriorityPage() {
       hot: isHot(signal, now),
       silent: isSilent(signal, lastContactAt, now) && !(ts(c.next_follow_up_at) > now),
     };
-  }), [activeIds, clientById, ownBy, reqBy, interestBy, invById, summaries, shortlists, touches, live, now]);
+  }), [activeIds, clientById, ownBy, reqBy, interestBy, invById, summaries, shortlists, touches, live, now, guides]);
 
   /* ── The pool and brackets picked ─────────────────────────────────────── */
   const poolDef = POOLS.find((p) => p.id === pool);
