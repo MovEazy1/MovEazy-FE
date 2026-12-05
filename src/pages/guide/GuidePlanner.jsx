@@ -13,7 +13,7 @@ import {
 } from "../../lib/guide/plan";
 import { factorLabel } from "../../lib/guide/factors";
 import { highlights } from "../../lib/guide/rank";
-import GuidePriorities from "./GuidePriorities";
+import { TopPicks, WeightsRow } from "./GuidePriorities";
 import { AreaFacts, rentLine } from "./GuideAreaCard";
 
 const GROUP_ICONS = { solo: User, family: Heart, flatmates: Users };
@@ -136,7 +136,7 @@ function AreaCard({ area, rank, people, bhk, weights, levels, labelOf, active, o
   const over = (area.mins || []).map((m, k) => (Number.isFinite(m.worst) ? m.worst - people[k].limit : Infinity));
   const hl = highlights(area, weights, levels);
   return (
-    <div className={`rg-area${active ? " is-on" : ""}`}>
+    <div className={`rg-area${active ? " is-on" : ""}`} data-area={area.key}>
       <button type="button" className="rg-area-btn" onClick={onFocus} aria-expanded={active}>
         <div className="rg-area-top">
           <span className="rg-rank">{rank}</span>
@@ -191,13 +191,58 @@ function StretchCard({ s, bhk, onApply, onFocus }) {
 }
 
 /**
+ * Phone: the best areas as cards along the bottom of the map — swipe and the
+ * map flies to each; tap one for its full picture (the sheet opens on it).
+ */
+export function AreaSwipe({ ranked, people, bhk, focusKey, onFocus, onOpen }) {
+  const ref = useRef(null);
+  const top = (ranked || []).slice(0, 5);
+  const last = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let t = null;
+    const onScroll = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const w = el.firstElementChild?.getBoundingClientRect().width || 1;
+        const i = Math.max(0, Math.min(top.length - 1, Math.round(el.scrollLeft / (w + 10))));
+        if (top[i] && last.current !== top[i].key) { last.current = top[i].key; onFocus(top[i]); }
+      }, 140);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => { el.removeEventListener("scroll", onScroll); clearTimeout(t); };
+  }, [top, onFocus]);
+  if (!top.length) return null;
+  return (
+    <div className="rg-swipe" ref={ref} aria-label="Your best areas">
+      {top.map((a, i) => (
+        <button type="button" key={a.key} className={`rg-swipe-c${focusKey === a.key ? " is-on" : ""}`} onClick={() => onOpen(a)}>
+          <span className="rg-area-top">
+            <span className="rg-rank">{i + 1}</span>
+            <span className="rg-area-name">{a.label}</span>
+            <span className="rg-match">{a.match.score}%</span>
+          </span>
+          {a.rent && <span className="rg-rentline">{rentLine(a.rent, bhk)}</span>}
+          <span className="rg-swipe-mins">
+            {(a.mins || []).map((m, k) => (
+              <span key={k}><i className="rg-dot" style={{ background: PERSON_COLORS[k % PERSON_COLORS.length], width: 8, height: 8 }} />{people[k]?.label} {minutesLabel(m.worst)}</span>
+            ))}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The finder's steps. part "start": the current question (steps 1–4, above
  * the map on a phone); part "rest": the results (step 5, below the map).
  */
 export default function GuidePlanner({
-  part = "all", step, group, people, offices, levels, weights, preset, learnedMoves, bhk, budget,
+  part = "all", step, group, people, offices, levels, weights, preset, learnedMoves, bhk, budget, picks = [], mode = "picks",
   ranked, stretch, split, busy, loading, error, focusKey, labelOf, picking, sent, sending,
-  onLevel, onWeights, onStep, onGroup, onPeople, onPickOnMap, onBhk, onBudget, onShow, onFocus, onArea, onStretch,
+  onPick, onAdvanced, onUsePicks, onWeights, onStep, onGroup, onPeople, onPickOnMap, onBhk, onBudget, onShow, onFocus, onArea, onStretch,
   onShare, sharing, onSend,
 }) {
   const [chosen, setChosen] = useState([]);
@@ -213,7 +258,7 @@ export default function GuidePlanner({
 
   const question = (() => {
     if (step === 1) {
-      return <GuidePriorities levels={levels} weights={weights} preset={preset} learnedMoves={learnedMoves} onLevel={onLevel} onWeights={onWeights} onNext={() => onStep(2)} />;
+      return <TopPicks picks={picks} mode={mode} levels={levels} onPick={onPick} onAdvanced={onAdvanced} onUsePicks={onUsePicks} onNext={() => onStep(2)} />;
     }
     if (step === 2) {
       return (
@@ -292,6 +337,7 @@ export default function GuidePlanner({
         <p className="rg-step">Step 5</p>
         <h2 className="rg-q">{people.length > 1 ? "Your best areas, together" : "Your best areas"}</h2>
         <p className="rg-hint">Ranked by what matters to you — commute at office hours, {budget ? "rent for your budget, " : ""}and everything you weighed. Tap an area for its full picture.</p>
+        <WeightsRow weights={weights} preset={preset} learnedMoves={learnedMoves} onWeights={onWeights} />
         <div className="rg-results">
           {top.length === 0 && <p className="rg-err">We couldn't find areas for this. Try another way of travelling or a longer ride.</p>}
           {top.map((a, i) => (
@@ -316,7 +362,7 @@ export default function GuidePlanner({
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="rg-btn rg-btn--wa" onClick={onShare} disabled={sharing}><Share2 size={16} /> {sharing ? "Making your map…" : "Share my map"}</button>
-            <button type="button" className="rg-btn" onClick={() => onStep(1)}>Change what matters</button>
+            <button type="button" className="rg-btn" onClick={() => onStep(1)}>Change top 3</button>
             <button type="button" className="rg-btn" onClick={() => onStep(3)}>Change offices</button>
           </div>
         </div>

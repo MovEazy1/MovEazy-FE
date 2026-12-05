@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AREA_KEYS, FACTOR_KEYS, MUST, MUST_FLOOR, areaMatch, areaScores, biggestMoves, budgetScore, commuteScore, defaultLevels,
-  flatScores, learn, reasonFactors, rebalance, roundTo, weightedFlatScore, weightsFromLevels,
+  flatScores, fromPicks, learn, PICK_KEYS, reasonFactors, rebalance, roundTo, savedPicks, weightedFlatScore, weightsFromLevels,
 } from "./factors";
 
 const total = (w) => Object.values(w).reduce((s, v) => s + v, 0);
@@ -129,5 +129,36 @@ describe("flats and learning", () => {
   });
   it("biggest moves for the 'we learnt' note", () => {
     expect(biggestMoves({ space: 4, commute: 12 }, { space: 9, commute: 11 })).toEqual([{ key: "space", from: 4, to: 9 }, { key: "commute", from: 12, to: 11 }]);
+  });
+});
+
+describe("top 3", () => {
+  it("picks become weights that add to 100, 1st counting most", () => {
+    const { levels, weights } = fromPicks(["society", "commute", "safety"]);
+    expect(total(weights)).toBe(100);
+    expect(weights.society).toBeGreaterThan(weights.commute);
+    expect(weights.commute).toBeGreaterThan(weights.safety);
+    expect(levels.society).toBe(2);
+    expect(Object.values(levels).every((v) => v >= 0 && v <= 2)).toBe(true);
+  });
+  it("commute and rent keep a small base weight when not picked", () => {
+    const { weights } = fromPicks(["cafes", "walk", "looks"]);
+    expect(weights.commute).toBeGreaterThanOrEqual(6);
+    expect(weights.budget).toBeGreaterThanOrEqual(6);
+    expect(weights.cafes).toBeGreaterThan(weights.commute * 2);
+  });
+  it("order changes the weights", () => {
+    expect(fromPicks(["commute", "budget", "society"]).weights).not.toEqual(fromPicks(["society", "commute", "budget"]).weights);
+  });
+  it("a family's schools count a little", () => {
+    expect(fromPicks(["society", "commute", "safety"], "family").weights.schools).toBeGreaterThan(fromPicks(["society", "commute", "safety"]).weights.schools);
+  });
+  it("every tile is a real factor; a saved top 3 is read back only when valid", () => {
+    expect(PICK_KEYS.every((k) => FACTOR_KEYS.includes(k))).toBe(true);
+    expect(savedPicks({ picks: ["society", "commute", "safety"] })).toEqual(["society", "commute", "safety"]);
+    expect(savedPicks({ picks: ["society", "commute", "safety"], mode: "advanced" })).toEqual(["society", "commute", "safety"]);
+    expect(savedPicks({ picks: ["society", "society", "safety"] })).toBe(null);
+    expect(savedPicks({ picks: ["society", "commute"] })).toBe(null);
+    expect(savedPicks({})).toBe(null);
   });
 });

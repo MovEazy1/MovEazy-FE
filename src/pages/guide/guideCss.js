@@ -64,6 +64,50 @@ export const GUIDE_CSS = `
 .rg-learnt { margin: 0; padding: 9px 11px; border-radius: 12px; background: #FFF7E6; color: #7A4F00; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: flex-start; }
 .rg-learnt svg { flex: none; margin-top: 2px; }
 
+/* Step 1: pick your top 3 — one screen of tiles. */
+.rg-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rg-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 66px; padding: 8px 6px;
+  border: 1.5px solid var(--line); border-radius: 16px; background: #FBFAF6; font: inherit; font-size: 13px; font-weight: 800; color: var(--ink); cursor: pointer; text-align: center; line-height: 1.2; }
+.rg-tile svg { color: var(--acc); flex: none; }
+.rg-tile.is-on { border-color: #04211D; background: #04211D; color: #fff; }
+.rg-tile.is-on svg { color: #5EEAD4; }
+.rg-tile.is-full { opacity: .45; }
+.rg-tile-n { position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; border-radius: 99px; background: #5EEAD4; color: #04211D; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
+.rg-count { color: var(--ink); white-space: nowrap; margin-left: 4px; }
+.rg-adv { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; }
+.rg-note--warn { color: #8A5A00; font-weight: 700; margin-top: 8px; }
+.rg-custom { border-radius: 16px; background: #FBFAF6; border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 4px; }
+.rg-custom p { margin: 0; font-size: 14px; }
+.rg-custom .rg-custom-l { color: var(--dim); font-size: 13px; }
+.rg-custom-acts { display: flex; gap: 12px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.rg-modal { position: fixed; inset: 0; z-index: 5000; background: rgba(4,33,29,.55); display: grid; place-items: center; padding: 16px; }
+.rg-modal-box { width: min(560px, 100%); max-height: min(88vh, 820px); box-sizing: border-box; background: #fff; border-radius: 22px; padding: 18px; display: flex; flex-direction: column;
+  box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.rg-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.rg-modal-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); }
+.rg-modal-body { overflow-y: auto; flex: 1; min-height: 0; padding-right: 4px; overscroll-behavior: contain; }
+.rg-modal-foot { display: flex; gap: 10px; margin-top: 12px; }
+/* After the results: the weightage, folded. */
+.rg-wrow { margin: 0 0 12px; border-radius: 14px; border: 1px solid var(--line); background: #FBFAF6; }
+.rg-wrow-btn { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 12px; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
+.rg-wrow-btn span { flex: 1; min-width: 0; line-height: 1.4; }
+.rg-wrow-btn em { font-style: normal; font-weight: 800; color: var(--acc); display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.rg-wrow .rg-wts { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; background: none; }
+/* Phone: the best areas as swipe cards along the bottom of the map. */
+.rg-swipe-h { margin: 0; font-size: 13px; font-weight: 800; color: var(--ink); }
+.rg-swipe-h span { color: var(--dim); font-weight: 700; }
+.rg-swipe { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -12px; padding: 2px 12px 4px; scroll-padding: 0 12px; }
+.rg-swipe::-webkit-scrollbar { display: none; }
+.rg-swipe-c { flex: 0 0 84%; scroll-snap-align: start; display: grid; gap: 5px; text-align: left; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; padding: 10px 12px;
+  font: inherit; color: var(--ink); cursor: pointer; }
+.rg-swipe-c.is-on { border-color: #0E7C68; box-shadow: 0 0 0 3px rgba(14,124,104,.12); }
+.rg-swipe-c .rg-rentline { margin: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-swipe-c .rg-area-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-swipe-c .rg-rank { width: 26px; height: 26px; font-size: 13px; }
+.rg-swipe-c .rg-area-top { gap: 8px; }
+.rg-swipe-mins { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.rg-swipe-mins span { display: inline-flex; align-items: center; gap: 4px; }
+
 /* Step 5: results ranked by everything that matters. */
 .rg-area-btn { display: block; width: 100%; border: 0; background: none; padding: 13px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .rg-area.is-on { border-color: #0E7C68; box-shadow: 0 0 0 3px rgba(14,124,104,.12); }
@@ -95,9 +139,6 @@ export const GUIDE_CSS = `
 .rg-stretch-main span { font-size: 13px; color: #5C4A1E; line-height: 1.4; }
 .rg-stretch-main small { font-size: 12px; font-weight: 700; color: #04211D; }
 .rg-stretch .rg-btn { flex: none; min-height: 38px; font-size: 13px; }
-.rg-lens { border: 0; border-radius: 999px; padding: 9px 12px; font: inherit; font-weight: 800; font-size: 12.5px; color: #04211D; background: rgba(255,255,255,.96);
-  box-shadow: 0 6px 18px rgba(4,33,29,.14); cursor: pointer; }
-.rg-legend-h { color: var(--ink); }
 .rg-areapop { display: grid; gap: 6px; min-width: 250px; }
 .rg-areapop .rg-match { justify-self: start; }
 .rg-stepper.rg-stepper--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
@@ -106,7 +147,7 @@ export const GUIDE_CSS = `
 .rg-stepper--5 .rg-stepper-t small { font-size: 10.5px; }
 
 /* The panel's progress: 1 → 2 → 3, the current step lit, done ones ticked (tap to go back). */
-.rg-stepper { position: sticky; top: 0; z-index: 2; list-style: none; margin: 0 -16px; padding: 16px 16px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+.rg-stepper { list-style: none; margin: 0 -16px; padding: 16px 16px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
   background: linear-gradient(#052723 75%, rgba(5,39,35,0)); }
 .rg-stepper button { width: 100%; display: flex; align-items: flex-start; gap: 8px; border: 0; background: rgba(255,255,255,.05); border-radius: 14px; padding: 9px 9px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .rg-stepper button:disabled { cursor: default; }
@@ -198,18 +239,40 @@ export const GUIDE_CSS = `
 .rg-pickbar { position: absolute; z-index: 1002; left: 50%; bottom: 84px; transform: translateX(-50%); background: #04211D; color: #fff; border-radius: 999px; padding: 9px 14px; font-weight: 800; font-size: 13.5px;
   display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); white-space: nowrap; }
 .rg-pickbar button { border: 0; background: #5EEAD4; color: #04211D; border-radius: 999px; padding: 4px 10px; font: inherit; font-weight: 800; cursor: pointer; }
-.rg-controls { position: absolute; z-index: 1001; top: 12px; left: 56px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
-.rg-controls > * { pointer-events: auto; }
-.rg-controls .rg-chips { flex-wrap: nowrap; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.94); box-shadow: 0 6px 18px rgba(4,33,29,.14); }
-.rg-controls .rg-chip { padding: 6px 11px; font-size: 12.5px; }
 .rg-clock { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; min-width: 330px; box-shadow: 0 6px 18px rgba(4,33,29,.14); }
 .rg-clock b { font-size: 14.5px; min-width: 150px; }
 .rg-clock input { flex: 1; accent-color: #DC2626; }
 .rg-play { border: 0; width: 38px; height: 38px; border-radius: 99px; background: #04211D; color: #5EEAD4; display: grid; place-items: center; cursor: pointer; flex: none; }
-.rg-legend { position: absolute; z-index: 1001; left: 12px; bottom: 26px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; font-weight: 700; color: var(--dim);
-  background: rgba(255,255,255,.94); border-radius: 14px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(4,33,29,.12); pointer-events: none; }
+/* The map's controls: what to see (chips) with its meaning in words under it, and one Layers button. */
+.rg-mc { position: absolute; z-index: 1001; top: 12px; left: 56px; right: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.rg-mc-top { width: 100%; display: flex; gap: 8px; align-items: flex-start; }
+.rg-mc-top > *, .rg-mc-under > * { pointer-events: auto; }
+.rg-lenses { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; padding: 2px; }
+.rg-lenses::-webkit-scrollbar { display: none; }
+.rg-lensb, .rg-layers-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 13px; font: inherit; font-weight: 800; font-size: 13px;
+  background: #fff; color: #04211D; box-shadow: 0 4px 14px rgba(4,33,29,.16); cursor: pointer; white-space: nowrap; }
+.rg-lensb svg { color: #0E7C68; }
+.rg-lensb.is-on, .rg-layers-btn.is-on { background: #04211D; color: #fff; }
+.rg-lensb.is-on svg { color: #5EEAD4; }
+.rg-layers { position: relative; flex: none; padding-top: 2px; }
+.rg-layers-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 330px; max-width: calc(100vw - 40px); background: #fff; border-radius: 18px; padding: 12px 14px 14px;
+  box-shadow: 0 18px 44px rgba(4,33,29,.25); display: grid; gap: 4px; }
+.rg-layers-head { display: flex; align-items: center; justify-content: space-between; }
+.rg-layers-head b { font-size: 15px; }
+.rg-layers-pop .rg-label { margin: 8px 0 4px; }
+.rg-layers-pop .rg-clock { min-width: 0; box-shadow: none; }
+.rg-mc-under { display: grid; gap: 8px; justify-items: start; max-width: min(620px, 100%); }
+.rg-legend { display: grid; gap: 3px; font-size: 12.5px; font-weight: 700; color: #26332F; background: rgba(255,255,255,.95); border-radius: 14px; padding: 8px 12px;
+  box-shadow: 0 6px 18px rgba(4,33,29,.12); pointer-events: none !important; }
+.rg-legend-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rg-legend-key > i.sq { margin-right: -8px; }
+.rg-legend-key > i.sq:nth-of-type(3) { margin-right: 0; }
+.rg-legend-names { color: #5C6B67; font-size: 12px; }
+.rg-legend-i { display: inline-flex; align-items: center; }
 .rg-legend i { display: inline-block; width: 18px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .rg-legend i.sq { width: 12px; height: 12px; border-radius: 3px; }
+.rg-sheet-handle, .rg-swipewrap { display: none; }
+.rg-sheet-top { position: sticky; top: 0; z-index: 2; }
 
 .rg-choke { width: 16px; height: 16px; border-radius: 99px; background: #94A3B8; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); position: relative; }
 .rg-choke.is-on { background: #DC2626; }
@@ -290,25 +353,60 @@ export const GUIDE_CSS = `
   .rg-sec, .rg-finder { scroll-margin-top: 140px; }
 }
 @media (max-width: 980px) {
-  .rg-tool { grid-template-columns: 1fr; grid-template-areas: "start" "map" "rest"; gap: 14px; }
-  .rg-panel { display: contents; }
-  .rg-stepper, .rg-intro { display: none; }
-  .rg-panel .rg-card { border-color: var(--line); box-shadow: 0 10px 28px rgba(4,33,29,.06); }
-  .rg-note--panel { color: var(--dim); }
-  .rg-start, .rg-mapcol, .rg-rest { scroll-margin-top: 136px; }
-  .rg-mapbox { height: 62vh; min-height: 380px; }
-  .rg-controls { position: static; margin: 0 0 10px; pointer-events: auto; }
-  .rg-controls .rg-chips { flex-wrap: wrap; background: none; box-shadow: none; padding: 0; }
-  .rg-controls .rg-chip { padding: 7px 12px; font-size: 13px; }
-  .rg-clock { min-width: 0; flex: 1 1 100%; border-radius: 16px; box-shadow: none; }
-  .rg-lens { box-shadow: none; border: 1.5px solid var(--line); }
-  .rg-seg-b { padding: 6px 7px; font-size: 11.5px; }
-  .rg-legend { position: static; background: none; box-shadow: none; padding: 0; margin-top: 10px; }
-  .rg-pickbar { bottom: auto; top: 12px; }
+  /* Phone: the map fills one screen; the questions and results live in a bottom sheet over it. */
+  .rg-finder-sub, .rg-intro { display: none; }
   .rg-finder-head { margin-bottom: 12px; }
+  .rg-tool { position: relative; display: block; height: calc(100svh - 136px); min-height: 520px; max-height: 920px; scroll-margin-top: 136px;
+    border-radius: 22px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(4,33,29,.12); }
+  .rg-mapcol { position: absolute; inset: 0; }
+  .rg-mapbox { height: 100%; border-radius: 0; border: 0; box-shadow: none; }
+  .rg-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1100; height: 64%; border-radius: 22px 22px 0 0; padding: 0 12px 16px; gap: 10px;
+    background: #F4F2ED; color: var(--ink); box-shadow: 0 -10px 30px rgba(4,33,29,.2); transition: height .25s ease; overscroll-behavior: auto; }
+  .rg-panel[data-sheet="peek"] { height: 192px; }
+  .rg-panel [data-area] { scroll-margin-top: 78px; }
+  .rg-panel[data-sheet="full"] { height: calc(100% - 54px); }
+  .rg-sheet-top { margin: 0 -12px; padding: 0 12px 2px; background: #F4F2ED; }
+  .rg-sheet-handle { display: grid; place-items: center; width: 100%; height: 26px; border: 0; background: none; cursor: grab; touch-action: none; padding: 0; }
+  .rg-sheet-handle i { width: 44px; height: 5px; border-radius: 99px; background: #C2BBAA; }
+  .rg-stepper.rg-stepper--5 { margin: 0; padding: 0 0 6px; background: none; gap: 6px; }
+  .rg-stepper.rg-stepper--5 button { flex-direction: row; justify-content: center; align-items: center; padding: 5px; background: rgba(4,33,29,.06); border-radius: 12px; }
+  .rg-stepper--5 .rg-stepper-t { display: none; }
+  .rg-stepper-n { width: 22px; height: 22px; background: rgba(4,33,29,.1); color: #04211D; }
+  .rg-stepper-i.is-done .rg-stepper-n { background: #E4F6F1; color: #0E7C68; }
+  .rg-panel[data-sheet="peek"] .rg-stepper { display: none; }
+  .rg-swipewrap { display: grid; gap: 6px; }
+  .rg-panel:not([data-sheet="peek"]) .rg-swipewrap, .rg-panel[data-step="5"][data-sheet="peek"] .rg-rest { display: none; }
+  .rg-panel .rg-card { border-color: var(--line); box-shadow: none; padding: 14px; }
+  .rg-note--panel { color: var(--dim); }
+  .rg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .rg-tile { min-height: 66px; padding: 8px 3px; font-size: 11.5px; border-radius: 14px; gap: 4px; }
+  .rg-tile-n { top: 4px; left: 4px; width: 17px; height: 17px; font-size: 10.5px; }
+  .rg-mc { top: 8px; left: 8px; right: 8px; gap: 6px; }
+  .rg-mc-top { gap: 6px; }
+  .rg-lenses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -2px; padding: 2px 2px 6px; }
+  .rg-lenses::-webkit-scrollbar { display: none; }
+  .rg-mc-under { width: 100%; max-width: none; }
+  .rg-lensb, .rg-layers-btn { padding: 7px 11px; font-size: 12.5px; }
+  .rg-layers-btn span { display: none; }
+  .rg-legend { font-size: 11.5px; padding: 6px 10px; border-radius: 12px; }
+  .rg-legend-names { font-size: 11px; }
+  .rg-tool:not([data-sheet="peek"]) .rg-legend-names, .rg-tool[data-sheet="full"] .rg-mc-under { display: none; }
+  .rg-mc { z-index: 1150; }
+  .rg-layers-pop { max-height: calc(100svh - 300px); overflow-y: auto; }
+  .rg-mc-under .rg-clock { width: 100%; box-sizing: border-box; min-width: 0; padding: 4px 12px 4px 4px; }
+  .rg-clock b { min-width: 0; font-size: 13px; }
+  .rg-seg-b { padding: 6px 7px; font-size: 11.5px; }
+  .rg-pickbar { bottom: auto; top: 100px; }
+  .rg-modal { place-items: end center; padding: 0; }
+  .rg-modal-box { border-radius: 22px 22px 0 0; max-height: 92vh; }
   .rg-sec.has-side .rg-sec-body { grid-template-columns: 1fr; gap: 16px; }
   .rg-sec-side { position: static; }
   .rg-sec:not(.has-side) .rg-points { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  /* The site's fixed bottom bar (70 px) shows from here down: the map + sheet fit above it. */
+  .rg-tool { height: calc(100svh - 206px - env(safe-area-inset-bottom, 0px)); min-height: 470px; }
+  .rg-panel { height: 66%; }
 }
 @media (max-width: 640px) {
   .rg-band-in { padding-top: 88px; padding-bottom: 20px; }
@@ -317,7 +415,6 @@ export const GUIDE_CSS = `
   .rg-main { padding-top: 14px; }
   .rg-card { padding: 15px; border-radius: 18px; }
   .rg-clock b { min-width: 0; font-size: 13.5px; }
-  .rg-mapbox { border-radius: 18px; }
   .rg-wrap { padding-left: 16px; padding-right: 16px; }
   .rg-bar { margin: 0 -16px 10px; padding: 9px 16px; }
   .rg-sec { padding: 18px 16px; border-radius: 20px; }

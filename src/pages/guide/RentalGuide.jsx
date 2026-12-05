@@ -14,7 +14,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, Pause, Play } from "lucide-react";
+import { Check } from "lucide-react";
 import MovEazyNav from "../../components/layout/MovEazyNav";
 import RequirePhoneFirst from "../../components/RequirePhoneFirst";
 import { LandingStyles } from "../landing/landingKit";
@@ -24,31 +24,60 @@ import { useSiteCity } from "../../lib/cities";
 import { hasLeadPhone, leadSnapshot, saveLead } from "../../lib/leadIntake";
 import { guideFor } from "../../lib/guide/cities";
 import { fetchGuide, fetchGuideAreas, fetchGuideProfile, fetchGuideSocieties, saveGuideProfile, sendGuideFlats } from "../../lib/guide/guideApi";
-import { biggestMoves, defaultLevels, weightsFromLevels } from "../../lib/guide/factors";
+import { PICK_COUNT, biggestMoves, defaultLevels, fromPicks, savedPicks, weightsFromLevels } from "../../lib/guide/factors";
+import { lensWords } from "../../lib/guide/lens";
 import { rankAreasFor, stretchOptions } from "../../lib/guide/rank";
 import { mergeSettings } from "../../lib/guide/engine";
-import { GROUPS, decodePlan, encodePlan, inrShort, newPerson, peopleFor, planSummary, ready, timeLabel } from "../../lib/guide/plan";
+import { GROUPS, decodePlan, encodePlan, inrShort, newPerson, peopleFor, planSummary, ready } from "../../lib/guide/plan";
 import { heatImage, useGuideEngine } from "./useGuideEngine";
-import GuidePlanner from "./GuidePlanner";
+import GuidePlanner, { AreaSwipe } from "./GuidePlanner";
+import { AdvancedPopup } from "./GuidePriorities";
+import MapControls from "./GuideMapControls";
 import GuideTips, { tipContents } from "./GuideTips";
 import GuideContents from "./GuideContents";
 import { GUIDE_CSS } from "./guideCss";
 
 const GuideMap = lazy(() => import("./GuideMap"));
 
-const METRO_DATES = [["", "Metro today"], ["2027-06", "Mid 2027"], ["2028-03", "2028"]];
-const LAYERS = [["jams", "Jams"], ["metro", "Metro"], ["societies", "Societies"], ["rents", "Rents"]];
-const LENS_LEGEND = [["#16A34A", "Great"], ["#84CC16", "Good"], ["#EAB308", "OK"], ["#F97316", "Weak"], ["#DC2626", "Poor"]];
-/** Colour the areas by… (the map's area lens). */
-const LENSES = [["", "Areas: off"], ["match", "Areas: your fit"], ["society", "Areas: gated societies"], ["walk", "Areas: walkability"],
-  ["cafes", "Areas: cafes"], ["traffic", "Areas: internal traffic"], ["rent", "Areas: rent"]];
-const JAM_LEGEND = [["#16A34A", "Moving"], ["#EAB308", "Slow"], ["#F97316", "Crawling"], ["#DC2626", "Jammed"]];
-const HEAT_LEGEND = [["#10B981", "Easy"], ["#84CC16", "Within limit"], ["#F59E0B", "Up to 25% over"], ["#F97316", "Up to 60% over"], ["#EF4444", "Far over"]];
-
 /** The page's contents: the map first, then every section of the guide. */
 const CONTENTS = [{ id: "rg-s-map", label: "Find your area" }, ...tipContents()];
 
-const isPhone = () => typeof window !== "undefined" && window.innerWidth <= 980;
+const PHONE = "(max-width: 980px)";
+const isPhone = () => typeof window !== "undefined" && window.matchMedia(PHONE).matches;
+/** Phone layout (map + bottom sheet) or laptop (panel beside the map). */
+function usePhone() {
+  const [phone, setPhone] = useState(isPhone);
+  useEffect(() => {
+    const m = window.matchMedia(PHONE);
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+const SHEETS = ["peek", "half", "full"];
+/** The phone sheet's grab handle: drag (or tap) it up for more, down for more map. */
+function SheetHandle({ sheet, onSheet }) {
+  const from = useRef(null);
+  const move = (dir) => onSheet(SHEETS[Math.max(0, Math.min(2, SHEETS.indexOf(sheet) + dir))]);
+  return (
+    <button type="button" className="rg-sheet-handle" aria-label={sheet === "full" ? "Show more of the map" : "Show more"}
+      onPointerDown={(e) => { from.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+      onPointerUp={(e) => {
+        const y0 = from.current;
+        from.current = null;
+        if (y0 === null) return;
+        const dy = e.clientY - y0;
+        move(dy < -24 ? 1 : dy > 24 ? -1 : sheet === "full" ? -1 : 1);
+      }}
+      onPointerCancel={() => { from.current = null; }}
+      onClick={(e) => { if (e.detail === 0) move(sheet === "full" ? -1 : 1); }}>
+      <i />
+    </button>
+  );
+}
 
 /** After the first paint, when the browser is idle. */
 const later = (fn) => (typeof window !== "undefined" && "requestIdleCallback" in window ? window.requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 120));
@@ -90,6 +119,13 @@ export default function RentalGuide() {
 
   const [step, setStepRaw] = useState(1);
   const [maxStep, setMaxStep] = useState(1);
+  const phone = usePhone();
+  const [sheet, setSheet] = useState("half");
+  const [sheetPx, setSheetPx] = useState(0);
+  const [picks, setPicks] = useState([]);
+  const [mode, setMode] = useState("picks");
+  const [advOpen, setAdvOpen] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
   const [levels, setLevels] = useState(() => defaultLevels());
   const [preset, setPreset] = useState(() => weightsFromLevels(defaultLevels()));
   const [weights, setWeights] = useState(() => weightsFromLevels(defaultLevels()));
@@ -150,6 +186,9 @@ export default function RentalGuide() {
       if (!live || !pr || !pr.levels || !Object.keys(pr.levels).length) return;
       restored.current = true;
       setLevels(pr.levels);
+      const sp = savedPicks(pr.plan);
+      setPicks(sp || []);
+      setMode(sp && pr.plan?.mode !== "advanced" ? "picks" : "advanced");
       if (pr.preset && Object.keys(pr.preset).length) setPreset(pr.preset);
       if (pr.weights && Object.keys(pr.weights).length) setWeights(pr.weights);
       if (pr.learned > 0) setLearnedMoves(biggestMoves(pr.preset, pr.weights, 3));
@@ -185,18 +224,27 @@ export default function RentalGuide() {
   const setStep = useCallback((n) => {
     setStepRaw(n);
     setMaxStep((m) => Math.max(m, n));
-    if (!isPhone()) panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-    else setTimeout(() => toolRef.current?.querySelector(n === 5 ? ".rg-rest" : ".rg-start")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    if (isPhone()) setSheet(n === 5 ? "peek" : "half");
+    panelRef.current?.scrollTo({ top: 0, behavior: isPhone() ? "auto" : "smooth" });
   }, []);
-  const onLevel = (k, v) => {
-    const next = { ...levels, [k]: v };
-    const w = weightsFromLevels(next);
-    setLevels(next);
+  /** New answers: a new preset, and the weights start again from it. */
+  const answer = (lv, w) => {
+    setLevels(lv);
     setPreset(w);
     setWeights(w);
     setLearnedMoves([]);
     setTouched(true);
   };
+  const applyPicks = (list, g = group) => { const r = fromPicks(list, g); answer(r.levels, r.weights); };
+  const onPick = (k) => {
+    const next = picks.includes(k) ? picks.filter((x) => x !== k) : picks.length < PICK_COUNT ? [...picks, k] : picks;
+    setPicks(next);
+    setMode("picks");
+    if (next.length === PICK_COUNT) applyPicks(next);
+    else setTouched(true);
+  };
+  const saveAdvanced = (lv) => { answer(lv, weightsFromLevels(lv)); setMode("advanced"); setAdvOpen(false); };
+  const usePicks = () => { setMode("picks"); if (picks.length === PICK_COUNT) applyPicks(picks); };
   const onWeights = (w) => { setWeights(w); setTouched(true); };
 
   const run = useCallback(async (list = people, w = when) => {
@@ -212,8 +260,11 @@ export default function RentalGuide() {
       setTouched(true);
       setStepRaw(5);
       setMaxStep(5);
-      if (isPhone()) setTimeout(() => toolRef.current?.querySelector(".rg-mapcol")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-      else panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      if (isPhone()) {
+        setSheet("peek");
+        setTimeout(() => toolRef.current?.querySelector(".rg-tool")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      }
+      panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e?.message || "Couldn't work that out. Please try again.");
     } finally {
@@ -226,6 +277,16 @@ export default function RentalGuide() {
     areas, minsByKey: result.minsByKey, people, weights, levels, rents: remote?.rents || [], bhk, budget, metro: settings?.metro, when,
   }) : null), [result, areas, people, weights, levels, remote, bhk, budget, settings, when]);
   const stretch = useMemo(() => (ranked ? stretchOptions(ranked, { people, budget, levels }) : []), [ranked, people, budget, levels]);
+  const words = useMemo(() => lensWords(lens, ranked || areas, remote?.rents || [], bhk, levels), [lens, ranked, areas, remote, bhk, levels]);
+
+  // Phone: how much of the map the sheet covers (the map centres what it flies to above it).
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!phone || !el || typeof ResizeObserver === "undefined") { setSheetPx(0); return undefined; }
+    const ro = new ResizeObserver(() => setSheetPx(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phone]);
   const applyStretch = (st) => {
     if (st.extraMin) setPeople((list) => list.map((p) => ({ ...p, limit: Math.min(180, p.limit + st.extraMin) })));
     if (st.extraRent) setBudget((b) => b + st.extraRent);
@@ -244,7 +305,7 @@ export default function RentalGuide() {
       saveGuideProfile({
         city: guide.name, levels, preset, weights,
         plan: {
-          group, bhk, budget,
+          group, bhk, budget, picks, mode,
           people: people.map((x) => ({ label: x.label, office: x.office?.label || "", lat: x.office?.lat ?? null, lng: x.office?.lng ?? null,
             mode: x.mode, reachBy: x.reachBy, leaveAt: x.leaveAt, limit: x.limit, school: Boolean(x.school) })),
         },
@@ -252,7 +313,7 @@ export default function RentalGuide() {
       }).catch(() => {});
     }, 1200);
     return () => clearTimeout(t);
-  }, [touched, guide.name, levels, preset, weights, group, bhk, budget, people, ranked]);
+  }, [touched, guide.name, levels, preset, weights, group, bhk, budget, people, ranked, picks, mode]);
 
   // A shared plan computes as soon as the engine can.
   const autoRan = useRef(false);
@@ -290,7 +351,8 @@ export default function RentalGuide() {
       setPeople(peopleFor(g));
       setResult(null);
       setSent(false);
-      if (g === "family" && (levels.schools ?? 0) === 0) onLevel("schools", 2);
+      if (mode === "picks" && picks.length === PICK_COUNT) applyPicks(picks, g);
+      else if (mode === "advanced" && g === "family" && (levels.schools ?? 0) === 0) { const lv = { ...levels, schools: 2 }; answer(lv, weightsFromLevels(lv)); }
     }
     engine.start();
     setTouched(true);
@@ -299,13 +361,21 @@ export default function RentalGuide() {
   const changePeople = (list) => { setPeople(list); setResult(null); setSent(false); setTouched(true); };
   const startPick = (id) => {
     setPicking((cur) => (cur === id ? null : id));
-    toolRef.current?.querySelector(".rg-mapcol")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (isPhone()) setSheet("peek");
+    toolRef.current?.querySelector(isPhone() ? ".rg-tool" : ".rg-mapcol")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  const onPick = (lat, lng) => {
+  const onMapPick = (lat, lng) => {
     if (!picking) return;
     setPeople((list) => list.map((p) => (p.id === picking ? { ...p, office: { label: `Pinned spot (${lat.toFixed(4)}, ${lng.toFixed(4)})`, lat, lng } } : p)));
     setPicking(null);
     setResult(null);
+    if (isPhone()) setSheet("half");
+  };
+  /** Phone: a swiped-to card's area on the map; a tapped one opens in the sheet. */
+  const openArea = (a) => {
+    setFocus(a);
+    setSheet("half");
+    setTimeout(() => panelRef.current?.querySelector(`[data-area="${a.key}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80);
   };
 
   const shareUrl = () => `${window.location.origin}/rental-guide#${encodePlan({ group, people })}`;
@@ -354,12 +424,20 @@ export default function RentalGuide() {
   const ready2 = Boolean(settings && shapes);
   const offices = people.filter((x) => x.office).length;
   const summaries = [
-    `${Object.values(levels).filter((v) => v === 3).length} must-have${Object.values(levels).filter((v) => v === 3).length === 1 ? "" : "s"}`,
+    mode === "advanced" ? `${Object.values(levels).filter((v) => v === 3).length} must-have${Object.values(levels).filter((v) => v === 3).length === 1 ? "" : "s"}`
+      : picks.length === PICK_COUNT ? `Top 3 set` : "",
     group ? GROUPS.find((g) => g.id === group)?.label : "",
     offices ? `${offices} set` : "",
     [bhk, budget ? inrShort(budget) : ""].filter(Boolean).join(" · "),
     ranked?.[0] ? `#1 ${ranked[0].label}` : "",
   ];
+  const planner = {
+    step, group, people, offices: base?.offices || [], levels, weights, preset, learnedMoves, bhk, budget, picks, mode, ranked, stretch, split: result?.split,
+    busy, loading: !remote || !base || !profiles, error: error || engine.failed, focusKey: focus?.key, labelOf, picking, sent, sending,
+    onPick, onAdvanced: () => setAdvOpen(true), onUsePicks: usePicks, onWeights, onStep: (n) => goStep(n), onGroup: chooseGroup, onPeople: changePeople,
+    onPickOnMap: startPick, onBhk: (v) => { setBhk(v); setTouched(true); }, onBudget: (v) => { setBudget(v); setTouched(true); },
+    onShow: () => { engine.start(); run(); }, onFocus: setFocus, onArea: focusArea, onStretch: applyStretch, onShare: share, sharing, onSend: send,
+  };
   /** Back to any step already reached, or on to the next one. */
   const goStep = (n) => {
     if (n === 5 && !result) return;
@@ -395,71 +473,43 @@ export default function RentalGuide() {
                 <h2 className="rg-finder-h" id="rg-finder-h">Help me finalize a perfect area for my stay</h2>
                 <p className="rg-finder-sub">Not everything is commute. Tell us what matters — societies, cafes, walkability, traffic, rent — who's moving and where you work. We weigh it all, rank the areas that fit and tell you where a small stretch gets you more.</p>
               </div>
-              <div className="rg-tool">
-                <div className="rg-panel" ref={panelRef}>
-                  <Stepper step={step} maxStep={maxStep} summaries={summaries} onStep={goStep} />
-                  <div className="rg-start">
-                    <GuidePlanner part="start" step={step} group={group} people={people} offices={base?.offices || []} levels={levels} weights={weights} preset={preset}
-                    learnedMoves={learnedMoves} bhk={bhk} budget={budget} ranked={ranked} stretch={stretch} split={result?.split}
-                    busy={busy} loading={!remote || !base || !profiles} error={error || engine.failed} focusKey={focus?.key} labelOf={labelOf}
-                    picking={picking} sent={sent} sending={sending}
-                    onLevel={onLevel} onWeights={onWeights} onStep={goStep} onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick}
-                    onBhk={(v) => { setBhk(v); setTouched(true); }} onBudget={(v) => { setBudget(v); setTouched(true); }}
-                    onShow={() => { engine.start(); run(); }} onFocus={setFocus} onArea={focusArea} onStretch={applyStretch}
-                    onShare={share} sharing={sharing} onSend={send} />
+              <div className="rg-tool" data-sheet={sheet}>
+                <div className="rg-panel" ref={panelRef} data-sheet={sheet} data-step={step}>
+                  <div className="rg-sheet-top">
+                    <SheetHandle sheet={sheet} onSheet={setSheet} />
+                    <Stepper step={step} maxStep={maxStep} summaries={summaries} onStep={goStep} />
                   </div>
+                  {phone && step === 5 && ranked && (
+                    <div className="rg-swipewrap">
+                      <p className="rg-swipe-h">Your best areas <span>· swipe, or pull up for more</span></p>
+                      <AreaSwipe ranked={ranked} people={people} bhk={bhk} focusKey={focus?.key} onFocus={setFocus} onOpen={openArea} />
+                    </div>
+                  )}
+                  <div className="rg-start"><GuidePlanner part="start" {...planner} /></div>
                   <div className="rg-rest">
-                    <GuidePlanner part="rest" step={step} group={group} people={people} offices={base?.offices || []} levels={levels} weights={weights} preset={preset}
-                    learnedMoves={learnedMoves} bhk={bhk} budget={budget} ranked={ranked} stretch={stretch} split={result?.split}
-                    busy={busy} loading={!remote || !base || !profiles} error={error || engine.failed} focusKey={focus?.key} labelOf={labelOf}
-                    picking={picking} sent={sent} sending={sending}
-                    onLevel={onLevel} onWeights={onWeights} onStep={goStep} onGroup={chooseGroup} onPeople={changePeople} onPickOnMap={startPick}
-                    onBhk={(v) => { setBhk(v); setTouched(true); }} onBudget={(v) => { setBudget(v); setTouched(true); }}
-                    onShow={() => { engine.start(); run(); }} onFocus={setFocus} onArea={focusArea} onStretch={applyStretch}
-                    onShare={share} sharing={sharing} onSend={send} />
+                    <GuidePlanner part="rest" {...planner} />
                     {shareMsg && <p className="rg-note rg-note--panel" role="status">{shareMsg}</p>}
                   </div>
                 </div>
 
                 <div className="rg-mapcol">
-                  <div className="rg-controls">
-                    <div className="rg-clock">
-                      <button type="button" className="rg-play" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause the jam timer" : "Play the jam timer"}>
-                        {playing ? <Pause size={17} /> : <Play size={17} />}
-                      </button>
-                      <b>Weekday {timeLabel(hour)}</b>
-                      <input type="range" min={7} max={23} step={0.5} value={hour} onChange={(e) => { setPlaying(false); setHour(Number(e.target.value)); }} aria-label="Time of day for the jams" />
-                    </div>
-                    <div className="rg-chips" role="group" aria-label="Metro as of">
-                      {METRO_DATES.map(([v, l]) => <button type="button" key={l} className={`rg-chip${when === v ? " is-on" : ""}`} aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
-                    </div>
-                    <select className="rg-lens" value={lens} onChange={(e) => setLens(e.target.value)} aria-label="Colour the areas by">
-                      {LENSES.filter(([v]) => v !== "match" || ranked).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
-                    <div className="rg-chips" role="group" aria-label="Show on the map">
-                      {LAYERS.map(([k, l]) => <button type="button" key={k} className={`rg-chip rg-chip--soft${layers[k] ? " is-on" : ""}`} aria-pressed={layers[k]} onClick={() => setLayers((st) => ({ ...st, [k]: !st[k] }))}>{l}</button>)}
-                    </div>
-                  </div>
                   <div className="rg-mapbox">
                     {picking && (
                       <div className="rg-pickbar">Tap where {people.find((p) => p.id === picking)?.label || "you"} work{people.find((p) => p.id === picking)?.label === "Me" ? "" : "s"}
-                        <button type="button" onClick={() => setPicking(null)}>Cancel</button></div>
+                        <button type="button" onClick={() => { setPicking(null); if (phone) setSheet("half"); }}>Cancel</button></div>
                     )}
                     {showMap && ready2 ? (
                       <Suspense fallback={<div className="rg-mapwait">Loading the map…</div>}>
-                        <GuideMap guide={guide} settings={settings} shapes={shapes} hour={hour} when={when} layers={layers} societies={societies}
-                          rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={ranked?.slice(0, 5)}
-                          focus={focus} picking={picking} onPick={onPick} lens={lens} lensAreas={ranked || areas} levels={levels} bhk={bhk}
-                          labelOf={labelOf} onArea={focusArea} />
+                        <GuideMap guide={guide} settings={settings} shapes={shapes} hour={hour} when={when} layers={lens === "traffic" ? { ...layers, jams: true } : layers}
+                          societies={societies} rents={remote?.rents || []} areas={areas} heat={heat} grid={engine.grid} people={people} ranked={ranked?.slice(0, 5)}
+                          focus={focus} picking={picking} onPick={onMapPick} lens={lens} lensAreas={ranked || areas} levels={levels} bhk={bhk}
+                          labelOf={labelOf} onArea={focusArea} phone={phone} inset={phone ? sheetPx : 0} />
                       </Suspense>
                     ) : <div className="rg-mapwait">Loading the map…</div>}
-                  </div>
-                  <div className="rg-legend">
-                    {lens && <span className="rg-legend-h">{LENSES.find(([v]) => v === lens)?.[1]}:</span>}
-                    {lens && LENS_LEGEND.map(([c, l]) => <span key={`l-${l}`}><i className="sq" style={{ background: c, opacity: 0.75 }} />{l}</span>)}
-                    {!lens && (heat ? HEAT_LEGEND : JAM_LEGEND).map(([c, l]) => <span key={l}><i className={heat ? "sq" : ""} style={{ background: c }} />{l}</span>)}
-                    <span><i className="sq" style={{ background: "#DC2626", borderRadius: 99 }} />Choke point jammed</span>
-                    <span><i style={{ background: "repeating-linear-gradient(90deg,#2563EB 0 4px,transparent 4px 9px)" }} />Metro coming</span>
+                    <MapControls lens={lens} onLens={setLens} hasFit={Boolean(ranked)} words={words} heat={heat}
+                      hour={hour} playing={playing} onPlay={() => setPlaying((v) => !v)} onHour={(h) => { setPlaying(false); setHour(h); }}
+                      when={when} onWhen={setWhen} layers={layers} onLayer={(k) => setLayers((st) => ({ ...st, [k]: !st[k] }))}
+                      layersOpen={layersOpen} onLayersOpen={setLayersOpen} />
                   </div>
                 </div>
               </div>
@@ -471,6 +521,7 @@ export default function RentalGuide() {
         </div>
       </main>
 
+      <AdvancedPopup open={advOpen} startLevels={levels} onSave={saveAdvanced} onClose={() => setAdvOpen(false)} />
       <RequirePhoneFirst open={Boolean(gate)} onClose={() => setGate(null)}
         onDone={() => { const req = gate; setGate(null); if (req) doSend(req); }} />
       <SiteFooter onFind={() => navigate("/find")} onList={() => navigate("/list-my-flat")} />

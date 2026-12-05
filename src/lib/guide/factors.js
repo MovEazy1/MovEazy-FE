@@ -58,6 +58,52 @@ export function defaultLevels(group = "") {
   return out;
 }
 
+/* ── Top 3 ──────────────────────────────────────────────────────────────── */
+
+/** The "pick your top 3" tiles: 8 about the area, 4 about the flat (everything else lives in Advanced). */
+export const PICK_KEYS = ["commute", "budget", "society", "safety", "cafes", "walk", "traffic", "metro", "space", "light", "looks", "utilities"];
+export const PICK_LABELS = {
+  commute: "Short commute", budget: "Lower rent", society: "Gated society", safety: "Safe area", cafes: "Cafes", walk: "Walkable",
+  traffic: "Calm roads", metro: "Metro nearby", space: "Spacious", light: "Sunlight & air", looks: "Good interiors", utilities: "Power & water",
+};
+export const PICK_COUNT = 3;
+/** 1st pick counts most. */
+const PICK_PTS = [12, 9, 7];
+/** Commute and rent are asked anyway (offices, budget): they always count a little. */
+const BASE_PTS = 3;
+
+/**
+ * Top-3 picks (in order) → { levels, weights }. The picks are "Important";
+ * commute and rent keep a small base weight when not picked (a family's
+ * schools too); everything else keeps a trace of its usual level.
+ */
+export function fromPicks(picks, group = "") {
+  const levels = {};
+  const pts = {};
+  const based = (k) => k === "commute" || k === "budget" || (k === "schools" && group === "family");
+  for (const f of FACTORS) {
+    const i = (picks || []).indexOf(f.key);
+    if (i >= 0 && i < PICK_COUNT) {
+      levels[f.key] = 2;
+      pts[f.key] = PICK_PTS[i];
+    } else if (based(f.key)) {
+      levels[f.key] = 1;
+      pts[f.key] = BASE_PTS;
+    } else {
+      levels[f.key] = Math.min(f.def, 1);
+      pts[f.key] = levels[f.key] ? 0.5 : 0;
+    }
+  }
+  return { levels, weights: roundTo(pts) };
+}
+
+/** A saved plan's top 3, if it has a full, valid one (kept even when they moved on to Advanced). */
+export function savedPicks(plan) {
+  const p = plan?.picks;
+  if (!Array.isArray(p) || p.length !== PICK_COUNT) return null;
+  return p.every((k) => FACTOR_KEYS.includes(k)) && new Set(p).size === PICK_COUNT ? p : null;
+}
+
 /** Whole numbers that add to `total` (largest remainder). */
 export function roundTo(values, total = 100) {
   const keys = Object.keys(values);

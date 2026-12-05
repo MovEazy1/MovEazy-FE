@@ -5,15 +5,15 @@
  * in the CRM, the visitor's offices and — once they ask — their commute
  * colour wash and the best areas numbered.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, ImageOverlay, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { chokeLoad, corridorLoad } from "../../lib/guide/engine";
 import { PERSON_COLORS, inrShort } from "../../lib/guide/plan";
 import { BASEMAP } from "../../lib/guide/cities";
-import { fromFive, societyScore } from "../../lib/guide/factors";
 import { areaRent } from "../../lib/guide/rank";
+import { lensColor, lensValues } from "../../lib/guide/lens";
 import { AreaFacts } from "./GuideAreaCard";
 
 const jamColor = (load) => (load >= 0.75 ? "#16A34A" : load >= 0.55 ? "#EAB308" : load >= 0.4 ? "#F97316" : "#DC2626");
@@ -42,19 +42,43 @@ function Picker({ on, onPick }) {
   return null;
 }
 
-/** Fly to what matters when it changes: the offices, then the best area. */
-function Framer({ offices, focus }) {
+/**
+ * Fly to what matters when it changes: the offices, then the best area —
+ * centred in the part of the map not under the phone's bottom sheet (inset px).
+ */
+function Framer({ offices, focus, inset = 0 }) {
   const map = useMap();
+  const insetRef = useRef(inset);
+  insetRef.current = inset;
   const key = offices.map((o) => `${o.lat},${o.lng}`).join("|");
+  const shifted = (lat, lng, z) => {
+    const i = insetRef.current;
+    return i ? map.unproject(map.project(L.latLng(lat, lng), z).add([0, i / 2]), z) : L.latLng(lat, lng);
+  };
   useEffect(() => {
     if (!offices.length) return;
-    if (offices.length === 1) map.flyTo([offices[0].lat, offices[0].lng], Math.max(map.getZoom(), 12), { duration: 0.6 });
-    else map.flyToBounds(L.latLngBounds(offices.map((o) => [o.lat, o.lng])).pad(0.45), { duration: 0.6 });
+    if (offices.length === 1) {
+      const z = Math.max(map.getZoom(), 12);
+      map.flyTo(shifted(offices[0].lat, offices[0].lng, z), z, { duration: 0.6 });
+    } else {
+      map.flyToBounds(L.latLngBounds(offices.map((o) => [o.lat, o.lng])).pad(0.3), { duration: 0.6, paddingTopLeft: [0, 50], paddingBottomRight: [0, insetRef.current] });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   useEffect(() => {
-    if (focus) map.flyTo([focus.lat, focus.lng], Math.max(map.getZoom(), 13), { duration: 0.6 });
+    if (!focus) return;
+    const z = Math.max(map.getZoom(), 13);
+    map.flyTo(shifted(focus.lat, focus.lng, z), z, { duration: 0.6 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, map]);
+  // The sheet grew or shrank: keep the chosen area in the part of the map still showing.
+  const seen = useRef(inset);
+  useEffect(() => {
+    if (seen.current === inset) return;
+    seen.current = inset;
+    if (focus) map.panTo(shifted(focus.lat, focus.lng, map.getZoom()), { duration: 0.4 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inset]);
   return null;
 }
 
@@ -99,28 +123,6 @@ function AreaLabels({ areas, rents, bhk, levels }) {
   });
 }
 
-const lensColor = (v) => (v === null || v === undefined ? "#94A3B8" : v >= 0.75 ? "#16A34A" : v >= 0.55 ? "#84CC16" : v >= 0.4 ? "#EAB308" : v >= 0.25 ? "#F97316" : "#DC2626");
-
-/** Each area's value under the chosen lens, 0–1 (1 = best for a renter), or null. */
-function lensValues(lens, areas, rents, bhk, levels) {
-  const out = {};
-  if (lens === "rent") {
-    const vals = areas.map((a) => [a.key, a.rent?.value ?? areaRent(rents, a.label, bhk, (levels?.society ?? 0) >= 2)?.value ?? null]);
-    const known = vals.map(([, v]) => v).filter((v) => v > 0);
-    const lo = Math.min(...known);
-    const hi = Math.max(...known);
-    for (const [k, v] of vals) out[k] = v > 0 ? (hi > lo ? 1 - (v - lo) / (hi - lo) : 0.6) : null;
-    return out;
-  }
-  for (const a of areas) {
-    const raw = a.profileScores || a.scores || {};
-    out[a.key] = lens === "match" ? (a.match ? a.match.score / 100 : null)
-      : lens === "society" ? (fromFive(raw.society) ?? societyScore(a.societies))
-      : fromFive(raw[lens]);
-  }
-  return out;
-}
-
 /** The areas as soft zones coloured by the lens; tap one for its card. */
 function AreaLens({ lens, areas, rents, bhk, levels, labelOf, onArea }) {
   const values = useMemo(() => (lens ? lensValues(lens, areas, rents, bhk, levels) : {}), [lens, areas, rents, bhk, levels]);
@@ -147,7 +149,7 @@ function AreaLens({ lens, areas, rents, bhk, levels, labelOf, onArea }) {
 
 export default function GuideMap({
   guide, settings, shapes, hour, when, layers, societies, rents, areas, heat, grid, people, ranked, focus, picking, onPick, bhk = "2 BHK",
-  lens = "", lensAreas, levels, labelOf = (k) => k, onArea,
+  lens = "", lensAreas, levels, labelOf = (k) => k, onArea, phone = false, inset = 0,
 }) {
   const offices = useMemo(() => people.map((p, i) => (p.office ? {
     lat: p.office.lat, lng: p.office.lng, name: p.office.label, who: p.label,
@@ -157,12 +159,12 @@ export default function GuideMap({
   const lines = settings?.metro || [];
   const chokes = settings?.chokes || [];
   return (
-    <MapContainer center={guide.centre} zoom={typeof window !== "undefined" && window.innerWidth > 900 ? guide.zoom + 1 : guide.zoom} minZoom={10} maxZoom={17} preferCanvas zoomControl attributionControl
+    <MapContainer center={guide.centre} zoom={typeof window !== "undefined" && window.innerWidth > 900 ? guide.zoom + 1 : guide.zoom} minZoom={10} maxZoom={17} preferCanvas zoomControl={!phone} attributionControl
       style={{ width: "100%", height: "100%" }} scrollWheelZoom>
       <TileLayer url={BASEMAP.url} attribution={BASEMAP.attribution} maxNativeZoom={BASEMAP.maxZoom} />
       <Resizer />
       <Picker on={Boolean(picking)} onPick={onPick} />
-      <Framer offices={offices} focus={focus} />
+      <Framer offices={offices} focus={focus} inset={inset} />
 
       <AreaLens lens={lens} areas={lensAreas || areas} rents={rents} bhk={bhk} levels={levels} labelOf={labelOf} onArea={onArea} />
       {heat && grid && <ImageOverlay url={heat} bounds={[[grid.s, grid.w], [grid.n, grid.e]]} opacity={0.85} className="rg-heat" zIndex={250} />}
