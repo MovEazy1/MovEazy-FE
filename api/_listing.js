@@ -18,16 +18,28 @@ const FIELDS =
   "property_id,title,area,city,rent,deposit,flat_type,bedrooms,bathrooms," +
   "furnishing,amenities,description,images,cover_image_url,status";
 
+/**
+ * The query filter that finds one flat by either of its ids: the internal
+ * property_id (MZ-H5UT35) or the human code (BLR-HSR-00419). Both are stored
+ * uppercase. Null for anything that isn't shaped like an id.
+ */
+export function listingRefFilter(ref) {
+  const id = String(ref || "").trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,40}$/.test(id)) return null;
+  return `or=${encodeURIComponent(`(property_id.eq.${id},code.eq.${id})`)}`;
+}
+
 /** A published listing, or null. Never throws — a preview must not 500. */
 export async function fetchListing(propertyId) {
-  const id = String(propertyId || "").trim().toUpperCase();
-  if (!id || !SUPABASE_URL || !SUPABASE_KEY) return null;
+  const filter = listingRefFilter(propertyId);
+  if (!filter || !SUPABASE_URL || !SUPABASE_KEY) return null;
 
   try {
+    // Matches the old MZ- id or the new code, so /p/BLR-HSR-00419 previews too.
     const url =
       `${SUPABASE_URL}/rest/v1/inventory` +
       `?select=${encodeURIComponent(FIELDS)}` +
-      `&property_id=eq.${encodeURIComponent(id)}` +
+      `&${filter}` +
       `&status=eq.published&limit=1`;
 
     const res = await fetch(url, {
@@ -95,12 +107,12 @@ export const APP_LISTING_COLS =
 
 /** The flat page's row for a published flat, exactly as the app would get it, or null. Never throws. */
 export async function fetchAppListingRow(propertyId) {
-  const id = String(propertyId || "").trim().toUpperCase();
-  if (!/^[A-Z0-9-]{3,40}$/.test(id) || !SUPABASE_URL || !SUPABASE_KEY) return null;
+  const filter = listingRefFilter(propertyId);
+  if (!filter || !SUPABASE_URL || !SUPABASE_KEY) return null;
   try {
     const res = await fetch(
       // Match the internal id OR the human code (BLR-HSR-00142), both uppercase.
-      `${SUPABASE_URL}/rest/v1/inventory?select=${encodeURIComponent(APP_LISTING_COLS)}&or=${encodeURIComponent(`(property_id.eq.${id},code.eq.${id})`)}&limit=1`,
+      `${SUPABASE_URL}/rest/v1/inventory?select=${encodeURIComponent(APP_LISTING_COLS)}&${filter}&limit=1`,
       { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } },
     );
     if (!res.ok) return null;
