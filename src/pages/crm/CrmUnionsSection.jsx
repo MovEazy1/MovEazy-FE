@@ -133,7 +133,7 @@ export default function CrmUnionsSection() {
           </table>
         )}
       </div>
-      {current && <UnionDrawer union={current} partners={partners.filter((p) => cf.ofPartner(p.user_id) === (current.city || "Bengaluru"))}
+      {current && <UnionDrawer union={current} partners={partners.filter((p) => cf.citiesOfPartner(p.user_id).includes(current.city || "Bengaluru"))}
         onClose={() => setOpen(null)} onChanged={load} onToast={showToast} />}
       <Toast {...(toast ?? {})} />
     </div>

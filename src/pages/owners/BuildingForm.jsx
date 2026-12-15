@@ -178,7 +178,7 @@ function BuildingFormInner({ existing }) {
             <label className="oz-label" htmlFor="bf-landmark">Landmark <span className="oz-hint">(shown to tenants)</span></label>
             <input id="bf-landmark" className="oz-input" placeholder="Near Agara Lake" value={f.landmark} onChange={(e) => set({ landmark: e.target.value.slice(0, 160) })} />
           </div>
-          <ListingMapPicker height={160} focusQuery={f.area ? `${f.area}, ${f.city}` : ""} markerPosition={pin}
+          <ListingMapPicker height={160} city={f.city} focusQuery={f.area ? `${f.area}, ${f.city}` : ""} markerPosition={pin}
             onMarkerChange={([lat, lng]) => set({ latitude: lat, longitude: lng })} />
           <div className="oz-field" style={{ marginTop: 12, marginBottom: 0 }}>
             <label className="oz-label" htmlFor="bf-addr">Full address <span className="oz-hint">(never on the QR page — the partner shares it after confirming a visit)</span></label>

@@ -63,13 +63,37 @@ function photonLabel(p, fallback) {
   return { primary, secondary };
 }
 
+/*
+ * Places to live (searchPlaces' livingOnly, for pinning a flat): localities and
+ * sectors, societies and apartments, roads, and the big landmarks people give
+ * directions by (metro stations, tech parks). Never shops, cafes, gyms, spas,
+ * clinics, offices or bus stops. Lower tier = shown first.
+ */
+const LIVING_TAGS = ["place", "landuse:residential", "building:apartments", "building:residential", "highway",
+  "railway:station", "public_transport:station", "landuse:commercial"];
+const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street",
+  "primary_link", "secondary_link", "tertiary_link", "trunk_link"]);
+const PLACES = new Set(["suburb", "neighbourhood", "quarter", "locality", "village", "hamlet", "town", "city_block", "borough", "isolated_dwelling"]);
+/** A Photon feature's tier as a place to live (1 area, 2 society, 3 road, 4 landmark), or 0: not one. */
+export function livingTier(p = {}) {
+  const k = p.osm_key; const v = p.osm_value;
+  if (!p.name) return 0;
+  if (k === "place" && PLACES.has(v)) return 1;
+  if ((k === "landuse" && v === "residential") || (k === "building" && (v === "apartments" || v === "residential"))) return 2;
+  if (k === "highway" && ROADS.has(v)) return 3;
+  if ((k === "railway" && v === "station") || (k === "public_transport" && v === "station")) return 4;
+  if (k === "landuse" && v === "commercial" && /\b(tech|it|business|sez|software|knowledge|corporate)\b|\bpark\b/i.test(p.name)) return 4;
+  return 0;
+}
+
 /**
  * Google-style live place search via Photon (Komoot) — an OSM-based geocoder
- * built for as-you-type autocomplete. No API key, CORS-enabled, biased to the city being searched.
+ * built for as-you-type autocomplete. No API key, CORS-enabled, kept to the city being searched.
+ * livingOnly: places to live only (see livingTier), areas first.
  * Pass an AbortSignal to cancel stale in-flight requests as the user keeps typing.
  * @returns {Promise<Array<{id,primary,secondary,label,display,lat,lng}>>}
  */
-export async function searchPlaces(query, { limit = 6, signal, city } = {}) {
+export async function searchPlaces(query, { limit = 6, signal, city, livingOnly = false } = {}) {
   const raw = String(query || "").trim();
   if (raw.length < 3) return [];
 
@@ -83,6 +107,7 @@ export async function searchPlaces(query, { limit = 6, signal, city } = {}) {
   url.searchParams.set("lang", "en");
   url.searchParams.set("lat", String(c.lat));
   url.searchParams.set("lon", String(c.lon));
+  if (livingOnly) LIVING_TAGS.forEach((t) => url.searchParams.append("osm_tag", t));
 
   let data;
   try {
@@ -93,10 +118,27 @@ export async function searchPlaces(query, { limit = 6, signal, city } = {}) {
     return []; // aborted or network error — caller keeps previous results
   }
   const [minLon, minLat, maxLon, maxLat] = c.bbox;
-  const feats = (Array.isArray(data?.features) ? data.features : []).filter((f) => {
+  let feats = (Array.isArray(data?.features) ? data.features : []).filter((f) => {
     const c = f.geometry?.coordinates;
     return c && c[0] >= minLon && c[0] <= maxLon && c[1] >= minLat && c[1] <= maxLat;
   });
+  if (livingOnly) {
+    // Areas, then societies, then roads, then landmarks; a name that starts with what was typed first in each.
+    const typed = raw.toLowerCase();
+    const seen = new Set();
+    feats = feats
+      .map((f, i) => ({ f, i, tier: livingTier(f.properties), starts: String(f.properties?.name || "").toLowerCase().startsWith(typed) ? 0 : 1 }))
+      .filter((x) => x.tier > 0)
+      .filter((x) => {
+        const p = x.f.properties;
+        const key = `${String(p.name).toLowerCase()}|${p.osm_value}|${p.district || p.locality || p.suburb || ""}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => a.tier - b.tier || a.starts - b.starts || a.i - b.i)
+      .map((x) => x.f);
+  }
 
   return feats
     .map((f, i) => {

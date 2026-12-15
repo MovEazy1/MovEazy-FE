@@ -12,14 +12,15 @@
  * once they've downloaded a poster, the steps move to the bottom of the page
  * (partner_storefronts.poster_downloaded_at, partner_qr_leads.sql).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, Bell, CalendarCheck, Camera, Download, ExternalLink, Heart, MapPin, Phone, Plus, QrCode, ScanLine, Search, Star, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePartner } from "./PartnerApp";
 import { Avatar, Chip, Loading, TopBar, WhatsAppIcon, formatPhone, toast } from "./partnerUi";
 import ShareOptions from "./ShareOptions";
-import { useLocalities } from "./useLocalities";
+import { useAreaCityTag, useLocalities, usePartnerCitiesLabel } from "./useLocalities";
+import { noAreaMatch, searchAreas } from "../../lib/areaSearch";
 import { SmartListingImage } from "./partnerMedia";
 import { contactPhone, friendlyError, inr, pp, telLink, waLink } from "../../lib/partners";
 import ContactNumberSheet from "./ContactNumberSheet";
@@ -110,7 +111,9 @@ export default function MyQrPage() {
   const [spotLabel, setSpotLabel] = useState("");
   const loadSpots = useCallback(() => fetchInsights().then((d) => setSpots(d?.spots || []), () => {}), []);
   useEffect(() => { loadSpots(); }, [loadSpots]);
-  const spotMatches = spotQ.trim().length < 2 ? [] : localities.filter((a) => a.toLowerCase().includes(spotQ.trim().toLowerCase())).slice(0, 8);
+  const spotMatches = useMemo(() => searchAreas(spotQ, localities, { limit: 8 }), [spotQ, localities]);
+  const cityTag = useAreaCityTag();
+  const citiesLabel = usePartnerCitiesLabel();
   const saveSpot = async () => {
     if (!spotArea) { toast("Pick the area.", "error"); return; }
     try {
@@ -290,9 +293,11 @@ export default function MyQrPage() {
               </div>
               <div className="pz-search" style={{ marginTop: 8 }}>
                 <Search size={17} />
-                <input className="pz-input" placeholder="Search another area" value={spotQ} onChange={(e) => setSpotQ(e.target.value)} aria-label="Search areas" />
+                <input className="pz-input" placeholder="Search another area" value={spotQ} onChange={(e) => setSpotQ(e.target.value)} aria-label="Search areas"
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (spotMatches[0]) { setSpotArea(spotMatches[0]); setSpotQ(""); } } }} />
               </div>
-              {spotMatches.length > 0 && <div className="pz-chips" style={{ marginTop: 8 }}>{spotMatches.map((a) => <Chip key={a} onClick={() => { setSpotArea(a); setSpotQ(""); }}>+ {a}</Chip>)}</div>}
+              {spotMatches.length > 0 && <div className="pz-chips" style={{ marginTop: 8 }}>{spotMatches.map((a) => <Chip key={a} onClick={() => { setSpotArea(a); setSpotQ(""); }}>+ {a}{cityTag(a) ? ` · ${cityTag(a)}` : ""}</Chip>)}</div>}
+              {spotQ.trim().length >= 2 && spotMatches.length === 0 && <p className="pz-hint">{noAreaMatch(spotQ, citiesLabel)}</p>}
               <input className="pz-input" style={{ marginTop: 8 }} placeholder="Label (optional) — e.g. 27th Main gate, Chai Point" value={spotLabel} onChange={(e) => setSpotLabel(e.target.value)} maxLength={80} />
               <div className="pz-actions">
                 <button type="button" className="pz-btn pz-btn--primary" onClick={saveSpot} disabled={!spotArea}>Save spot</button>

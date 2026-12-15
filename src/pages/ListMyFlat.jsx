@@ -749,7 +749,7 @@ export default function ListMyFlat() {
                   Exact Address of the Flat <span className="text-red-500">*</span>
                 </p>
                 <p className="text-[12px] text-gray-400 mb-3">Search an address or tap the map to drop the pin. This is the flat's exact location — renters see it here on the map.</p>
-                <ListingMapPicker markerPosition={marker} onMarkerChange={handleMarkerChange} height={280} focusQuery={area && area !== "Other" ? `${area}, Bengaluru` : ""} />
+                <ListingMapPicker city={city} markerPosition={marker} onMarkerChange={handleMarkerChange} height={280} focusQuery={area && area !== "Other" ? `${area}, ${city}` : ""} />
                 {marker && (
                   <div className="mt-3 p-3 rounded-xl border border-gray-100 bg-gray-50">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-0.5">Pinned address</p>

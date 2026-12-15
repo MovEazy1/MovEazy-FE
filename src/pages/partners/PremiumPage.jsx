@@ -30,7 +30,8 @@ const PERKS = [
 export default function PremiumPage() {
   const { me, status, reloadStatus } = usePartner();
   // The price and shares of the partner's own city (multi_city.sql).
-  const s = useLandingSettings(me?.city || me?.partner?.city);
+  // A partner with extra cities pays the highest price of their cities (partner_me price_city).
+  const s = useLandingSettings(me?.price_city || me?.city || me?.partner?.city);
   const [plans, setPlans] = useState(null);
   const [pick, setPick] = useState(POPULAR_PLAN);
   const [busy, setBusy] = useState(false);

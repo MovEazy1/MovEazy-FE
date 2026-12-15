@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAreas } from "../lib/areas";
+import { cityLabel } from "../lib/cities";
+import AreaCombo from "../components/AreaCombo";
 import { motion, AnimatePresence } from "framer-motion";
 import MovEazyLogo from "../components/branding/MovEAZYLogo";
 
@@ -75,7 +77,7 @@ const slide = {
 
 export default function Login() {
   // The CRM's list of areas (lib/areas.js).
-  const { names: areaNames } = useAreas();
+  const { names: areaNames, city: areasCity } = useAreas();
   const { user, login, signup, loginWithGoogle, forgotPassword, resendVerificationEmail } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -388,10 +390,7 @@ export default function Login() {
 
                           <div className="mb-3">
                             <FieldLabel>Preferred Area</FieldLabel>
-                            <select value={area} onChange={(e) => setArea(e.target.value)} disabled={busy} className={inputCls} style={{ height: 40 }}>
-                              <option value="">Select area…</option>
-                              {areaNames.map((a) => <option key={a}>{a}</option>)}
-                            </select>
+                            <AreaCombo value={area} onChange={setArea} names={areaNames} cityName={cityLabel(areasCity)} disabled={busy} className={inputCls} style={{ height: 40, width: "100%" }} placeholder="Type your area…" ariaLabel="Preferred area" />
                           </div>
 
                           <div className="grid grid-cols-2 gap-2 mb-3">

@@ -453,3 +453,5 @@ export const crmUpdateUnion = (groupId, name, description) =>
 
 /** The CRM moves a partner to another city (multi_city.sql; partners.manage). */
 export const crmPartnerSetCity = (userId, city) => rpc("crm_partner_set_city", { p_user: userId, p_city: city });
+/** Extra cities a partner also works in (partner_multi_city.sql); [] takes them away. Returns all their cities. */
+export const crmPartnerSetExtraCities = (userId, cities) => rpc("crm_partner_set_extra_cities", { p_user: userId, p_cities: cities });

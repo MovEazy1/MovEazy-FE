@@ -249,7 +249,7 @@ function PropertyFormInner({ existing }) {
             </select>
             {err("area")}
           </div>
-          <ListingMapPicker height={170} focusQuery={f.area ? `${f.area}, ${f.city}` : ""} markerPosition={pin}
+          <ListingMapPicker height={170} city={f.city} focusQuery={f.area ? `${f.area}, ${f.city}` : ""} markerPosition={pin}
             onMarkerChange={([lat, lng]) => set({ latitude: lat, longitude: lng })} />
           <div className="oz-field" style={{ marginTop: 12, marginBottom: 0 }}>
             <label className="oz-label" htmlFor="pf-addr">Full address <span className="oz-hint">(only shared with verified visitors)</span></label>

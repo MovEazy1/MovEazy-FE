@@ -30,13 +30,50 @@ import { formatForDisplay } from "../../lib/mobile";
 import { fetchSocietyPartnerIds, setSocietyPartner } from "../../lib/societyPartners";
 import { fetchPartnerCities, useCityFilter } from "./crmCityFilter";
 import CitySelect from "../../components/city/CitySelect";
+import { CITY_NAMES, cityLabel } from "../../lib/cities";
 import {
-  adminGrantPremium, adminListPartners, crmPartnerSetCity, adminSetAutoApprove, adminSetClientShare, adminSetRating, adminSetReferralRate, adminSetStatus,
+  adminGrantPremium, adminListPartners, crmPartnerSetCity, crmPartnerSetExtraCities, adminSetAutoApprove, adminSetClientShare, adminSetRating, adminSetReferralRate, adminSetStatus,
   fetchProgramSettings,
   friendlyError,
 } from "../../lib/partners";
 
 const STATUS_TONE = { pending: C.gold, approved: C.accent, suspended: C.coral };
+
+/**
+ * "+ cities": the other cities a partner also works in. They get those cities'
+ * leads, flats and societies, and can post flats there; their Premium price is
+ * the highest of their cities. Saved together, and logged (partner_city_log).
+ */
+function ExtraCities({ home, extra, disabled, onSave }) {
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState(extra);
+  const others = CITY_NAMES.filter((c) => c !== home);
+  const same = pick.length === extra.length && pick.every((c) => extra.includes(c));
+  return (
+    <div style={{ marginTop: 3, fontSize: 11 }}>
+      {!open ? (
+        <button type="button" disabled={disabled} onClick={() => { setPick(extra); setOpen(true); }}
+          title="Other cities this partner also works in" style={{ background: "none", border: 0, padding: 0, color: C.accent, cursor: disabled ? "default" : "pointer", font: "inherit", textAlign: "left" }}>
+          {extra.length ? `Also: ${extra.map(cityLabel).join(", ")}` : "+ extra cities"}
+        </button>
+      ) : (
+        <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 6, background: "#fff", minWidth: 150 }}>
+          <div className="crm-mute" style={{ marginBottom: 4 }}>Also works in (besides {cityLabel(home)}):</div>
+          {others.map((c) => (
+            <label key={c} style={{ display: "flex", gap: 6, alignItems: "center", padding: "1px 0", cursor: "pointer" }}>
+              <input type="checkbox" checked={pick.includes(c)} onChange={() => setPick((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]))} />
+              {cityLabel(c)}
+            </label>
+          ))}
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <Btn sm variant="primary" disabled={disabled || same} onClick={() => { setOpen(false); onSave(pick); }}>Save</Btn>
+            <Btn sm onClick={() => setOpen(false)}>Cancel</Btn>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function CrmPartnersSection({ access }) {
   const canManage = access.has(SCOPES.PARTNERS_MANAGE);
@@ -186,6 +223,10 @@ export default function CrmPartnersSection({ access }) {
                       value={cf.ofPartner(r.user_id)} disabled={!canManage || !!busy} label={`${r.name || "Partner"}'s city`}
                       onChange={(c) => window.confirm(`Move ${r.name || "this partner"} to ${c}? They'll get ${c}'s leads and flats from now on.`)
                         && act(r.user_id, async () => { await crmPartnerSetCity(r.user_id, c); await fetchPartnerCities({ fresh: true }); }, `${r.name || "Partner"} now works in ${c}`)} />
+                    {/* Extra cities (partner_multi_city.sql): their leads, flats and societies there too, and posting there. */}
+                    <ExtraCities home={cf.ofPartner(r.user_id)} extra={cf.citiesOfPartner(r.user_id).slice(1)} disabled={!canManage || !!busy}
+                      onSave={(list) => act(r.user_id, async () => { await crmPartnerSetExtraCities(r.user_id, list); await fetchPartnerCities({ fresh: true }); },
+                        list.length ? `${r.name || "Partner"} also works in ${list.map(cityLabel).join(", ")}` : `${r.name || "Partner"} works in ${cityLabel(cf.ofPartner(r.user_id))} only`)} />
                   </td>
                   <td className="crm-num">
                     {(() => {

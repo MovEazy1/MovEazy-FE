@@ -12,6 +12,7 @@ import { MzBadge, QrBadge, WebBadge } from "./AiMatcher";
 import VisitsToday from "./VisitsToday";
 import { useTenants } from "./tenantData";
 import { factLines } from "./leadBits";
+import { useAreaCityTag } from "./useLocalities";
 import { friendlyError, inr, patchLead, pp, waLink } from "../../lib/partners";
 import { logReachOut } from "../../lib/partnerLeads";
 import { flatLine } from "../../lib/partnerMatcher";
@@ -28,6 +29,7 @@ export const KIT_CSS = `
 .tk-row:first-child { border-top: 0; }
 .tk-meta { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; }
 .tk-fact { color: var(--ink, #1f2937); font-weight: 500; }
+.tk-city { color: var(--g, #0F766E); font-weight: 600; }
 .tk-due { color: #B91C1C; font-weight: 700; }
 .tk-newbadge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; background: #E11D48; color: #fff; font-size: 11px; font-weight: 800; }
 .tk-acts { display: flex; gap: 6px; flex: none; }
@@ -183,6 +185,8 @@ export function TenantRow({ t, onReach }) {
   const r = t.next_reminder;
   const overdue = r && new Date(r.due_at) <= new Date();
   const facts = factLines(t);
+  // A partner with more than one city: which city this tenant is searching in.
+  const cityTag = useAreaCityTag()((t.localities ?? [])[0]);
   return (
     <div className="tk-row">
       <Link to={pp(`/tenants/${t.slug}`)} style={{ display: "flex", gap: 12, flex: 1, minWidth: 0, color: "inherit", textDecoration: "none" }}>
@@ -201,7 +205,7 @@ export function TenantRow({ t, onReach }) {
         <span className="tk-meta tk-fact">{facts.one || "No requirement yet"}{t.tentative ? " (tentative)" : ""}</span>
         {facts.two && (
           <span className="tk-meta tk-fact">
-            {facts.area}{facts.area && facts.moveIn ? " · " : ""}
+            {facts.area}{cityTag ? <span className="tk-city"> · {cityTag}</span> : ""}{facts.area && facts.moveIn ? " · " : ""}
             {facts.moveIn && <span className={facts.passed ? "tk-due" : ""}>{facts.moveIn.text}</span>}
           </span>
         )}

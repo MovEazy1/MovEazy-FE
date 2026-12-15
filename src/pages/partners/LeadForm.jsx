@@ -9,7 +9,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { usePartner } from "./PartnerApp";
 import { Chip, Empty, Loading, TopBar, toast } from "./partnerUi";
-import { useLocalities, usePopularAreas } from "./useLocalities";
+import { useAreaCityTag, useLocalities, usePartnerCitiesLabel, usePopularAreas } from "./useLocalities";
+import { noAreaMatch, searchAreas } from "../../lib/areaSearch";
 import { BHK_OPTIONS } from "../../lib/partnerFilters";
 import { FURNISHINGS } from "../../data/preferenceOptions";
 import { normalizeIndianMobile } from "../../lib/mobile";
@@ -50,11 +51,10 @@ function LeadFormInner({ existing }) {
   const set = (patch) => setF((cur) => ({ ...cur, ...patch }));
 
   const matches = useMemo(() => matchesForLead(f, inventory ?? []).length, [f, inventory]);
-  const suggestions = useMemo(() => {
-    const q = loc.trim().toLowerCase();
-    const pool = localities.filter((a) => !f.localities.includes(a));
-    return q.length < 2 ? [] : pool.filter((a) => a.toLowerCase().includes(q)).slice(0, 8);
-  }, [loc, f.localities, localities]);
+  // As they type, best first (lib/areaSearch.js); only the partner's cities' areas.
+  const suggestions = useMemo(() => searchAreas(loc, localities, { limit: 8, exclude: f.localities }), [loc, f.localities, localities]);
+  const cityTag = useAreaCityTag();
+  const citiesLabel = usePartnerCitiesLabel();
   const toggleLoc = (a) => set({ localities: f.localities.includes(a) ? f.localities.filter((x) => x !== a) : [...f.localities, a] });
 
   const submit = async (e) => {
@@ -155,10 +155,10 @@ function LeadFormInner({ existing }) {
               </div>
               {suggestions.length > 0 && (
                 <div className="pz-chips" style={{ marginTop: 8 }}>
-                  {suggestions.map((s) => <Chip key={s} onClick={() => { toggleLoc(s); setLoc(""); }}>+ {s}</Chip>)}
+                  {suggestions.map((s) => <Chip key={s} onClick={() => { toggleLoc(s); setLoc(""); }}>+ {s}{cityTag(s) ? ` · ${cityTag(s)}` : ""}</Chip>)}
                 </div>
               )}
-              {loc.trim().length >= 2 && suggestions.length === 0 && <p className="pz-hint">No area by that name — pick the closest one.</p>}
+              {loc.trim().length >= 2 && suggestions.length === 0 && <p className="pz-hint">{noAreaMatch(loc, citiesLabel)}</p>}
             </div>
             <div className="pz-field">
               <span className="pz-label">Furnishing</span>

@@ -16,7 +16,8 @@ import { ArrowDown, ArrowUp, Camera, Film, Loader2, Star, Trash2, X } from "luci
 import { useCrm } from "./CrmShell";
 import { Btn, C, Empty, Toast, inr } from "./crmUi";
 import QrPosterBlock from "../../components/QrPosterBlock";
-import { useAreas, withCurrent } from "../../lib/areas";
+import { useAreas } from "../../lib/areas";
+import AreaCombo from "../../components/AreaCombo";
 import { mediaRejectionReason, uploadInventoryPhotos } from "../../lib/inventory";
 import { isVideoFile } from "../../lib/listingMedia";
 import {
@@ -303,10 +304,7 @@ export default function CrmBuildingEditor() {
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <Field label="Locality">
-                  <select className="crm-input" value={b.area} onChange={(e) => set({ area: e.target.value })}>
-                    <option value="">Select…</option>
-                    {withCurrent(areaNames, b.area).map((a) => <option key={a} value={a}>{a}</option>)}
-                  </select>
+                  <AreaCombo className="crm-input" value={b.area} onChange={(a) => set({ area: a })} names={areaNames} placeholder="Type a locality…" />
                 </Field>
                 <Field label="Floors above ground"><input className="crm-input" inputMode="numeric" value={b.total_floors}
                   onChange={(e) => set({ total_floors: e.target.value.replace(/\D/g, "").slice(0, 2) })} /></Field>

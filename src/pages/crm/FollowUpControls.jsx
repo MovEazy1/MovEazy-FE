@@ -196,7 +196,7 @@ export function AssignPartnerSheet({ client, areas = [], defaultReplace = false,
   const list = useMemo(() => {
     const needle = norm(q);
     return (partners ?? [])
-      .filter((p) => cf.ofPartner(p.broker_id) === (client.city || "Bengaluru"))
+      .filter((p) => cf.citiesOfPartner(p.broker_id).includes(client.city || "Bengaluru"))
       .map((p) => ({ ...p, fits: (p.areas ?? []).filter((a) => wanted.has(norm(a))) }))
       .filter((p) => !needle || norm(p.name).includes(needle) || norm(p.agency).includes(needle) || (p.areas ?? []).some((a) => norm(a).includes(needle)))
       .sort((a, b) => (b.fits.length > 0) - (a.fits.length > 0) || a.open - b.open || a.name.localeCompare(b.name));

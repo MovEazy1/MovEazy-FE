@@ -8,7 +8,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Copy, Crown, Gift, IndianRupee, Landmark, MapPin, PartyPopper, Search, ShieldCheck, TrendingUp, X } from "lucide-react";
 import { usePartner } from "./PartnerApp";
 import { Chip, Loading, Sheet, TopBar, WhatsAppIcon, toast } from "./partnerUi";
-import { useLocalities } from "./useLocalities";
+import { useAreaCityTag, useLocalities, usePartnerCitiesLabel, usePopularAreas } from "./useLocalities";
+import { noAreaMatch, searchAreas } from "../../lib/areaSearch";
 import { useLandingSettings } from "../../lib/landingSettings";
 import { friendlyError, inr, pp } from "../../lib/partners";
 import {
@@ -82,7 +83,8 @@ export function WelcomePremium() {
   const navigate = useNavigate();
   const { me, status, reloadStatus } = usePartner();
   // The price and shares of the partner's own city (multi_city.sql).
-  const s = useLandingSettings(me?.city || me?.partner?.city);
+  // A partner with extra cities pays the highest price of their cities (partner_me price_city).
+  const s = useLandingSettings(me?.price_city || me?.city || me?.partner?.city);
   const [plans, setPlans] = useState([]);
   const [ref, setRef] = useState(null);
   // Seen: saved, then the app's status refreshed so it stops asking for this page.
@@ -252,11 +254,12 @@ export function CompleteProfileSheet({ onClose, onDone }) {
   const [rera, setRera] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const matches = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    return (n.length < 2 ? localities.slice(0, 0) : localities.filter((a) => a.toLowerCase().includes(n))).filter((a) => !areas.includes(a)).slice(0, 10);
-  }, [q, localities, areas]);
-  const popular = ["HSR Layout", "Koramangala", "Bellandur", "BTM Layout", "Sarjapur Road", "Indiranagar", "Whitefield", "Marathahalli", "Electronic City", "JP Nagar"];
+  // As they type, best first (lib/areaSearch.js); the partner's cities' areas only.
+  const matches = useMemo(() => searchAreas(q, localities, { limit: 10, exclude: areas }), [q, localities, areas]);
+  const cityTag = useAreaCityTag();
+  const citiesLabel = usePartnerCitiesLabel();
+  // The CRM's quick chips of their own city (was a fixed Bangalore list).
+  const popular = usePopularAreas(10);
   const toggle = (a) => setAreas((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
 
   const save = async (e) => {
@@ -285,9 +288,11 @@ export function CompleteProfileSheet({ onClose, onDone }) {
         </div>
         <div className="pz-search" style={{ marginTop: 10 }}>
           <Search size={17} />
-          <input className="pz-input" placeholder="Search all areas" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search areas" />
+          <input className="pz-input" placeholder="Search all areas" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search areas"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (matches[0]) { toggle(matches[0]); setQ(""); } } }} />
         </div>
-        {matches.length > 0 && <div className="pz-chips" style={{ marginTop: 8 }}>{matches.map((a) => <Chip key={a} onClick={() => { toggle(a); setQ(""); }}>+ {a}</Chip>)}</div>}
+        {matches.length > 0 && <div className="pz-chips" style={{ marginTop: 8 }}>{matches.map((a) => <Chip key={a} onClick={() => { toggle(a); setQ(""); }}>+ {a}{cityTag(a) ? ` · ${cityTag(a)}` : ""}</Chip>)}</div>}
+        {q.trim().length >= 2 && matches.length === 0 && <p className="pz-hint">{noAreaMatch(q, citiesLabel)}</p>}
         <div className="pz-field" style={{ marginTop: 16 }}>
           <label className="pz-label" htmlFor="cp-rera"><ShieldCheck size={14} style={{ verticalAlign: -2 }} /> RERA ID</label>
           <input id="cp-rera" className="pz-input" value={rera} onChange={(e) => setRera(e.target.value.toUpperCase())} placeholder="PRM/KA/RERA/1251/309/AG/…" autoCapitalize="characters" />

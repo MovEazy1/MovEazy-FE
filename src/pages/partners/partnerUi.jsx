@@ -14,6 +14,8 @@ import {
 import { SmartListingImage } from "./partnerMedia";
 import { bhkLabel, inr, pp } from "../../lib/partners";
 import { flatBhkIfMissing, flatName } from "../../lib/partnerMatcher";
+import { cityLabel } from "../../lib/cities";
+import { useCityTag } from "./partnerCities";
 
 export const G = "#15803D";
 
@@ -121,6 +123,7 @@ const CSS = `
   background: rgba(255,255,255,.94); display: grid; place-items: center; cursor: pointer; color: var(--ink); }
 .pz-prop-body { padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .pz-prop-title { font-size: 14.5px; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-prop-city { color: var(--g); }
 .pz-prop-body .pz-rent { font-size: 17px; }
 .pz-prop-body .pz-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .pz-prop-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
@@ -308,12 +311,13 @@ export function BrokeragePill({ listing }) {
  */
 export function FlatHead({ listing: l, to }) {
   const bhk = flatBhkIfMissing(l);
+  const city = useCityTag()(l.city);
   return (
     <Link to={to} className="pz-fh">
       <span className="pz-fh-name">{flatName(l)}{bhk && <span className="pz-fh-bhk">{bhk}</span>}</span>
       <span className="pz-fh-side">
         {Number(l.rent) > 0 && <b>{inr(l.rent)}</b>}
-        {l.area && <span>{l.area}</span>}
+        {l.area && <span>{l.area}{city ? ` · ${city}` : ""}</span>}
       </span>
     </Link>
   );
@@ -340,6 +344,8 @@ export function PropertyCard({ listing: l, saved, onToggleSave, onWhatsApp, extr
   const to = detailsTo || pp(`/property/${l.property_id}`);
   // onOpen: something other than the details page (demo mode explains instead).
   const open = (e) => { if (onOpen) { e?.preventDefault?.(); onOpen(); } else navigate(to); };
+  // A partner with more than one city sees each flat's city.
+  const city = useCityTag()(l.city);
   const who = l.anonymous ? POOL_TAG
     : l.source === "moveazy" ? (l.locked ? "MovEazy · contacts with Premium" : "MovEazy inventory")
     : l.source === "mine" ? "Your listing" : l.lister_name || "Partner broker";
@@ -363,7 +369,7 @@ export function PropertyCard({ listing: l, saved, onToggleSave, onWhatsApp, extr
           )}
         </div>
         <div className="pz-prop-body">
-          <h3 className="pz-prop-title">{bhkLabel(l)} • {l.area || "Bengaluru"}</h3>
+          <h3 className="pz-prop-title">{bhkLabel(l)} • {l.area || cityLabel(l.city) || "Bangalore"}{city ? <span className="pz-prop-city"> · {city}</span> : null}</h3>
           <div className="pz-between" style={{ gap: 6 }}>
             <div className="pz-rent">{inr(l.rent)} <small>/ mo</small></div>
             <BrokeragePill listing={l} />

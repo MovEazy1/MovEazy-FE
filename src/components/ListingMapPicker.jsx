@@ -3,6 +3,7 @@ import L from "leaflet";
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { geocodePlace, searchPlaces } from "../lib/geocode";
+import { cityInfo, siteCity } from "../lib/cities";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -63,12 +64,20 @@ const THEMES = {
   },
 };
 
-export default function ListingMapPicker({ markerPosition, onMarkerChange, height = 260, initialZoom = 12, focusQuery = "", theme = "light" }) {
+/**
+ * Pin a flat on the map. `city`: the flat's city — the map opens there and the
+ * search finds places to live in it only (localities, societies, roads, metro
+ * stations and tech parks; no shops or cafes — lib/geocode.js livingOnly).
+ * Without one, the city the site is showing.
+ */
+export default function ListingMapPicker({ markerPosition, onMarkerChange, height = 260, initialZoom = 12, focusQuery = "", theme = "light", city = "" }) {
   const t = THEMES[theme] || THEMES.light;
+  const cityName = cityInfo(city || siteCity())?.name || "";
+  const cityCentre = (() => { const c = cityInfo(cityName); return c ? [c.lat, c.lng] : BLR_DEFAULT; })();
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [mapCenter, setMapCenter] = useState(() => (validLatLng(markerPosition) ? markerPosition : BLR_DEFAULT));
+  const [mapCenter, setMapCenter] = useState(() => (validLatLng(markerPosition) ? markerPosition : cityCentre));
   const [zoom, setZoom] = useState(() => (validLatLng(markerPosition) ? 14 : initialZoom));
 
   // Live autocomplete
@@ -87,14 +96,14 @@ export default function ListingMapPicker({ markerPosition, onMarkerChange, heigh
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const r = await searchPlaces(q, { limit: 6, signal: ctrl.signal });
+        const r = await searchPlaces(q, { limit: 6, signal: ctrl.signal, city: cityName, livingOnly: true });
         setResults(r);
         setOpen(r.length > 0);
         setActive(-1);
       } catch { /* aborted / network */ }
     }, 200);
     return () => { clearTimeout(t); ctrl.abort(); };
-  }, [search]);
+  }, [search, cityName]);
 
   // Zoom the map to the area chosen in the form above, until the user pins a spot.
   useEffect(() => {
@@ -103,12 +112,12 @@ export default function ListingMapPicker({ markerPosition, onMarkerChange, heigh
     let alive = true;
     (async () => {
       try {
-        const r = await geocodePlace(q);
+        const r = await geocodePlace(q, { city: cityName });
         if (alive && r.ok) { setMapCenter([r.lat, r.lng]); setZoom(15); }
       } catch { /* ignore */ }
     })();
     return () => { alive = false; };
-  }, [focusQuery]);
+  }, [focusQuery, cityName]);
 
   const pick = (r) => {
     if (!r) return;
@@ -133,7 +142,7 @@ export default function ListingMapPicker({ markerPosition, onMarkerChange, heigh
     if (results.length) { pick(results[active >= 0 ? active : 0]); return; }
     setLoading(true);
     try {
-      const r = await geocodePlace(q);
+      const r = await geocodePlace(q, { city: cityName });
       if (r.ok) {
         setMapCenter([r.lat, r.lng]);
         setZoom(16);
@@ -169,7 +178,7 @@ export default function ListingMapPicker({ markerPosition, onMarkerChange, heigh
             onFocus={() => results.length && setOpen(true)}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
             autoComplete="off"
-            placeholder="Start typing an address, society, or landmark…"
+            placeholder="Search a society, road or area…"
             style={{
               width: "100%",
               padding: "8px 10px",

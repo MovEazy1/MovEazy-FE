@@ -32,6 +32,7 @@ import { MOVEAZY_TEAM_WHATSAPP } from "../../config/contactChannels";
 import { clearPendingSignup, forgetGroupInvite, pendingGroupInvite, pendingSignupPhone, stampPartnerSignup } from "../../lib/partnerSignup";
 import { CreateSheet, Loading, PartnerStyles, ToastHost, WhatsAppIcon, toast } from "./partnerUi";
 import { AddFab, BottomNav, CHROME_CSS, FAB_ON, MenuDrawer } from "./PartnerChrome";
+import { PartnerCitiesContext } from "./partnerCities";
 import { InstallHost } from "./InstallApp";
 import { hasStoredSession } from "../../lib/supabase";
 import { prefetchWhenIdle } from "../../lib/prefetch";
@@ -291,12 +292,16 @@ function PartnerWorkspace({ me, reloadMe }) {
 
   // The areas list, so lead matching counts a wider area's flats (lib/areas.js).
   useEffect(() => { loadAreas(); }, []);
+  // Their cities (partner_multi_city.sql), own first: a partner with more than one sees city tags.
+  const citiesKey = (Array.isArray(me?.cities) && me.cities.length ? me.cities : [me?.city || me?.partner?.city || ""]).filter(Boolean).join("|");
+  const partnerCities = useMemo(() => (citiesKey ? citiesKey.split("|") : []), [citiesKey]);
   // Today's 9:30 follow-up summary, if cron hasn't sent it yet (crm_follow_ups.sql).
   const partnerId = me?.partner?.user_id;
   useEffect(() => { if (partnerId && !demo) pokeDigest(); }, [partnerId, demo]);
 
   return (
     <PartnerContext.Provider value={value}>
+    <PartnerCitiesContext.Provider value={partnerCities}>
       <TopProgress active={refreshing} color="#E4B659" />
       <div className="pz-col" style={showBar ? { paddingBottom: "calc(140px + env(safe-area-inset-bottom))" } : undefined}>
         <Suspense fallback={<Loading />}>
@@ -350,6 +355,7 @@ function PartnerWorkspace({ me, reloadMe }) {
         <PremiumExplainer what={explaining} onClose={() => setExplaining(null)} />
         {settled && status?.trial && <Suspense fallback={null}><TrialPopups trial={status.trial} onSeen={reloadStatus} /></Suspense>}
       </div>
+    </PartnerCitiesContext.Provider>
     </PartnerContext.Provider>
   );
 }

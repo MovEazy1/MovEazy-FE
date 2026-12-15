@@ -534,10 +534,11 @@ export default function ListMyFlatMobile({ user, onPublished }) {
                 </Q>
                 <ListingMapPicker
                   theme="dark"
+                  city={city}
                   markerPosition={marker}
                   onMarkerChange={handleMarkerChange}
                   height={230}
-                  focusQuery={area && area !== "Other" ? `${area}, Bengaluru` : ""}
+                  focusQuery={area && area !== "Other" ? `${area}, ${city}` : ""}
                 />
                 {marker && (
                   <div style={{ marginTop: 12, padding: 13, borderRadius: 13, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.02)" }}>

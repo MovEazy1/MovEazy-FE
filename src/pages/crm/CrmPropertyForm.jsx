@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCrm } from "./CrmShell";
-import { useAreas, withCurrent } from "../../lib/areas";
+import { useAreas } from "../../lib/areas";
 import PropertyVisitSlots from "../../components/PropertyVisitSlots";
 import { InternalDetails, VisitWindow } from "./CrmPropertyInternalFields";
 import CrmPartnerFields from "./CrmPartnerFields";
@@ -53,7 +53,8 @@ import { autoDepositHint } from "../../lib/deposit";
 import { moveByKey, useDragReorder } from "../../hooks/useDragReorder";
 import { Btn, C, Chip, Empty, Toast, inr } from "./crmUi";
 import CitySelect from "../../components/city/CitySelect";
-import { normalizeCity } from "../../lib/cities";
+import { cityLabel, normalizeCity } from "../../lib/cities";
+import AreaCombo from "../../components/AreaCombo";
 
 const BLANK = {
   city: "", area: "", nearby_areas: [], full_address: "", landmark: "",
@@ -888,10 +889,7 @@ export default function CrmPropertyForm() {
             </Field>
 
             <Field label="Locality">
-              <select className="crm-input" value={f.area} onChange={(e) => set({ area: e.target.value })}>
-                <option value="">Select…</option>
-                {withCurrent(areaNames, f.area).map((l) => <option key={l} value={l}>{l}</option>)}
-              </select>
+              <AreaCombo className="crm-input" value={f.area} onChange={(a) => set({ area: a })} names={areaNames} cityName={cityLabel(flatCity)} placeholder="Type a locality…" />
             </Field>
 
             {parentAreaOf(f.area) && (

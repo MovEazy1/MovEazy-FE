@@ -22,6 +22,7 @@ import { leadSnapshot, loadLead, saveLead } from "../lib/leadIntake";
 import { useLoginModal } from "../context/LoginModalContext";
 import { ABOUT_ME, LOCALITIES, FLAT_TYPES, OFFICE_CHIPS, PRIORITIES, cleanAboutMe, reconcilePriority } from "../data/preferenceOptions";
 import { useAreas } from "../lib/areas";
+import { noAreaMatch, searchAreas } from "../lib/areaSearch";
 import { cityInfo, cityLabel, siteCity } from "../lib/cities";
 import { CityPickerSheet } from "./city/CityPicker";
 import MovEazyLogo from "./branding/MovEAZYLogo";
@@ -679,7 +680,8 @@ function LocalityChips({ prefs, toggle }) {
   const [changing, setChanging] = useState(false);
   const selected = prefs.localities || [];
   const q = query.trim().toLowerCase();
-  const list = q ? names.filter((l) => l.toLowerCase().includes(q)) : chips;
+  // As they type, best first (lib/areaSearch.js); before that, the quick chips.
+  const list = q ? searchAreas(q, names, { limit: 24 }) : chips;
   return (
     <>
       <div className="brk-chips-label" style={{ marginTop: 0 }}>
@@ -691,7 +693,9 @@ function LocalityChips({ prefs, toggle }) {
       {changing && <CityPickerSheet onDone={() => setChanging(false)} onClose={() => setChanging(false)} />}
       <div className="brk-search-box">
         <Search size={17} className="brk-search-icon" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search localities (e.g. ${chips.slice(0, 2).join(", ") || "your area"})`} className="brk-search-plain" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && q && list[0]) { e.preventDefault(); if (!selected.includes(list[0])) toggle("localities", list[0]); setQuery(""); } }}
+          enterKeyHint="done" autoComplete="off" placeholder={`Search localities (e.g. ${chips.slice(0, 2).join(", ") || "your area"})`} className="brk-search-plain" />
       </div>
       <div className="brk-chips-label">Popular nearby</div>
       <div className="brk-chip-wrap">
@@ -704,7 +708,7 @@ function LocalityChips({ prefs, toggle }) {
             </button>
           );
         })}
-        {list.length === 0 && <div className="brk-empty-hint">No matches — try a different spelling.</div>}
+        {list.length === 0 && <div className="brk-empty-hint">{noAreaMatch(query, cityLabel(city))}</div>}
       </div>
     </>
   );

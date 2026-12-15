@@ -35,7 +35,7 @@ export default function ListingPartner({ propertyId, info, partners: allPartners
   const [busy, setBusy] = useState(false);
   // Only partners of the flat's city (multi_city.sql: the database refuses the rest).
   const cf = useCityFilter();
-  const partners = allPartners.filter((p) => cf.ofPartner(p.id) === cf.ofFlat(propertyId));
+  const partners = allPartners.filter((p) => cf.citiesOfPartner(p.id).includes(cf.ofFlat(propertyId)));
   const fs = small ? 10.5 : 11.5;
   // Added in the partner app: theirs, not ours to move.
   if (info && !info.mappedBy) {

@@ -124,6 +124,27 @@ export function useAreas(city) {
   return useMemo(() => ({ ...cityState(c), loaded: snap.loaded, city: c }), [snap, c]);
 }
 
+/**
+ * Several cities' areas at once (a partner the CRM gave extra cities,
+ * partner_multi_city.sql): { names, chips, cityOf(name), cities, loaded }.
+ * names: every city's, A–Z, a name two cities share once (the first city's).
+ * chips: the first city's quick chips.
+ */
+export function useCitiesAreas(cities) {
+  const snap = useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, () => state, () => state);
+  const site = useSiteCity().city;
+  const list = (cities?.length ? cities : [site]).map((c) => normalizeCity(c) || DEFAULT_CITY);
+  const key = [...new Set(list)].join("|");
+  useEffect(() => { loadAreas(); }, []);
+  return useMemo(() => {
+    const cs = key.split("|");
+    const by = new Map();
+    for (const c of cs) for (const n of cityState(c).names) if (!by.has(norm(n))) by.set(norm(n), [n, c]);
+    const names = [...by.values()].map(([n]) => n).sort((a, b) => a.localeCompare(b));
+    return { names, chips: cityState(cs[0]).chips, cityOf: (n) => by.get(norm(n))?.[1] || "", cities: cs, loaded: snap.loaded };
+  }, [snap, key]);
+}
+
 /** Every city's rows (the CRM's Areas page). */
 export const allAreaRows = () => state.all;
 

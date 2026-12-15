@@ -11,6 +11,8 @@ import {
   DEALBREAKERS, FLAT_TYPES, FURNISHINGS, MUST_HAVES, OCCUPANTS,
 } from "../../data/preferenceOptions";
 import { useAreas } from "../../lib/areas";
+import { noAreaMatch, searchAreas } from "../../lib/areaSearch";
+import { cityLabel } from "../../lib/cities";
 import { DEFAULT_RADIUS_KM } from "../../lib/curation";
 import { C, Chip } from "./crmUi";
 
@@ -30,12 +32,9 @@ export function ChipRow({ options, selected, onToggle, disabled }) {
 function LocalityPicker({ selected = [], onToggle, disabled, city }) {
   const [q, setQ] = useState("");
   // The areas of the city the client searches in (multi_city.sql).
-  const { names } = useAreas(city);
-  const hits = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return [];
-    return names.filter((l) => l.toLowerCase().includes(s) && !selected.includes(l)).slice(0, 12);
-  }, [q, selected, names]);
+  const { names, city: shownCity } = useAreas(city);
+  // As they type, best first (lib/areaSearch.js).
+  const hits = useMemo(() => searchAreas(q, names, { limit: 12, exclude: selected }), [q, selected, names]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {selected.length > 0 && (
@@ -47,6 +46,7 @@ function LocalityPicker({ selected = [], onToggle, disabled, city }) {
       )}
       {!disabled && (
         <input className="crm-input" value={q} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (hits[0]) { onToggle(hits[0]); setQ(""); } } }}
           placeholder={selected.length ? "Add another locality…" : "Search a locality…"} />
       )}
       {hits.length > 0 && (
@@ -54,6 +54,7 @@ function LocalityPicker({ selected = [], onToggle, disabled, city }) {
           {hits.map((l) => <Chip key={l} onClick={() => { onToggle(l); setQ(""); }}>+ {l}</Chip>)}
         </div>
       )}
+      {q.trim().length >= 2 && hits.length === 0 && <span className="crm-mute" style={{ fontSize: 12 }}>{noAreaMatch(q, cityLabel(shownCity))}</span>}
     </div>
   );
 }

@@ -42,7 +42,10 @@ import ShareMediums, { defaultShare } from "./ShareMediums";
 import MilestoneBar from "./MilestoneBar";
 import { cleanPasted } from "./PropertyDetailsSheet";
 import { Empty, Loading, Sheet, TopBar, WhatsAppIcon, toast } from "./partnerUi";
-import { useLocalities, usePopularAreas } from "./useLocalities";
+import { usePartnerCities } from "./useLocalities";
+import { useAreas } from "../../lib/areas";
+import { matchParts, noAreaMatch, searchAreas } from "../../lib/areaSearch";
+import { cityLabel, normalizeCity } from "../../lib/cities";
 import ListingMapPicker from "../../components/ListingMapPicker";
 import { FURNISHING_CHIPS, HOUSE_TYPES, ROOM_LABEL } from "../../lib/partnerFilters";
 import { bedroomsOf, defaultWashrooms } from "../../lib/partnerMatch";
@@ -126,12 +129,16 @@ function PostFlat({ onAnother, edit = null }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { groups, reloadInventory, me } = usePartner();
-  // The partner's city (multi_city.sql): every flat they add is in it.
-  const city = me?.city || me?.partner?.city || "Bengaluru";
-  const localities = useLocalities();
-  const popularAreas = usePopularAreas();
+  // The partner's cities (multi_city.sql, partner_multi_city.sql): their own,
+  // plus any the CRM gave them. A flat is in one of them — their own unless
+  // they pick another (chips above Locality; none for a single-city partner).
+  const cities = usePartnerCities();
+  const home = me?.city || me?.partner?.city || "Bengaluru";
   const [prefs] = useState(readPrefs);
   const ed = edit?.listing ?? null;
+  const [city, setCity] = useState(() => normalizeCity(ed?.city) || (cities.includes(prefs.city) ? prefs.city : "") || home);
+  const { names: localities, chips: cityChips, loaded: areasLoaded } = useAreas(city);
+  const popularAreas = useMemo(() => cityChips.slice(0, 5), [cityChips]);
   const [pid] = useState(() => ed?.property_id || generatePropertyId());
   // What was saved, to tell whether the photos changed.
   const [savedSrcs] = useState(() => orderListingMedia(ed?.images ?? []));
@@ -145,7 +152,7 @@ function PostFlat({ onAnother, edit = null }) {
   const setType = (t) => { setTypeRaw(t); if (!bathsPicked) setBaths(defaultWashrooms(t)); };
   const [rent, setRent] = useState(ed ? String(Number(ed.rent) || "") : "");
   const [furnishing, setFurnishing] = useState(ed ? ed.furnishing || "" : prefs.furnishing || "");
-  const [area, setArea] = useState(ed?.area || prefs.area || "HSR Layout");
+  const [area, setArea] = useState(() => ed?.area || (normalizeCity(prefs.city || "Bengaluru") === city ? prefs.area || "" : ""));
   const [areaQ, setAreaQ] = useState("");
   const [pin, setPin] = useState(() => (ed && ed.latitude != null && ed.longitude != null ? [Number(ed.latitude), Number(ed.longitude)] : null));
   const [link, setLink] = useState("");
@@ -187,10 +194,20 @@ function PostFlat({ onAnother, edit = null }) {
   const uploaded = photos.filter((p) => p.status === "done").length;
   // Their recent areas still on the list, then the CRM's first chips.
   const recentAreas = useMemo(() => [...new Set([area, ...(prefs.areas || []).filter((a) => localities.includes(a)), ...popularAreas])].filter(Boolean).slice(0, 7), [area, prefs.areas, localities, popularAreas]);
-  const areaMatches = useMemo(() => {
-    const q = areaQ.trim().toLowerCase();
-    return q.length < 2 ? [] : localities.filter((a) => a.toLowerCase().includes(q)).slice(0, 8);
-  }, [areaQ, localities]);
+  // As they type, best first (lib/areaSearch.js): "hsr" → HSR, HSR Extension.
+  const areaMatches = useMemo(() => searchAreas(areaQ, localities, { limit: 8 }), [areaQ, localities]);
+  const pickArea = (a) => { setArea(a); setAreaQ(""); };
+  // A remembered area that isn't on this city's list (another city, or switched off) isn't kept for a new flat.
+  useEffect(() => {
+    if (!ed && areasLoaded && area && !localities.includes(area)) setArea("");
+  }, [ed, areasLoaded, area, localities]);
+  const switchCity = (c) => {
+    if (c === city) return;
+    setCity(c);
+    setArea("");
+    setAreaQ("");
+    setPin(null); setLink(""); setLinkState(""); setShowMap(false);
+  };
   const ready = Number(rent) >= 1000 && Boolean(area) && Boolean(type);
 
   /* ── Photos ─────────────────────────────────────────────────────────────── */
@@ -309,7 +326,7 @@ function PostFlat({ onAnother, edit = null }) {
       if (x.ownerName.trim() || x.ownerPhone.trim()) {
         await saveOwnContacts(id, [{ role: "owner", name: x.ownerName.trim(), phone: normalizeIndianMobile(x.ownerPhone) || "" }]).catch(() => {});
       }
-      savePrefs({ area, furnishing, areas: [area, ...(prefs.areas || []).filter((a) => a !== area)].slice(0, 5) });
+      savePrefs({ city, area, furnishing, areas: [area, ...(prefs.areas || []).filter((a) => a !== area)].slice(0, 5) });
       reloadInventory();
       setDone({ id, images: images.length, photo: hasPhoto({ images, cover_image_url: coverImageUrl }) });
       fetchUploadProgress().then(setProgress, () => {});
@@ -553,19 +570,32 @@ function PostFlat({ onAnother, edit = null }) {
 
         <section className={`ap-sec${needs("area") ? " need" : ""}`} id="pf-area">
           <h2>Locality</h2>
+          {cities.length > 1 && !ed && (
+            <div className="ap-seg ap-cities" role="radiogroup" aria-label="City">
+              {cities.map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={city === c} className={city === c ? "on" : ""} onClick={() => switchCity(c)}>{cityLabel(c)}</button>
+              ))}
+            </div>
+          )}
           <div className="ap-chips">
             {recentAreas.map((a) => <button key={a} type="button" className={`ap-chip${area === a ? " on" : ""}`} onClick={() => setArea(a)}>{a}</button>)}
           </div>
           <div className="pz-search" style={{ marginTop: 10 }}>
             <Search size={17} />
-            <input className="pz-input" placeholder="Another area…" value={areaQ} onChange={(e) => setAreaQ(e.target.value)} aria-label="Search localities" />
+            <input className="pz-input" placeholder={`Another area in ${cityLabel(city)}…`} value={areaQ} onChange={(e) => setAreaQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (areaMatches[0]) pickArea(areaMatches[0]); } else if (e.key === "Escape") setAreaQ(""); }}
+              enterKeyHint="done" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label={`Search localities in ${cityLabel(city)}`} />
+            {areaQ && <button type="button" className="ap-qx" onClick={() => setAreaQ("")} aria-label="Clear search"><X size={15} /></button>}
           </div>
           {areaMatches.length > 0 && (
-            <div className="ap-chips" style={{ marginTop: 8 }}>
-              {areaMatches.map((a) => <button key={a} type="button" className="ap-chip" onClick={() => { setArea(a); setAreaQ(""); }}>+ {a}</button>)}
+            <div className="ap-chips" style={{ marginTop: 8 }} role="listbox" aria-label="Matching localities">
+              {areaMatches.map((a) => {
+                const [pre, hit, post] = matchParts(a, areaQ);
+                return <button key={a} type="button" role="option" aria-selected={area === a} className={`ap-chip${area === a ? " on" : ""}`} onClick={() => pickArea(a)}>+ {pre}<b>{hit}</b>{post}</button>;
+              })}
             </div>
           )}
-          {areaQ.trim().length >= 2 && areaMatches.length === 0 && <p className="pz-hint">No area by that name — pick the closest one.</p>}
+          {areaQ.trim().length >= 2 && areaMatches.length === 0 && <p className="pz-hint">{noAreaMatch(areaQ, cityLabel(city))}</p>}
           {pin ? (
             <p className="ap-pinned"><MapPin size={15} /> Exact location pinned
               <button type="button" onClick={() => { setPin(null); setLink(""); setLinkState(""); }} aria-label="Clear pin"><X size={14} /></button></p>
@@ -588,7 +618,7 @@ function PostFlat({ onAnother, edit = null }) {
           </p>
           {showMap && !pin && (
             <div style={{ marginTop: 10 }}>
-              <ListingMapPicker height={220} focusQuery={`${area}, ${city}`} markerPosition={pin}
+              <ListingMapPicker height={220} city={city} focusQuery={area ? `${area}, ${city}` : city} markerPosition={pin}
                 onMarkerChange={([lat, lng]) => { setPin([lat, lng]); setShowMap(false); }} />
             </div>
           )}
@@ -774,6 +804,11 @@ const CSS = `
 .ap-seg button { border: 0; border-left: 1px solid var(--line, #E7E3DA); background: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 11px 6px; cursor: pointer; color: var(--ink, #16141C); }
 .ap-seg button:first-child { border-left: 0; }
 .ap-seg button.on { background: var(--noir, #0E0D12); color: #fff; }
+.ap-cities { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
+.ap-cities button { flex: 1 1 0; min-width: 84px; }
+.ap-qx { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--mute, #6B6776); cursor: pointer; }
+.ap-qx svg { position: static; transform: none; }
+.ap-chip b { font-weight: 800; }
 .ap-share-pct { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 14px; font-weight: 600; }
 .ap-share-pct .pz-select { width: 92px; }
 .ap-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; border: 0; background: none; color: var(--g, #0B6E4F); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; padding: 0; }

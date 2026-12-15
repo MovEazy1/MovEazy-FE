@@ -4,7 +4,8 @@ import { Search } from "lucide-react";
 import {
   BHK_CHIPS, BROKERAGE_CHIPS, EMPTY_FILTERS, FURNISHING_CHIPS, PROPERTY_TYPES, applyFilters,
 } from "../../lib/partnerFilters";
-import { useLocalities, usePopularAreas } from "./useLocalities";
+import { useAreaCityTag, useLocalities, usePartnerCitiesLabel, usePopularAreas } from "./useLocalities";
+import { noAreaMatch, searchAreas } from "../../lib/areaSearch";
 import { Chip, Sheet } from "./partnerUi";
 
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -17,11 +18,10 @@ export default function FilterSheet({ value, rows, query = "", onApply, onClose 
   const set = (patch) => setF((cur) => ({ ...cur, ...patch }));
 
   const count = useMemo(() => applyFilters(rows ?? [], f, query).length, [rows, f, query]);
-  const suggestions = useMemo(() => {
-    const q = loc.trim().toLowerCase();
-    if (q.length < 2) return [];
-    return localities.filter((a) => a.toLowerCase().includes(q) && !f.locations.includes(a)).slice(0, 6);
-  }, [loc, f.locations, localities]);
+  // As they type, best first (lib/areaSearch.js).
+  const suggestions = useMemo(() => searchAreas(loc, localities, { limit: 6, exclude: f.locations }), [loc, f.locations, localities]);
+  const cityTag = useAreaCityTag();
+  const citiesLabel = usePartnerCitiesLabel();
   const chipsFor = [...new Set([...popularAreas, ...f.locations])];
 
   return (
@@ -34,16 +34,17 @@ export default function FilterSheet({ value, rows, query = "", onApply, onClose 
             <Search size={17} />
             <input className="pz-input" placeholder="Search locations" value={loc} onChange={(e) => setLoc(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && loc.trim()) { set({ locations: toggle(f.locations, suggestions[0] || loc.trim()) }); setLoc(""); }
+                if (e.key === "Enter" && suggestions[0]) { set({ locations: toggle(f.locations, suggestions[0]) }); setLoc(""); }
               }} />
           </div>
           {suggestions.length > 0 && (
             <div className="pz-chips" style={{ marginBottom: 8 }}>
               {suggestions.map((s) => (
-                <Chip key={s} soft onClick={() => { set({ locations: [...f.locations, s] }); setLoc(""); }}>+ {s}</Chip>
+                <Chip key={s} soft onClick={() => { set({ locations: [...f.locations, s] }); setLoc(""); }}>+ {s}{cityTag(s) ? ` · ${cityTag(s)}` : ""}</Chip>
               ))}
             </div>
           )}
+          {loc.trim().length >= 2 && suggestions.length === 0 && <p className="pz-hint" style={{ marginBottom: 8 }}>{noAreaMatch(loc, citiesLabel)}</p>}
           <div className="pz-chips">
             {chipsFor.map((a) => (
               <Chip key={a} on={f.locations.includes(a)} onClick={() => set({ locations: toggle(f.locations, a) })}>{a}</Chip>
