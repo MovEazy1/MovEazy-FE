@@ -193,7 +193,7 @@ export default function ListingMapPicker({ markerPosition, onMarkerChange, heigh
           {open && results.length > 0 && (
             <ul
               style={{
-                position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 1000,
+                position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 1200, // over the map's zoom buttons (Leaflet: 1000)
                 margin: 0, padding: "4px", listStyle: "none", background: "white",
                 border: "1px solid #e2e8f0", borderRadius: "8px", boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
                 maxHeight: "240px", overflowY: "auto",

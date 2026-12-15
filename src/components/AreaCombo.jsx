@@ -60,7 +60,7 @@ export default function AreaCombo({ value = "", onChange, names = [], cityName =
       />
       {open && (
         <ul id={listId} role="listbox" className="area-combo-list"
-          style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 1000, margin: 0, padding: 4, listStyle: "none",
+          style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 1200, margin: 0, padding: 4, listStyle: "none",
             background: "#fff", color: "#10221E", border: "1px solid #DFE5E3", borderRadius: 8, boxShadow: "0 12px 30px rgba(15,23,42,.16)",
             maxHeight: 264, overflowY: "auto", fontSize: 14 }}>
           {hits.map((n, i) => {
