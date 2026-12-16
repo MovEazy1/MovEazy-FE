@@ -29,6 +29,7 @@ import { adDid, adSourceLabel, fetchAdVisits, stampAdVisit } from "../../lib/vis
 import { SCOPES } from "../../lib/adminScopes";
 import { Btn, C, Chip, Empty, Loading, Toast, inr } from "./crmUi";
 import CrmLiveVisits from "./CrmLiveVisits";
+import { BrokerTag } from "./BrokerMark";
 
 const VIEWS = [
   { id: "date", label: "By date" },
@@ -300,6 +301,7 @@ export default function CrmVisitsPage() {
             {r.name}
           </button>
         )}
+        {showClient && <BrokerTag phone={r.phone} />}
         {showClient && r.client && <FollowUpActions client={r.client} />}
         {showProperty && (
           <span className="crm-num" style={{ fontSize: 11.5, color: C.accent }}>

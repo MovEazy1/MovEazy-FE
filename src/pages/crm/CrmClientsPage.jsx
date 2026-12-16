@@ -33,6 +33,8 @@ import { SCOPES } from "../../lib/adminScopes";
 import { buildTemplateCsv, downloadCsv, parseCsv, planImport, runImport } from "../../lib/crmImport";
 import { Btn, C, Chip, Empty, TempDot, Toast, deadlineLabel, shortDate } from "./crmUi";
 import { addToPriority, fetchPriority } from "../../lib/crmPriority";
+import { BrokerTag, useBrokerIndex } from "./BrokerMark";
+import { brokerOf } from "../../lib/crmBrokerMark";
 
 const EMPTY_REQ = {
   localities: [], budget_min: null, budget_max: null, flat_types: [], furnishing: "",
@@ -251,6 +253,11 @@ export default function CrmClientsPage() {
     [crm.priority, clockAt],
   );
 
+  // Leads whose number is a broker's: badged, and leave-out-able (crm_mark_broker.sql).
+  const brokers = useBrokerIndex();
+  const isBroker = useCallback((c) => Boolean(brokerOf(brokers, c.phone)), [brokers]);
+  const brokerCount = useMemo(() => (clients ?? []).filter(isBroker).length, [clients, isBroker]);
+
   // Tenants from a partner's QR poster carry a QR mark with the partner's name.
   const anyQr = useMemo(() => (clients ?? []).some((c) => c.via === "qr"), [clients]);
   const [partnerNames, setPartnerNames] = useState(() => new Map());
@@ -379,6 +386,7 @@ export default function CrmClientsPage() {
       rows = rows.filter((c) => !CLOSED_STATUSES.includes(c.status));
     }
     if (hide.has("priority")) rows = rows.filter((c) => !activePriority.has(c.id));
+    if (hide.has("brokers")) rows = rows.filter((c) => !isBroker(c));
 
     if (needle) {
       rows = rows.filter((c) => {
@@ -414,7 +422,7 @@ export default function CrmClientsPage() {
       due: (c) => shortlistDueTs(ownAnswersByUser.get(c.user_id)?.notes),
     });
   }, [allClients, clients, q, tab, freshSort, contactedSort, stageFilter, tempFilter, extras, summaries, reqByClient, actorEmail,
-    ownAnswersByUser, inferredByClient, hide, activePriority]);
+    ownAnswersByUser, inferredByClient, hide, activePriority, isBroker]);
 
   const selected = useMemo(
     () => allClients.find((c) => c.id === selectedId) ?? visible[0] ?? null,
@@ -626,6 +634,9 @@ export default function CrmClientsPage() {
           <Chip on={hide.has("priority")} onClick={() => toggleHide("priority")} title="Leave out clients in Priority closures, on every tab and in search">
             Priority closures · {activePriority.size}
           </Chip>
+          <Chip on={hide.has("brokers")} onClick={() => toggleHide("brokers")} title="Leave out leads whose number is a broker's (MovEazy Partners, Brokers directory, or marked), on every tab and in search">
+            Brokers · {brokerCount}
+          </Chip>
         </div>
 
         {/* The three buckets. Counts are always the whole bucket, so a filter
@@ -758,6 +769,7 @@ export default function CrmClientsPage() {
                     {c.name || c.email || "Unnamed"}
                   </span>
                   {c.via === "qr" && <QrMark broker={partnerNames.get(c.via_broker)} />}
+                  <BrokerTag phone={c.phone} index={brokers} />
                 </span>
                 <span className="crm-mute crm-num" style={{ fontSize: 11, flex: "none" }}>
                   {req?.move_in ? shortDate(req.move_in) === "—" ? req.move_in : shortDate(req.move_in) : "—"}

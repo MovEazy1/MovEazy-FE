@@ -36,6 +36,7 @@ import { REFRESH_MS, fetchMobileSummary, waitingTotal } from "../../lib/crmMobil
 import { loadAreas } from "../../lib/areas";
 import { pokeDigest } from "../../lib/followUps";
 import { fetchWaPendingCount } from "../../lib/whatsappIntake";
+import { fetchBrokerPhones } from "../../lib/crmBrokerMark";
 import { CrmCityContext, CrmCityPicker, useCrmCityState } from "./CrmCity";
 
 const CrmContext = createContext(null);
@@ -199,6 +200,8 @@ const LOADERS = {
   leads: fetchLeadActivity,
   // Who is in Priority closures, and from when (crm_priority.sql).
   priority: fetchPriority,
+  // Broker numbers, for the Broker badge on leads ([] if unreadable; crm_mark_broker.sql).
+  brokerPhones: fetchBrokerPhones,
 };
 const ALL = Object.keys(LOADERS);
 
@@ -208,11 +211,11 @@ const ALL = Object.keys(LOADERS);
  */
 const NEEDS = {
   clients: ALL,
-  pipeline: ["clients", "requirements", "engagement", "touches"],
+  pipeline: ["clients", "requirements", "engagement", "touches", "brokerPhones"],
   properties: ["inventory", "requirements", "clients", "marketingChannels"],
   brokers: ["inventory", "clients", "requirements"],
-  priority: ["clients", "requirements", "inventory", "shortlists", "touches", "ownAnswers", "interest", "settings", "priority"],
-  "follow-ups": ["clients", "touches", "engagement", "ownAnswers", "requirements"],
+  priority: ["clients", "requirements", "inventory", "shortlists", "touches", "ownAnswers", "interest", "settings", "priority", "brokerPhones"],
+  "follow-ups": ["clients", "touches", "engagement", "ownAnswers", "requirements", "brokerPhones"],
   // The phone's own screens read their own RPCs (crm_mobile.sql).
   home: [],
   "partner-payments": [],
@@ -226,7 +229,7 @@ const NEEDS = {
   societies: [],
   buildings: ["inventory"],
   ops: ["inventory"],
-  visits: ["clients", "inventory", "requirements", "settings"],
+  visits: ["clients", "inventory", "requirements", "settings", "brokerPhones"],
   notifications: ["inventory", "clients"],
   payments: ["clients"],
   "app-analytics": [],

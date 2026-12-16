@@ -26,6 +26,7 @@ import { ClientBrokerActivity, ClientTenantViews } from "./CrmTenantViews";
 import { SendDealsButtons } from "./CrmDealsPage";
 import CitySelect from "../../components/city/CitySelect";
 import ClientGuideAnswers from "./CrmGuideAnswers";
+import { BrokerMarkPanel, BrokerTag } from "./BrokerMark";
 
 /* ── Small pieces ─────────────────────────────────────────────────────────── */
 
@@ -635,7 +636,9 @@ export default function ClientRecord({
             {initials}
           </span>
           <div style={{ flex: "1 1 160px", minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700 }}>{client.name || "Unnamed"}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+              {client.name || "Unnamed"} <BrokerTag phone={client.phone} />
+            </div>
             <div className="crm-mute crm-num" style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {client.phone || "no phone"} · {client.email || "no email"}
               {client.assigned_to ? ` · ${client.assigned_to}` : ""}
@@ -680,6 +683,8 @@ export default function ClientRecord({
             <span className="crm-mute">· currently in <b style={{ color: C.text }}>{client.current_city}</b></span>
           )}
         </div>
+        {/* Mark as broker / Undo, and where this number stands (crm_mark_broker.sql). */}
+        <BrokerMarkPanel client={client} access={access} onToast={onToast} onChanged={refreshActivities} />
         <HeaderFacts req={requirement} ownAnswers={ownAnswers} inferred={inferred} />
         {client.phone && (
           <span className="crm-mute crm-num" style={{ fontSize: 10.5, marginTop: -10 }}>

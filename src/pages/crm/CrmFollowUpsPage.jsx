@@ -29,6 +29,7 @@ import {
   SLA, fetchPartnerBoard, followUpState, isActive, isHotLead, lastContactByClient, outcomeLabel, partnerDueRows,
   partnerSummaryMessage,
 } from "../../lib/followUps";
+import { BrokerTag } from "./BrokerMark";
 
 const TABS = [
   { id: "overdue", label: "Overdue" },
@@ -51,6 +52,7 @@ function ClientRow({ r, now, onOpen, onToast, quiet, onQuiet }) {
             {c.name || "Unnamed"}
           </button>
           <span className="crm-mute crm-num" style={{ fontSize: 11.5 }}>{c.phone}</span>
+          <BrokerTag phone={c.phone} />
           {r.hot && <span title={r.hotWhy} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10.5, fontWeight: 700, color: C.coral }}><Flame size={12} /> {r.hotWhy}</span>}
         </div>
         <div className="crm-mute" style={{ fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
@@ -151,6 +153,7 @@ function PartnersTab({ onToast, onOpen }) {
               <span style={{ fontSize: 10.5, fontWeight: 800, color: TONE[s.tone], minWidth: 112 }}>{s.label}</span>
               <div style={{ flex: "1 1 240px", minWidth: 0, fontSize: 12.5 }}>
                 <button type="button" onClick={() => onOpen(r.client_id)} style={{ border: 0, background: "none", padding: 0, cursor: "pointer", fontWeight: 700, color: C.text }}>{r.client_name || "Client"}</button>
+                {" "}<BrokerTag phone={client.phone} style={{ display: "inline-block" }} />
                 <span className="crm-mute"> · with {r.broker_name}</span>
                 <div className="crm-mute" style={{ fontSize: 11 }}>
                   {[`given ${relTime(r.assigned_at)}`, r.last_action_at ? `last action ${relTime(r.last_action_at)}` : "nothing done yet",

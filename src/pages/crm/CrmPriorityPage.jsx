@@ -40,6 +40,7 @@ import {
   DAY, NO_BUDGET, POOLS, addToPriority, clientIn, fitsClient, flatIn, flatPool, followUp, freshFor, isHot, isSilent, lastSignal,
   morningPicks, placeClient, removeFromPriority, scorecard, sentTo, setFollowUp, suggestions,
 } from "../../lib/crmPriority";
+import { BrokerTag } from "./BrokerMark";
 
 const CurateScreen = lazy(() => import("./CurateScreen"));
 
@@ -419,6 +420,7 @@ function ClientCard({ p, on, now, canWrite, actorEmail, say, onPick, onContact, 
           <TempDot color={c.temperature ? tempColor(c.temperature) : null} />
           <b style={{ fontSize: 13.5 }}>{c.name || "Client"}</b>
           <span className="crm-mute crm-num" style={{ fontSize: 11 }}>{c.phone}</span>
+          <BrokerTag phone={c.phone} />
           {hot && <Flame size={14} color={C.coral} aria-label="Hot" />}
         </span>
         <span className="crm-dim" style={{ fontSize: 12 }}>{[types, budget, areas].filter(Boolean).join(" · ")}</span>
@@ -521,7 +523,7 @@ function Suggested({ clients, priorityIds, canWrite, onAdd, signalOf, moveInOf, 
       {list.map(({ c, why }) => (
         <div key={c.id} className="crm-row" style={{ padding: "8px 0" }}>
           <div style={{ minWidth: 0 }}>
-            <b style={{ fontSize: 13 }}>{c.name || "Client"}</b> <span className="crm-mute crm-num" style={{ fontSize: 11 }}>{c.phone}</span>
+            <b style={{ fontSize: 13 }}>{c.name || "Client"}</b> <span className="crm-mute crm-num" style={{ fontSize: 11 }}>{c.phone}</span> <BrokerTag phone={c.phone} style={{ display: "inline-block", verticalAlign: "middle" }} />
             <div className="crm-dim" style={{ fontSize: 11.5 }}>{why.join(" · ")}</div>
           </div>
           {canWrite && <Btn sm onClick={() => onAdd([c.id], from ? new Date(`${from}T08:00:00`) : null)}>Add</Btn>}
@@ -545,7 +547,7 @@ function Morning({ people, live, now, onReview }) {
       {list.map(({ p, picks }) => (
         <div key={p.c.id} className="crm-card" style={{ marginBottom: 8, padding: 10 }}>
           <div className="crm-row" style={{ padding: 0 }}>
-            <b style={{ fontSize: 13 }}>{p.c.name || "Client"}{p.hot ? " 🔥" : ""}</b>
+            <b style={{ fontSize: 13 }}>{p.c.name || "Client"}{p.hot ? " 🔥" : ""} <BrokerTag phone={p.c.phone} style={{ display: "inline-block", verticalAlign: "middle" }} /></b>
             <Btn sm variant="primary" onClick={() => onReview(p, picks)}><Send size={12} /> Review & send {picks.length}</Btn>
           </div>
           <div className="crm-dim" style={{ fontSize: 11.5, marginTop: 4 }}>
@@ -589,7 +591,7 @@ function Scheduled({ rows, clientById, canWrite, onNow, onRemove }) {
     return (
       <div key={r.client_id} className="crm-row" style={{ padding: "8px 0" }}>
         <div>
-          <b style={{ fontSize: 13 }}>{c?.name || "Client"}</b> <span className="crm-mute crm-num" style={{ fontSize: 11 }}>{c?.phone}</span>
+          <b style={{ fontSize: 13 }}>{c?.name || "Client"}</b> <span className="crm-mute crm-num" style={{ fontSize: 11 }}>{c?.phone}</span> <BrokerTag phone={c?.phone} style={{ display: "inline-block", verticalAlign: "middle" }} />
           <div className="crm-dim" style={{ fontSize: 11.5 }}>Joins {shortDate(r.active_from)}{r.added_by ? ` · by ${r.added_by.split("@")[0]}` : ""}</div>
         </div>
         {canWrite && (

@@ -17,6 +17,7 @@ import {
 import { SCOPES } from "../../lib/adminScopes";
 import { formatDuration } from "../../lib/sessionSync";
 import { Btn, C, Chip, Empty, Toast, inr, relTime, shortDate } from "./crmUi";
+import { BrokerTag } from "./BrokerMark";
 
 function Card({ client, requirement, engagement, lastTouch, canWrite, onOpen, onDragStart }) {
   return (
@@ -36,8 +37,8 @@ function Card({ client, requirement, engagement, lastTouch, canWrite, onOpen, on
         height: 2, borderRadius: 2, flex: "none",
         background: client.temperature ? tempColor(client.temperature) : C.line,
       }} />
-      <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>
-        {client.name || client.email || "Unnamed"}
+      <span style={{ fontSize: 12, fontWeight: 600, color: C.text, display: "flex", alignItems: "center", gap: 5 }}>
+        {client.name || client.email || "Unnamed"} <BrokerTag phone={client.phone} />
       </span>
       <span className="crm-mute crm-num" style={{ fontSize: 10.5 }}>
         {(requirement?.localities ?? []).slice(0, 2).join(", ") || "no area"}
