@@ -32,6 +32,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { linkFlatToRequest } from "../../lib/inventoryHeads";
 import {
   Camera, Check, ChevronDown, ChevronLeft, ClipboardPaste, Crop, Link2, Lock, MapPin, RotateCcw, Search, Share2, Sparkles, Users, X,
 } from "lucide-react";
@@ -136,7 +137,14 @@ function PostFlat({ onAnother, edit = null }) {
   const home = me?.city || me?.partner?.city || "Bengaluru";
   const [prefs] = useState(readPrefs);
   const ed = edit?.listing ?? null;
-  const [city, setCity] = useState(() => normalizeCity(ed?.city) || (cities.includes(prefs.city) ? prefs.city : "") || home);
+  // From "Flats MovEazy needs" (InventoryRequests.jsx): the request it answers, and its need to start from.
+  const [ask] = useState(() => {
+    if (ed || typeof window === "undefined") return null;
+    const q = new URLSearchParams(window.location.search);
+    return q.get("request") ? Object.fromEntries(q.entries()) : null;
+  });
+  const [city, setCity] = useState(() => normalizeCity(ed?.city) || (ask?.city && cities.includes(normalizeCity(ask.city)) ? normalizeCity(ask.city) : "")
+    || (cities.includes(prefs.city) ? prefs.city : "") || home);
   const { names: localities, chips: cityChips, loaded: areasLoaded } = useAreas(city);
   const popularAreas = useMemo(() => cityChips.slice(0, 5), [cityChips]);
   const [pid] = useState(() => ed?.property_id || generatePropertyId());
@@ -145,14 +153,14 @@ function PostFlat({ onAnother, edit = null }) {
 
   // { key, file, preview, status, url, why } — a saved photo has no file, only its url.
   const [photos, setPhotos] = useState(() => savedSrcs.map((url) => ({ key: url, url, preview: url, status: "done", file: null })));
-  const [type, setTypeRaw] = useState(ed?.flat_type || "1 BHK");
+  const [type, setTypeRaw] = useState(ed?.flat_type || (HOUSE_TYPES.includes(ask?.type) ? ask.type : "") || "1 BHK");
   // Washrooms follow the type until the partner picks a number themselves.
-  const [baths, setBaths] = useState(() => Math.min(4, Number(ed?.bathrooms) || defaultWashrooms(ed?.flat_type || "1 BHK")));
+  const [baths, setBaths] = useState(() => Math.min(4, Number(ed?.bathrooms) || defaultWashrooms(ed?.flat_type || (HOUSE_TYPES.includes(ask?.type) ? ask.type : "") || "1 BHK")));
   const [bathsPicked, setBathsPicked] = useState(false);
   const setType = (t) => { setTypeRaw(t); if (!bathsPicked) setBaths(defaultWashrooms(t)); };
   const [rent, setRent] = useState(ed ? String(Number(ed.rent) || "") : "");
-  const [furnishing, setFurnishing] = useState(ed ? ed.furnishing || "" : prefs.furnishing || "");
-  const [area, setArea] = useState(() => ed?.area || (normalizeCity(prefs.city || "Bengaluru") === city ? prefs.area || "" : ""));
+  const [furnishing, setFurnishing] = useState(ed ? ed.furnishing || "" : (FURNISHING_CHIPS.includes(ask?.furnishing) ? ask.furnishing : "") || prefs.furnishing || "");
+  const [area, setArea] = useState(() => ed?.area || ask?.area || (normalizeCity(prefs.city || "Bengaluru") === city ? prefs.area || "" : ""));
   const [areaQ, setAreaQ] = useState("");
   const [pin, setPin] = useState(() => (ed && ed.latitude != null && ed.longitude != null ? [Number(ed.latitude), Number(ed.longitude)] : null));
   const [link, setLink] = useState("");
@@ -325,6 +333,9 @@ function PostFlat({ onAnother, edit = null }) {
       }, user, toSharing(share));
       if (x.ownerName.trim() || x.ownerPhone.trim()) {
         await saveOwnContacts(id, [{ role: "owner", name: x.ownerName.trim(), phone: normalizeIndianMobile(x.ownerPhone) || "" }]).catch(() => {});
+      }
+      if (ask?.request) {
+        await linkFlatToRequest(ask.request, id).then(() => toast("Linked to MovEazy's request — the team has been told"), () => {});
       }
       savePrefs({ city, area, furnishing, areas: [area, ...(prefs.areas || []).filter((a) => a !== area)].slice(0, 5) });
       reloadInventory();

@@ -29,7 +29,9 @@ import { C, CrmStyles, Empty, Loading } from "./crmUi";
 import TopProgress from "../../components/TopProgress";
 import { DAY_MS, dropCache, readCache, writeCache } from "../../lib/localCache";
 import { prefetchWhenIdle } from "../../lib/prefetch";
-import { RAIL } from "./crmSections";
+import { RAIL, headMayOpen, sectionAllowed } from "./crmSections";
+import { INVENTORY_HEAD } from "../../lib/adminScopes";
+import { setViewLogging } from "../../lib/inventoryHeads";
 import { fetchPriority } from "../../lib/crmPriority";
 import { PHONE_CSS, PhoneNav, PhoneTopBar, usePhone } from "./mobile/phoneUi";
 import { REFRESH_MS, fetchMobileSummary, waitingTotal } from "../../lib/crmMobile";
@@ -156,7 +158,7 @@ function Rail({ access }) {
     >
       {/* Which city the whole CRM shows (CrmCity.jsx). */}
       <div style={{ marginBottom: 6 }}><CrmCityPicker rail /></div>
-      {RAIL.filter((r) => !r.scope || access.has(r.scope)).map((r) => (
+      {RAIL.filter((r) => sectionAllowed(r, access)).map((r) => (
         <NavLink
           key={r.to}
           to={r.to}
@@ -250,7 +252,7 @@ const CACHE_MAX_AGE = 7 * DAY_MS;
 export default function CrmShell() {
   const access = useCrmAccess();
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   /** key -> rows. A key is absent until its first answer (or the saved copy) is in. */
   const [data, setData] = useState({});
@@ -378,6 +380,15 @@ export default function CrmShell() {
     [data, shown, city, cityState, activeClients, access, user, reload, patchClient, phone, summary, summaryBusy, loadSummary],
   );
 
+  // A City Inventory Head opens only their sections (crmSections.js); the
+  // database refuses the rest anyway (city_inventory_head.sql).
+  const head = access.role === INVENTORY_HEAD;
+  setViewLogging(head);
+  // Clients opens for them only as a Priority client's Record (?client=…).
+  if (!access.loading && head && (!headMayOpen(pathname) || (pathname.startsWith("/crm/clients") && !/[?&]client=/.test(search)))) {
+    return <Navigate to="/crm/priority" replace />;
+  }
+
   if (phone) {
     return (
       <CrmCityContext value={cityState}>
@@ -386,7 +397,7 @@ export default function CrmShell() {
           <CrmStyles />
           <style>{PHONE_CSS}</style>
           <TopProgress active={refreshing} color={C.accent} />
-          <PhoneTopBar />
+          <PhoneTopBar head={head} />
           <main className="crm-ph-main">
             {!ready && !error && <Loading label="Loading the workspace…" />}
             {!ready && error && <Empty>{error}</Empty>}
@@ -396,7 +407,7 @@ export default function CrmShell() {
               </CrmContext.Provider>
             )}
           </main>
-          <PhoneNav badge={waitingTotal(summary)} />
+          <PhoneNav badge={waitingTotal(summary)} head={head} />
         </div>
       </Gate>
       </CrmCityContext>

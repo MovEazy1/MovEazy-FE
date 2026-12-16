@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, LayoutGrid, MessageCircle, Phone, RefreshCw } from "lucide-react";
 import { C } from "../crmUi";
-import { PHONE_TABS, sectionFor } from "../crmSections";
+import { HEAD_PHONE_TABS, PHONE_TABS, sectionFor } from "../crmSections";
 import { telLink, waLink } from "../../../lib/partners";
 import { PHONE_QUERY, isPhoneNow } from "./phoneQuery";
 // The official wordmark drawn for light grounds: the bar is white, and
@@ -31,17 +31,17 @@ export function usePhone() {
   return phone;
 }
 
-const ROOTS = new Set(PHONE_TABS.map((t) => t.to));
+const ROOTS = new Set([...PHONE_TABS, ...HEAD_PHONE_TABS].map((t) => t.to));
 
 /** Title, a way back, and the way to every section (Home's grid). */
-export function PhoneTopBar({ onRefresh, refreshing }) {
+export function PhoneTopBar({ onRefresh, refreshing, head = false }) {
   const { pathname } = useLocation();
   const nav = useNavigate();
   const sec = sectionFor(pathname);
   const root = ROOTS.has(pathname);
   const back = () => {
     if (window.history.length > 1) nav(-1);
-    else nav("/crm/home");
+    else nav(head ? "/crm/priority" : "/crm/home");
   };
   return (
     <header className="crm-ph-top">
@@ -58,18 +58,18 @@ export function PhoneTopBar({ onRefresh, refreshing }) {
           <RefreshCw size={18} className={refreshing ? "crm-ph-spin" : ""} />
         </button>
       )}
-      {pathname !== "/crm/home" && (
+      {!head && pathname !== "/crm/home" && (
         <Link to="/crm/home" className="crm-ph-icon" aria-label="All sections"><LayoutGrid size={19} /></Link>
       )}
     </header>
   );
 }
 
-export function PhoneNav({ badge = 0 }) {
+export function PhoneNav({ badge = 0, head = false }) {
   const { pathname } = useLocation();
   return (
     <nav className="crm-ph-nav" aria-label="CRM">
-      {PHONE_TABS.map((t) => {
+      {(head ? HEAD_PHONE_TABS : PHONE_TABS).map((t) => {
         const on = pathname === t.to || pathname.startsWith(`${t.to}/`);
         const Icon = t.icon;
         return (

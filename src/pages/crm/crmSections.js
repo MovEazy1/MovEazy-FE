@@ -1,9 +1,11 @@
 /**
  * Every CRM section, in the desktop rail's order — and the phone's Home grid
  * and top-bar titles. `scope` hides a section from whoever lacks it.
+ * `head` marks the sections a City Inventory Head may open (every other one is
+ * hidden and redirected); `superOnly` is for the super admin alone.
  */
 import {
-  BarChart3, Bell, BookOpen, Briefcase, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
+  BarChart3, Bell, BookOpen, Briefcase, ClipboardList, PackageSearch, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
   Map as MapIcon, MapPin, MessageCircle, QrCode, ScanLine, Settings, ShieldCheck, Smartphone, Star, UserPlus, Users, Wallet, Wrench,
 } from "lucide-react";
 import { SCOPES } from "../../lib/adminScopes";
@@ -13,23 +15,25 @@ export const RAIL = [
   { to: "/crm/follow-ups", code: "FU", label: "Follow-ups", icon: CalendarClock, group: "Tenants" },
   { to: "/crm/clients", code: "CL", label: "Clients", icon: Users, group: "Tenants" },
   // The clients worked hardest: pools by flat type and budget, beside the flats that fit.
-  { to: "/crm/priority", code: "PC", label: "Priority closures", icon: Target, group: "Tenants" },
+  { to: "/crm/priority", code: "PC", label: "Priority closures", icon: Target, group: "Tenants", head: true },
   // Before Pipeline: it is the tab with work waiting on somebody, and a queue
   // nobody walks past is a queue nobody clears.
-  { to: "/crm/notifications", code: "NF", label: "Notifications", icon: Bell, group: "Tenants" },
+  { to: "/crm/notifications", code: "NF", label: "Notifications", icon: Bell, group: "Tenants", head: true },
   { to: "/crm/pipeline", code: "PI", label: "Pipeline", icon: Columns3, group: "Tenants" },
   // Who opened which property, and how it went for them — every property.
   { to: "/crm/tenant-views", code: "TV", label: "Tenant views", icon: Eye, group: "Tenants" },
-  { to: "/crm/properties", code: "PR", label: "Properties", icon: Building2, group: "Flats" },
+  { to: "/crm/properties", code: "PR", label: "Properties", icon: Building2, group: "Flats", head: true },
   // Flats marked numbers sent on WhatsApp, read by AI, waiting for a person to publish.
   { to: "/crm/whatsapp", code: "WA", label: "WhatsApp inbox", icon: MessageCircle, group: "Flats", badge: "whatsapp" },
   // The one list of areas every picker shows (tenants, owners, partners, CRM).
   { to: "/crm/areas", code: "AR", label: "Areas", icon: MapPin, group: "Flats" },
-  { to: "/crm/brokers", code: "BR", label: "Brokers", icon: Briefcase, group: "Partners" },
+  { to: "/crm/brokers", code: "BR", label: "Brokers", icon: Briefcase, group: "Partners", head: true },
   // Tenants partner brokers brought — theirs, never in Clients.
   { to: "/crm/broker-leads", code: "BL", label: "Broker leads", icon: UserPlus, group: "Partners" },
   // Partners' To-Let poster scans: top brokers, hotspot areas, the map.
   { to: "/crm/qr-scans", code: "QS", label: "QR scans", icon: ScanLine, group: "Partners" },
+  // Flats asked of partners for a need (often a Priority client's), and what each partner answered.
+  { to: "/crm/inventory-requests", code: "IR", label: "Inventory requests", icon: PackageSearch, scope: SCOPES.PARTNERS_MANAGE, group: "Partners", head: true },
   // Brokers asking for MovEazy leads: check payments, pick and give.
   { to: "/crm/lead-requests", code: "LR", label: "Lead requests", icon: Inbox, scope: SCOPES.PARTNERS_MANAGE, group: "Partners" },
   // Owners' buildings with a QR: assign the partner, work the visit requests.
@@ -37,7 +41,7 @@ export const RAIL = [
   { to: "/crm/societies", code: "SO", label: "Societies", icon: Landmark, scope: SCOPES.PROPERTIES_WRITE, group: "Flats" },
   // Gated societies around HSR the team is bringing on: the map, the people to call, the brochures.
   // What /find shows tenants: Steal Deals of the Week and Deal of the Day.
-  { to: "/crm/deals", code: "DL", label: "Deals", icon: Flame, group: "Flats" },
+  { to: "/crm/deals", code: "DL", label: "Deals", icon: Flame, group: "Flats", head: true },
   // moveazy.co.in/rental-guide: choke points, jammed roads, metro dates, tip text (rental_guide.sql).
   { to: "/crm/rental-guide", code: "RG", label: "Rental guide", icon: BookOpen, group: "Flats" },
   // Rent-agreement requests, the local vendors, per-city price and renewals.
@@ -53,8 +57,10 @@ export const RAIL = [
   { to: "/crm/feedback", code: "FB", label: "Feedback", icon: Star, group: "Tenants" },
   // Partners and owners in their apps: time spent, last sign-in, every button pressed.
   { to: "/crm/app-analytics", code: "AN", label: "App analytics", icon: BarChart3, scope: SCOPES.ANALYTICS_READ, group: "Partners" },
+  // Everything each City Inventory Head did, for the super admin (city_inventory_head.sql).
+  { to: "/crm/inventory-heads", code: "IH", label: "City Inventory Head", icon: ClipboardList, superOnly: true, group: "Admin" },
   { to: "/crm/team", code: "TM", label: "Team", icon: ShieldCheck, scope: SCOPES.ROLES_WRITE, group: "Admin" },
-  { to: "/crm/settings", code: "ST", label: "Settings", icon: Settings, group: "Admin" },
+  { to: "/crm/settings", code: "ST", label: "Settings", icon: Settings, group: "Admin", head: true },
 ];
 
 /** The phone's own screens: on its bottom bar, and on Home's grid. */
@@ -73,6 +79,15 @@ export const PHONE_TABS = [
   { to: "/crm/clients", label: "Clients", icon: Users },
 ];
 
+/** A City Inventory Head's bottom bar on a phone: their own sections. */
+export const HEAD_PHONE_TABS = [
+  { to: "/crm/priority", label: "Priority", icon: Target },
+  { to: "/crm/properties", label: "Flats", icon: Building2 },
+  { to: "/crm/inventory-requests", label: "Requests", icon: PackageSearch },
+  { to: "/crm/brokers", label: "Partners", icon: Briefcase },
+  { to: "/crm/notifications", label: "Alerts", icon: Bell, badge: true },
+];
+
 export const GROUPS = ["Tenants", "Partners", "Flats", "Admin"];
 
 /** Screens that aren't sections of their own, for the phone's title. */
@@ -87,4 +102,22 @@ export function sectionFor(pathname) {
   return all
     .filter((s) => pathname === s.to || pathname.startsWith(`${s.to}/`))
     .sort((a, b) => b.to.length - a.to.length)[0] ?? null;
+}
+
+/** Paths a City Inventory Head may open that aren't on their rail (a Priority client's Record, a flat's form). */
+export const HEAD_EXTRA = ["/crm/clients"];
+
+/** May this person see this section? (Rail, phone grid and the route guard.) */
+export function sectionAllowed(s, access) {
+  if (!s) return true;
+  if (s.superOnly && access.role !== "super_admin") return false;
+  if (s.scope && !access.has(s.scope)) return false;
+  if (access.role === "city_inventory_head" && !s.head) return false;
+  return true;
+}
+
+/** The route guard: may a head open this path? */
+export function headMayOpen(pathname) {
+  if (HEAD_EXTRA.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  return RAIL.some((s) => s.head && (pathname === s.to || pathname.startsWith(`${s.to}/`)));
 }

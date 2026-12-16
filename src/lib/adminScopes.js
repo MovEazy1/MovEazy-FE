@@ -17,6 +17,8 @@ import { SUPERADMIN_EMAIL, isSuperAdminEmail, normalizeAdminEmail } from "./admi
 export const SCOPES = {
   CLIENTS_READ_ALL: "crm.clients.read.all",
   CLIENTS_READ_ASSIGNED: "crm.clients.read.assigned",
+  // Only clients on Priority closures (city_inventory_head.sql).
+  CLIENTS_READ_PRIORITY: "crm.clients.read.priority",
   CLIENTS_WRITE: "crm.clients.write",
   CLIENTS_DELETE: "crm.clients.delete",
   REQUIREMENTS_WRITE: "crm.requirements.write",
@@ -37,6 +39,7 @@ export const SCOPES = {
 export const SCOPE_LABELS = {
   [SCOPES.CLIENTS_READ_ALL]: "See every client",
   [SCOPES.CLIENTS_READ_ASSIGNED]: "See only their assigned clients",
+  [SCOPES.CLIENTS_READ_PRIORITY]: "See only Priority closures clients",
   [SCOPES.CLIENTS_WRITE]: "Add clients, change status, temperature, notes",
   [SCOPES.CLIENTS_DELETE]: "Delete a client record",
   [SCOPES.REQUIREMENTS_WRITE]: "Edit the CRM requirement override",
@@ -52,8 +55,8 @@ export const SCOPE_LABELS = {
   [SCOPES.ROLES_WRITE]: "Grant and revoke roles",
 };
 
-/** Everything except the one scope that can never be delegated. */
-const ALL_CRM_SCOPES = Object.values(SCOPES).filter((s) => s !== SCOPES.ROLES_WRITE);
+/** Everything except the one scope that can never be delegated (and the narrow priority-only read). */
+const ALL_CRM_SCOPES = Object.values(SCOPES).filter((s) => s !== SCOPES.ROLES_WRITE && s !== SCOPES.CLIENTS_READ_PRIORITY);
 
 /**
  * The roles that exist today. Only two, deliberately — the scope machinery is
@@ -74,7 +77,23 @@ export const ROLE_DEFINITIONS = {
     scopes: ALL_CRM_SCOPES,
     assignable: true,
   },
+  // Grows a city's flats: uploads and edits them, asks partners for more, and
+  // works the Priority closures clients. Every action is logged for the super
+  // admin (CRM → City Inventory Head). Postgres: city_inventory_head.sql.
+  city_inventory_head: {
+    id: "city_inventory_head",
+    label: "City Inventory Head",
+    hint: "Their cities only: upload and edit flats, partners and inventory requests, Priority closures clients, Deals. No other client. Everything they do is logged for you.",
+    scopes: [
+      SCOPES.CLIENTS_READ_PRIORITY, SCOPES.CLIENTS_WRITE, SCOPES.REQUIREMENTS_WRITE,
+      SCOPES.PROPERTIES_READ, SCOPES.PROPERTIES_WRITE, SCOPES.PROPERTIES_VERIFY,
+      SCOPES.VISITS_WRITE, SCOPES.TEMPLATES_USE, SCOPES.PARTNERS_MANAGE,
+    ],
+    assignable: true,
+  },
 };
+
+export const INVENTORY_HEAD = "city_inventory_head";
 
 /** Roles the super admin may hand out in the Team screen. */
 export const ASSIGNABLE_ROLES = Object.values(ROLE_DEFINITIONS).filter((r) => r.assignable);

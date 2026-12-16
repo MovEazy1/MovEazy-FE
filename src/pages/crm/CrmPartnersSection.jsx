@@ -13,7 +13,9 @@
  * "Prices, shares & landing pages" edits program_settings (CrmProgramSettings);
  * the Client share column overrides that default for one broker.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { useCrm } from "./CrmShell";
+import { logView } from "../../lib/inventoryHeads";
 import CrmPartnerLeads, { LeadCountCell } from "./CrmPartnerLeads";
 import { fetchCrmPartnerLeads } from "../../lib/partnerPool";
 import { Btn, C, Chip, Empty, Toast, shortDate } from "./crmUi";
@@ -28,6 +30,8 @@ import { SCOPES } from "../../lib/adminScopes";
 import { whatsappUrl } from "../../lib/crmSettings";
 import { formatForDisplay } from "../../lib/mobile";
 import { fetchSocietyPartnerIds, setSocietyPartner } from "../../lib/societyPartners";
+
+const RequestInventorySheet = lazy(() => import("./RequestInventorySheet"));
 import { fetchPartnerCities, useCityFilter } from "./crmCityFilter";
 import CitySelect from "../../components/city/CitySelect";
 import { CITY_NAMES, cityLabel } from "../../lib/cities";
@@ -86,6 +90,9 @@ export default function CrmPartnersSection({ access }) {
   const [error, setError] = useState("");
   const [pricing, setPricing] = useState(false);
   const [qrFor, setQrFor] = useState(null);
+  // "Ask for flats": an inventory request to this partner (city_inventory_head.sql).
+  const [askFor, setAskFor] = useState(null);
+  const crmCities = useCrm()?.cityState?.cities ?? [];
   // Each partner's MovEazy leads by status; one partner's list on demand.
   const [leadStats, setLeadStats] = useState({});
   const [leadsFor, setLeadsFor] = useState(null);
@@ -236,7 +243,8 @@ export default function CrmPartnersSection({ access }) {
                       const wa = (n) => whatsappUrl(n, `Hi ${r.name?.split(" ")[0] || ""}, this is MovEazy about the partner app.`);
                       return primary ? (
                         <>
-                          <a href={wa(primary)} target="_blank" rel="noreferrer" style={{ color: C.text }}>{formatForDisplay(primary)}</a>
+                          <a href={wa(primary)} target="_blank" rel="noreferrer" style={{ color: C.text }}
+                            onClick={() => logView("whatsapp_partner", "partner", r.user_id, r.name || primary)}>{formatForDisplay(primary)}</a>
                           {two && <div className="crm-mute" style={{ fontSize: 10.5 }}>primary</div>}
                           {secondary && (
                             <div style={{ fontSize: 11.5 }}>
@@ -258,7 +266,7 @@ export default function CrmPartnersSection({ access }) {
                       onToast={showToast} onChanged={load} />
                   </td>
                   <td className="crm-num">{r.listing_count}</td>
-                  <td className="crm-num"><LeadCountCell s={leadStats[r.user_id]} onOpen={() => setLeadsFor(r)} /></td>
+                  <td className="crm-num"><LeadCountCell s={leadStats[r.user_id]} onOpen={() => { setLeadsFor(r); logView("view_partner", "partner", r.user_id, r.name || r.phone); }} /></td>
                   <td className="crm-num">{r.group_count}</td>
                   <td className="crm-num">
                     {r.premium_until ? `until ${shortDate(r.premium_until)}`
@@ -327,6 +335,7 @@ export default function CrmPartnersSection({ access }) {
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                      {r.status === "approved" && canManage && <Btn sm variant="primary" onClick={() => setAskFor(r)}>Ask for flats</Btn>}
                       {r.status === "approved" && <Btn sm onClick={() => setQrFor(r)}>QR</Btn>}
                       {r.status === "approved" && (
                         <Btn sm variant={societyIds.has(r.user_id) ? "primary" : undefined} disabled={!canManage || !!busy}
@@ -373,6 +382,13 @@ export default function CrmPartnersSection({ access }) {
       </div>
       {qrFor && <CrmBrokerQr partner={qrFor} onClose={() => setQrFor(null)} onToast={showToast} />}
       {leadsFor && <CrmPartnerLeads partner={leadsFor} onClose={() => setLeadsFor(null)} />}
+      {askFor && (
+        <Suspense fallback={null}>
+          <RequestInventorySheet partnerId={askFor.user_id} need={{ city: cf.ofPartner(askFor.user_id) }}
+            cities={crmCities.filter((c) => cf.citiesOfPartner(askFor.user_id).includes(c))}
+            onClose={() => setAskFor(null)} onSent={() => showToast(`Request sent to ${askFor.name || "the partner"}`)} />
+        </Suspense>
+      )}
       <Toast {...(toast ?? {})} />
     </div>
   );

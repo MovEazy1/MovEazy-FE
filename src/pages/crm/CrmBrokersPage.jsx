@@ -355,10 +355,14 @@ function BrokerDirectory() {
  */
 export default function CrmBrokersPage() {
   const { access } = useCrm();
-  const [view, setView] = useState(() => {
+  // A City Inventory Head works the MovEazy partners only.
+  const head = access.role === "city_inventory_head";
+  const [picked, setView] = useState(() => {
     const v = new URLSearchParams(window.location.search).get("view");
     return v === "partners" || v === "unions" ? v : "directory";
   });
+  const view = head ? "partners" : picked;
+  if (head) return <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}><CrmPartnersSection access={access} /></div>;
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <div style={{ display: "flex", gap: 6, padding: "8px 12px 0", flex: "none", borderBottom: `1px solid ${C.line}` }}>

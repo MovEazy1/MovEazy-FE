@@ -6,6 +6,7 @@
  * more than any structured field on this screen.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { logView } from "../../lib/inventoryHeads";
 import {
   STATUSES, TEMPERATURES, CLOSED_STATUSES, fetchActivities, logActivity,
   setClientNote, setClientStatus, setClientTemperature, setLeadType, leadTypeOf, LEAD_TYPES, setClientCity,
@@ -503,6 +504,8 @@ export default function ClientRecord({
   inferred = null, isFreshLead = false, onContactLogged = () => {}, onMarkContacted = null,
   reactions = [], onCurate = null, onPatchListing = () => {},
 }) {
+  // A City Inventory Head opening a record is logged for the super admin (no-op for anyone else).
+  useEffect(() => { if (client?.id) logView("view_client", "client", client.id, client.name || client.phone); }, [client?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [activities, setActivities] = useState([]);
   const [pendingClose, setPendingClose] = useState(null);
   const [justClosed, setJustClosed] = useState(false);

@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Plus, RefreshCw } from "lucide-react";
 import { useCrm } from "../CrmShell";
 import { C, Empty } from "../crmUi";
-import { GROUPS, PHONE_ONLY, RAIL } from "../crmSections";
+import { GROUPS, PHONE_ONLY, RAIL, sectionAllowed } from "../crmSections";
 import { Metric, PhSection, updatedAt } from "./phoneUi";
 import CrmInstallCard from "./CrmInstallCard";
 import { fetchTrackedBuildings } from "../../../lib/crmPropertyInternal";
@@ -31,7 +31,7 @@ export default function CrmHome() {
   // Tenants who opened a property and nobody's marked how it went (tenant_views.sql).
   const [views, setViews] = useState(null);
   useEffect(() => { fetchTenantViewsSummary().then(setViews, () => setViews(null)); }, []);
-  const sections = [...PHONE_ONLY.filter((s) => s.to !== "/crm/home"), ...RAIL].filter((s) => !s.scope || access.has(s.scope));
+  const sections = [...PHONE_ONLY.filter((s) => s.to !== "/crm/home"), ...RAIL].filter((s) => sectionAllowed(s, access));
 
   return (
     <div className="crm-ph-page">

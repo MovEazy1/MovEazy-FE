@@ -88,6 +88,7 @@ const PerformancePage = lazy(() => import("./MyFlats").then((m) => ({ default: m
 const TrialPopups = lazy(() => import("./TrialPremium").then((m) => ({ default: m.TrialPopups })));
 const Insights = lazy(() => import("./Insights"));
 const BuildingLeads = lazy(() => import("./BuildingLeads"));
+const InventoryRequests = lazy(() => import("./InventoryRequests"));
 const NotificationsPage = lazy(() => import("./PartnerInbox").then((m) => ({ default: m.NotificationsPage })));
 const CuratedListPage = lazy(() => import("./PartnerInbox").then((m) => ({ default: m.CuratedListPage })));
 
@@ -329,6 +330,7 @@ function PartnerWorkspace({ me, reloadMe }) {
             <Route path="welcome" element={<WelcomePremium />} />
             <Route path="referrals" element={<ReferralsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="requests" element={<InventoryRequests />} />
             <Route path="ai-matcher" element={<AiMatcher />} />
             <Route path="ai-matcher/:slug" element={<Shortlist />} />
             <Route path="insights" element={<Insights />} />

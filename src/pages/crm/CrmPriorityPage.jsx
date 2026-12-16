@@ -21,7 +21,7 @@
  */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, CalendarClock, Flame, MessageCircle, Phone, Send, Sparkles, Sun, UserPlus, X } from "lucide-react";
+import { BarChart3, CalendarClock, Flame, MessageCircle, PackageSearch, Phone, Send, Sparkles, Sun, UserPlus, X } from "lucide-react";
 import { useCrm } from "./CrmShell";
 import { useClientReactions } from "./PropertyQuickView";
 import { Btn, C, Chip, Empty, TempDot, Toast, inr, relTime, shortDate } from "./crmUi";
@@ -35,6 +35,8 @@ import { effectiveFacts, groupInterestByClient, inferRequirement, requirementFor
 import { summariseClients } from "../../lib/crmLeadBuckets";
 import { scoreMatch } from "../../lib/inventoryMatch";
 import { useLeadGuides } from "../../lib/guide/useLeadGuides";
+import { logView } from "../../lib/inventoryHeads";
+import { needFromClient } from "./requestNeed";
 import { describeSharing, fetchPartnerListingMap, telLink } from "../../lib/partners";
 import {
   DAY, NO_BUDGET, POOLS, addToPriority, clientIn, fitsClient, flatIn, flatPool, followUp, freshFor, isHot, isSilent, lastSignal,
@@ -43,6 +45,7 @@ import {
 import { BrokerTag } from "./BrokerMark";
 
 const CurateScreen = lazy(() => import("./CurateScreen"));
+const RequestInventorySheet = lazy(() => import("./RequestInventorySheet"));
 
 const EMPTY_REQ = {
   localities: [], budget_min: null, budget_max: null, flat_types: [], furnishing: "",
@@ -73,6 +76,7 @@ export default function CrmPriorityPage() {
   const [picked, setPicked] = useState("");         // client whose flats show on the right
   const [tray, setTray] = useState([]);             // flats chosen for them on the right
   const [curate, setCurate] = useState(null);       // { id, picks, label }
+  const [askFor, setAskFor] = useState(null);       // a client to ask partners flats for
   const [panel, setPanel] = useState("");           // suggested | morning | today | scheduled
   const [side, setSide] = useState("clients");      // phone: which half
   const [toast, setToast] = useState(null);
@@ -260,8 +264,9 @@ export default function CrmPriorityPage() {
           <Empty>No one in Priority closures yet. Add clients from Suggested, from a client&apos;s record, or tick several in Clients.</Empty>
         ) : shownClients.length === 0 ? <Empty>Nobody here.</Empty> : shownClients.map((p) => (
           <ClientCard key={p.c.id} p={p} on={picked === p.c.id} now={now} canWrite={canWrite} actorEmail={actorEmail} say={say}
-            onPick={() => { setPicked(picked === p.c.id ? "" : p.c.id); setTray([]); if (phone) setSide("flats"); }}
+            onPick={() => { if (picked !== p.c.id) logView("view_client", "client", p.c.id, p.c.name || p.c.phone); setPicked(picked === p.c.id ? "" : p.c.id); setTray([]); if (phone) setSide("flats"); }}
             onContact={(type) => contact(p, type)} onCurate={() => openCurate(p)}
+            onAsk={access.has(SCOPES.PARTNERS_MANAGE) ? () => setAskFor(p) : null}
             onFresh={() => openCurate(p, p.fresh.slice(0, 10).map((l) => l.property_id), `${Math.min(10, p.fresh.length)} new since the last list`)}
             onFollowUp={(at) => followUpOn(p, at)} onRemove={(backOn) => remove(p, backOn)} />
         ))}
@@ -384,6 +389,12 @@ export default function CrmPriorityPage() {
             onClose={() => { setCurate(null); setTray([]); }} />
         </Suspense>
       )}
+      {askFor && (
+        <Suspense fallback={null}>
+          <RequestInventorySheet need={needFromClient(askFor.c, askFor.facts, askFor.requirement)} cities={crm.cityState?.cities ?? []}
+            onClose={() => setAskFor(null)} onSent={() => say(`Request sent for ${askFor.c.name || "this client"}`)} />
+        </Suspense>
+      )}
       <Toast {...(toast ?? {})} />
     </div>
   );
@@ -405,7 +416,7 @@ function MoreBrackets({ pool, picked, counts, kind, onToggle }) {
   );
 }
 
-function ClientCard({ p, on, now, canWrite, actorEmail, say, onPick, onContact, onCurate, onFresh, onFollowUp, onRemove }) {
+function ClientCard({ p, on, now, canWrite, actorEmail, say, onPick, onContact, onCurate, onAsk, onFresh, onFollowUp, onRemove }) {
   const { c, facts, fu, signal, hot, silent, fresh, sent } = p;
   const [more, setMore] = useState(false);
   const [date, setDate] = useState(() => dayInput(now + 2 * DAY));
@@ -436,6 +447,7 @@ function ClientCard({ p, on, now, canWrite, actorEmail, say, onPick, onContact, 
         <Btn sm variant="wa" onClick={() => onContact("whatsapp")}><MessageCircle size={12} /> WhatsApp</Btn>
         <SendDealsButtons client={c} actorEmail={actorEmail} onToast={say} sm />
         {canWrite && <Btn sm variant="primary" onClick={onCurate}><Send size={12} /> Curate & send</Btn>}
+        {onAsk && <Btn sm onClick={onAsk} title="Ask partners for a flat that fits — they never see who the client is"><PackageSearch size={12} /> Ask partners</Btn>}
         {canWrite && fresh.length > 0 && <Btn sm onClick={onFresh}><Sparkles size={12} /> {fresh.length} new flat{fresh.length === 1 ? "" : "s"}</Btn>}
         <Link to={`/crm/clients?client=${c.id}`} className="crm-btn crm-btn--sm" style={{ textDecoration: "none" }}>Record</Link>
         <FollowUpActions client={c} />

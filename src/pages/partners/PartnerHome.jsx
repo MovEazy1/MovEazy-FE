@@ -17,6 +17,7 @@ import { PaymentCheckBanner, TrialBanner } from "./TrialPremium";
 import { InstallBanner } from "./InstallApp";
 import NewLeadCard from "./NewLeadCard";
 import SocietiesHomeCard from "./SocietiesHomeCard";
+import RequestsHomeCard from "./RequestsHomeCard";
 import PartnerVisitCards, { usePartnerLiveVisits } from "./PartnerVisitCards";
 import { bubbleVisit } from "../../components/LiveVisitBubble";
 import { TodayPanel } from "./TenantKit";
@@ -123,6 +124,7 @@ export default function PartnerHome() {
         <PartnerVisitCards rows={visits} />
         {/* A slim floating pill; above the visit bubble when that shows. */}
         <NewLeadCard raised={Boolean(bubbleVisit(visits, "partner"))} />
+        <RequestsHomeCard />
         <SocietiesHomeCard />
         <InstallBanner />
         <WhoInvitedCard team={team} onClaimed={(claim) => setTeam((t) => ({ ...t, claim, claim_until: null }))} />

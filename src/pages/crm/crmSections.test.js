@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PHONE_TABS, RAIL, sectionFor } from "./crmSections";
+import { PHONE_TABS, RAIL, headMayOpen, sectionAllowed, sectionFor } from "./crmSections";
+import { SCOPES, scopesForRole } from "../../lib/adminScopes";
 
 describe("CRM sections", () => {
   it("names the screen a path is on, longest match first", () => {
@@ -17,5 +18,25 @@ describe("CRM sections", () => {
   });
   it("gives every rail section an icon and a group for Home's grid", () => {
     for (const r of RAIL) { expect(r.icon).toBeTruthy(); expect(r.group).toBeTruthy(); }
+  });
+  it("gives a City Inventory Head only their tabs", () => {
+    const scopes = scopesForRole("city_inventory_head");
+    const head = { role: "city_inventory_head", has: (x) => scopes.includes(x) };
+    const shown = RAIL.filter((s) => sectionAllowed(s, head)).map((s) => s.to);
+    expect(shown).toEqual(expect.arrayContaining(["/crm/priority", "/crm/properties", "/crm/brokers", "/crm/inventory-requests", "/crm/deals", "/crm/settings"]));
+    for (const no of ["/crm/clients", "/crm/follow-ups", "/crm/pipeline", "/crm/team", "/crm/payments", "/crm/inventory-heads", "/crm/app-analytics"]) {
+      expect(shown).not.toContain(no);
+      expect(headMayOpen(no)).toBe(no === "/crm/clients"); // a Priority client's Record opens in Clients
+    }
+    expect(headMayOpen("/crm/properties/new")).toBe(true);
+    expect(headMayOpen("/crm/properties/MZ-1/edit")).toBe(true);
+    expect(scopes).not.toContain(SCOPES.CLIENTS_READ_ALL);
+    expect(scopes).not.toContain(SCOPES.CLIENTS_DELETE);
+  });
+  it("shows the heads' log to the super admin only", () => {
+    const tab = RAIL.find((s) => s.to === "/crm/inventory-heads");
+    const mgrScopes = scopesForRole("crm_manager");
+    expect(sectionAllowed(tab, { role: "crm_manager", has: (x) => mgrScopes.includes(x) })).toBe(false);
+    expect(sectionAllowed(tab, { role: "super_admin", has: () => true })).toBe(true);
   });
 });
