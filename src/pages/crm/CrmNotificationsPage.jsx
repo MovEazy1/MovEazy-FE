@@ -29,6 +29,8 @@ import { fetchProfilesFor } from "../../lib/crmVisits";
 import CrmDailyTasks from "./CrmDailyTasks";
 import CrmPropertyFollowUp from "./CrmPropertyFollowUp";
 import CrmContactMessages from "./CrmContactMessages";
+import CrmSummaries, { SUMMARY_TYPES } from "./CrmSummaries";
+import { fetchNotifications } from "../../lib/crmPayments";
 import { crmContactMessages } from "../../lib/contactMessages";
 import PhoneAlerts from "./mobile/PhoneAlerts";
 import { FollowUpActions } from "./FollowUpControls";
@@ -204,6 +206,8 @@ const SECTIONS = [
   { id: "slots", label: "Flat slots required" },
   { id: "props", label: "Prop follow-up" },
   { id: "messages", label: "Messages" },
+  // The 9:30 summary, and staff warnings for the super admin.
+  { id: "summary", label: "Summary & alerts" },
 ];
 
 export default function CrmNotificationsPage() {
@@ -221,6 +225,8 @@ export default function CrmNotificationsPage() {
   const [loading, setLoading] = useState(true);
   // Contact-page messages waiting, for the chip — counted here so it shows before the tab is opened.
   const [messages, setMessages] = useState(0);
+  const [summaries, setSummaries] = useState(0);
+  useEffect(() => { fetchNotifications({ unreadOnly: true, type: SUMMARY_TYPES }).then((r) => setSummaries(r.length)); }, []);
   useEffect(() => { crmContactMessages("new").then((r) => setMessages(r.length), () => {}); }, []);
 
   const load = useCallback(async () => {
@@ -290,6 +296,7 @@ export default function CrmNotificationsPage() {
               {s.label}
               {s.id === "slots" && groups.length > 0 ? ` · ${groups.length}` : ""}
               {s.id === "messages" && messages > 0 ? ` · ${messages}` : ""}
+              {s.id === "summary" && summaries > 0 ? ` · ${summaries}` : ""}
             </Chip>
           ))}
         </div>
@@ -298,6 +305,8 @@ export default function CrmNotificationsPage() {
           <CrmDailyTasks />
         ) : section === "props" ? (
           <CrmPropertyFollowUp />
+        ) : section === "summary" ? (
+          <CrmSummaries onCount={setSummaries} />
         ) : section === "messages" ? (
           <CrmContactMessages onCount={setMessages} />
         ) : (

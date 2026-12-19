@@ -1,18 +1,19 @@
 /**
  * City Inventory Head and inventory requests (MovEazy-BE city_inventory_head.sql).
  *
- *   logView           a record opened / a call or WhatsApp tapped. The database
- *                     writes it only for a head, once per 10 minutes per record.
+ *   logView           a record or page opened / a call or WhatsApp tapped. The
+ *                     database writes it for staff (crm_staff_watch.sql), once per
+ *                     10 minutes per record.
  *   requests          CRM: ask partners for flats for a need; partner app: see
  *                     and answer them (the partner never sees the client).
- *   heads / activity  the super admin's tab.
+ *   activity          the words and rows of the super admin's Staff activity tab.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { PARTNER_ORIGIN } from "./partnerPlans";
 
 const ready = () => isSupabaseConfigured && supabase;
 
-/** Only a head's views are logged; the CRM shell switches this on for them, so nobody else sends a request. */
+/** The CRM shell switches this on for staff, so nobody else sends a request. */
 let logging = false;
 export const setViewLogging = (on) => { logging = Boolean(on); };
 
@@ -61,18 +62,16 @@ export const linkFlatToRequest = (requestId, propertyId) =>
 
 /* ── Super admin ─────────────────────────────────────────────────────────── */
 
-export const fetchInventoryHeads = () => rpc("crm_inventory_heads", {}).then((r) => r ?? []);
-
-/** One head's log between two days (inclusive), newest first, up to 3,000 lines. */
-export async function fetchHeadActivity(email, fromDay, toDay) {
+/** One person's log ("" = everyone's) between two days (inclusive), newest first, up to 3,000 lines. */
+export async function fetchStaffActivity(email, fromDay, toDay) {
   if (!ready()) return [];
   const from = new Date(`${fromDay}T00:00:00+05:30`).toISOString();
   const to = new Date(new Date(`${toDay}T00:00:00+05:30`).getTime() + 86400000).toISOString();
   const rows = [];
   while (rows.length < 3000) {
-    const { data, error } = await supabase.from("crm_staff_activity").select("id,at,actor,city,kind,entity,entity_id,label,detail")
-      .ilike("actor", email).gte("at", from).lt("at", to).order("at", { ascending: false })
-      .range(rows.length, rows.length + 999);
+    const q = supabase.from("crm_staff_activity").select("id,at,actor,city,kind,entity,entity_id,label,detail").gte("at", from).lt("at", to);
+    const { data, error } = await (email ? q.eq("actor", email.toLowerCase()) : q)
+      .order("at", { ascending: false }).order("id", { ascending: false }).range(rows.length, rows.length + 999);
     if (error) throw new Error(error.message);
     rows.push(...(data ?? []));
     if (!data || data.length < 1000) break;
@@ -112,10 +111,20 @@ export const ACTIVITY_KINDS = {
   whatsapp_client: { label: "WhatsApp to client", group: "actions" },
   call_partner: { label: "Called partner", group: "partners" },
   whatsapp_partner: { label: "WhatsApp to partner", group: "partners" },
+  show_number: { label: "Number shown", group: "numbers" },
+  call_number: { label: "Call tapped", group: "actions" },
+  whatsapp_number: { label: "WhatsApp tapped", group: "actions" },
+  view_page: { label: "Opened page", group: "views" },
+  crm_open: { label: "Opened the CRM", group: "views" },
+  record_added: { label: "Added", group: "other" },
+  record_changed: { label: "Changed", group: "other" },
+  record_deleted: { label: "Deleted", group: "other" },
+  access_restricted: { label: "Restricted", group: "other" },
+  access_restored: { label: "Reactivated", group: "other" },
 };
 
 export const ACTIVITY_GROUPS = [
-  ["flats", "Flats"], ["requests", "Requests"], ["shared", "Shared"], ["actions", "Client actions"], ["partners", "Partners"], ["views", "Views"],
+  ["flats", "Flats"], ["requests", "Requests"], ["shared", "Shared"], ["actions", "Client actions"], ["partners", "Partners"], ["numbers", "Numbers shown"], ["views", "Opened"], ["other", "Other changes"],
 ];
 
 export const kindLabel = (k) => ACTIVITY_KINDS[k]?.label ?? k.replace(/_/g, " ");
@@ -149,6 +158,11 @@ const show = (v) => {
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
 };
 
+const pairWords = (d) => Object.entries(d).filter(([, v]) => Array.isArray(v) && v.length === 2)
+  .map(([k, [a, b]]) => `${FIELD_WORDS[k] ?? k.replace(/_/g, " ")}: ${show(a)} → ${show(b)}`).join(" · ");
+/** "crm_sheet_cells" → "sheet cells". */
+const tableWords = (t) => String(t || "").replace(/^crm_/, "").replace(/_/g, " ");
+
 /** "Rent: 35000 → 34000 · Status: draft → published", or the action's own words. */
 export function describeDetail(row) {
   const d = row?.detail ?? {};
@@ -159,11 +173,15 @@ export function describeDetail(row) {
     case "request_sent": return `${d.partners ?? 0} partner${d.partners === 1 ? "" : "s"}${d.client_name ? ` · for ${d.client_name}` : ""}`;
     case "deal_set": case "deal_removed": return d.kind === "day" ? `Deal of the Day ${d.day ?? ""} (${d.type ?? ""})` : `Steal Deals, week of ${d.week ?? ""}`;
     case "partner_premium": return [d.tier, d.ends_at && `until ${show(d.ends_at)}`].filter(Boolean).join(" ");
+    case "show_number": case "call_number": case "whatsapp_number": return [d.phone, d.page && `on ${d.page}`].filter(Boolean).join(" · ");
+    case "crm_open": return [d.place && `from ${d.place}`, d.ip && `IP ${d.ip}`].filter(Boolean).join(" · ");
+    case "access_restricted": return d.reason || "";
+    case "record_added": case "record_deleted": return tableWords(d.table);
+    case "record_changed": return [tableWords(d.table), pairWords(d)].filter(Boolean).join(" — ");
     case "flat_added": return d.status ? `Status: ${d.status}` : "";
     default: break;
   }
-  const pairs = Object.entries(d).filter(([, v]) => Array.isArray(v) && v.length === 2);
-  return pairs.map(([k, [a, b]]) => `${FIELD_WORDS[k] ?? k}: ${show(a)} → ${show(b)}`).join(" · ");
+  return pairWords(d);
 }
 
 /** The message a partner gets on WhatsApp for a request (no client details). */

@@ -9,6 +9,8 @@ import CodeText from "../../components/CodeText";
 import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logView } from "../../lib/inventoryHeads";
+import { logNumber } from "../../lib/staffWatch";
+import { numbersHidden } from "../../lib/numberGuard";
 import {
   STATUSES, TEMPERATURES, CLOSED_STATUSES, fetchActivities, logActivity,
   setClientNote, setClientStatus, setClientTemperature, setLeadType, leadTypeOf, LEAD_TYPES, setClientCity,
@@ -560,6 +562,7 @@ export default function ClientRecord({
     } else {
       try {
         await navigator.clipboard.writeText(client.phone);
+        if (numbersHidden()) logNumber("show_number", client.phone); // copied: they have it now
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       } catch {

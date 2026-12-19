@@ -129,7 +129,7 @@ const CrmBuildingTenantsPage = lazy(() => import("./pages/crm/CrmBuildingTenants
 const CrmTenantViewsPage = lazy(() => import("./pages/crm/CrmTenantViewsPage"));
 const CrmPriorityPage = lazy(() => import("./pages/crm/CrmPriorityPage"));
 const CrmInventoryRequestsPage = lazy(() => import("./pages/crm/CrmInventoryRequestsPage"));
-const CrmInventoryHeadsPage = lazy(() => import("./pages/crm/CrmInventoryHeadsPage"));
+const CrmStaffPage = lazy(() => import("./pages/crm/CrmStaffPage"));
 const CrmFollowUpsPage = lazy(() => import("./pages/crm/CrmFollowUpsPage"));
 const CrmWhatsAppPage = lazy(() => import("./pages/crm/CrmWhatsAppPage"));
 const CrmPartnerPayments = lazy(() => import("./pages/crm/mobile/CrmPartnerPayments"));
@@ -173,7 +173,7 @@ function prefetchCrmPage(path) {
     deals: () => import("./pages/crm/CrmDealsPage"),
     "society-leads": () => import("./pages/crm/CrmSocietyLeadsPage"),
     "inventory-requests": () => import("./pages/crm/CrmInventoryRequestsPage"),
-    "inventory-heads": () => import("./pages/crm/CrmInventoryHeadsPage"),
+    staff: () => import("./pages/crm/CrmStaffPage"),
   }[seg];
   import("./pages/crm/CrmShell").catch(() => {});
   page?.().catch(() => {});
@@ -514,7 +514,8 @@ function AppRoutes() {
           <Route path="rent-agreements" element={<CrmRentAgreementsPage />} />
           <Route path="society-leads" element={<CrmSocietyLeadsPage />} />
           <Route path="inventory-requests" element={<CrmInventoryRequestsPage />} />
-          <Route path="inventory-heads" element={<CrmInventoryHeadsPage />} />
+          <Route path="staff" element={<CrmStaffPage />} />
+          <Route path="inventory-heads" element={<Navigate to="/crm/staff" replace />} />
           <Route path="society-prospects/:id" element={<CrmSocietyProspectsPage />} />
         </Route>
         <Route

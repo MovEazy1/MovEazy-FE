@@ -28,6 +28,8 @@ import {
   BROKER_SORTS, brokerStats, fetchAllVisitBookings, inrShort, inventoryRequestMessage, sortBrokers,
 } from "../../lib/crmBrokers";
 import { fetchBrokerLinks, fetchDealShares } from "../../lib/brokerChain";
+import { logNumber } from "../../lib/staffWatch";
+import { numbersHidden } from "../../lib/numberGuard";
 
 const isTouch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)")?.matches;
 
@@ -164,6 +166,7 @@ function BrokerDirectory() {
   const call = async (b) => {
     const digits = normalizeIndianMobile(b.phone);
     if (!digits) return;
+    if (numbersHidden()) logNumber(isTouch ? "call_number" : "show_number", digits);
     if (isTouch) {
       window.location.assign(`tel:+91${digits}`);
       return;

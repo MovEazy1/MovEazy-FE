@@ -18,6 +18,8 @@ function savedRole(email) {
     return null;
   }
 }
+/** They lost access: the next load asks the database before showing anything. */
+export const forgetSavedRole = (email) => saveRole(email, null);
 function saveRole(email, row) {
   try {
     if (row) localStorage.setItem(ROLE_KEY(email), JSON.stringify({ row, at: Date.now() }));

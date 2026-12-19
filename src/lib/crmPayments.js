@@ -64,7 +64,7 @@ export async function fetchNotifications({ unreadOnly = false, type = null } = {
     if (unreadOnly) q = q.is("read_at", null);
     // Payments and visit alerts share this table but belong on different
     // screens; a visit that needs a time is not a payments item.
-    if (type) q = q.eq("type", type);
+    if (type) q = Array.isArray(type) ? q.in("type", type) : q.eq("type", type);
     const { data, error } = await q;
     if (error) return [];
     return data ?? [];

@@ -58,8 +58,8 @@ export const RAIL = [
   { to: "/crm/feedback", code: "FB", label: "Feedback", icon: Star, group: "Tenants" },
   // Partners and owners in their apps: time spent, last sign-in, every button pressed.
   { to: "/crm/app-analytics", code: "AN", label: "App analytics", icon: BarChart3, scope: SCOPES.ANALYTICS_READ, group: "Partners" },
-  // Everything each City Inventory Head did, for the super admin (city_inventory_head.sql).
-  { to: "/crm/inventory-heads", code: "IH", label: "City Inventory Head", icon: ClipboardList, superOnly: true, group: "Admin" },
+  // What every person in the CRM did, warnings, and Restrict (crm_staff_watch.sql).
+  { to: "/crm/staff", code: "SA", label: "Staff activity", icon: ClipboardList, superOnly: true, group: "Admin", badge: "staff" },
   { to: "/crm/team", code: "TM", label: "Team", icon: ShieldCheck, scope: SCOPES.ROLES_WRITE, group: "Admin" },
   { to: "/crm/settings", code: "ST", label: "Settings", icon: Settings, group: "Admin", head: true },
 ];

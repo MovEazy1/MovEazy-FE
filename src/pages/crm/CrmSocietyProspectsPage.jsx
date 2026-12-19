@@ -34,6 +34,7 @@ import { uploadInventoryPhotos } from "../../lib/inventory";
 import { saveCrmBuilding } from "../../lib/crmPropertyInternal";
 import { ONBOARD_STATUS, RENT_TYPES, decideSocietyOnboard, setSocietyLive, slotLabel } from "../../lib/societyPartners";
 import logoOnLight from "../../assets/logo/moveazy-logo-mint-light.png";
+import { safeText } from "../../lib/numberGuard";
 
 const ProspectsMap = lazy(() => import("./ProspectsMap"));
 
@@ -427,7 +428,7 @@ function Contacts({ s, onChange, say }) {
               )}
               <span style={{ flex: 1 }} />
               <Btn sm disabled={busy} onClick={() => { setEditing(c.id); setF({ kind: c.kind, name: c.name, phone: c.phone, note: c.note }); }}>Edit</Btn>
-              <Btn sm variant="danger" disabled={busy} onClick={() => window.confirm(`Remove ${c.name || c.phone}?`) && run(() => removeProspectContact(c.id), "Removed")}><Trash2 size={13} /></Btn>
+              <Btn sm variant="danger" disabled={busy} onClick={() => window.confirm(`Remove ${c.name || safeText(c.phone)}?`) && run(() => removeProspectContact(c.id), "Removed")}><Trash2 size={13} /></Btn>
             </div>
           ))}
         </div>

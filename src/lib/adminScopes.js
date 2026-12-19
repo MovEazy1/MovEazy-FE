@@ -82,11 +82,11 @@ export const ROLE_DEFINITIONS = {
   },
   // Grows a city's flats: uploads and edits them, asks partners for more, and
   // works the Priority closures clients. Every action is logged for the super
-  // admin (CRM → City Inventory Head). Postgres: city_inventory_head.sql.
+  // admin (CRM → Staff activity), as everyone's is. Postgres: city_inventory_head.sql.
   city_inventory_head: {
     id: "city_inventory_head",
     label: "City Inventory Head",
-    hint: "Their cities only: upload and edit flats, partners and inventory requests, Priority closures clients, Deals. No other client. Everything they do is logged for you.",
+    hint: "Their cities only: upload and edit flats, partners and inventory requests, Priority closures clients, Deals. No other client.",
     scopes: [
       SCOPES.CLIENTS_READ_PRIORITY, SCOPES.CLIENTS_WRITE, SCOPES.REQUIREMENTS_WRITE,
       SCOPES.PROPERTIES_READ, SCOPES.PROPERTIES_WRITE, SCOPES.PROPERTIES_VERIFY,

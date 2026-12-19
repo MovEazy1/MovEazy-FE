@@ -24,7 +24,7 @@ describe("CRM sections", () => {
     const head = { role: "city_inventory_head", has: (x) => scopes.includes(x) };
     const shown = RAIL.filter((s) => sectionAllowed(s, head)).map((s) => s.to);
     expect(shown).toEqual(expect.arrayContaining(["/crm/priority", "/crm/properties", "/crm/brokers", "/crm/inventory-requests", "/crm/deals", "/crm/settings"]));
-    for (const no of ["/crm/clients", "/crm/follow-ups", "/crm/pipeline", "/crm/team", "/crm/payments", "/crm/inventory-heads", "/crm/app-analytics"]) {
+    for (const no of ["/crm/clients", "/crm/follow-ups", "/crm/pipeline", "/crm/team", "/crm/payments", "/crm/staff", "/crm/app-analytics"]) {
       expect(shown).not.toContain(no);
       expect(headMayOpen(no)).toBe(no === "/crm/clients"); // a Priority client's Record opens in Clients
     }
@@ -42,8 +42,8 @@ describe("CRM sections", () => {
     expect(scopes).toEqual([SCOPES.CLIENTS_READ_ASSIGNED, SCOPES.SHEET_WORK]);
     expect(scopesForRole("crm_manager")).not.toContain(SCOPES.SHEET_WORK);
   });
-  it("shows the heads' log to the super admin only", () => {
-    const tab = RAIL.find((s) => s.to === "/crm/inventory-heads");
+  it("shows staff activity to the super admin only", () => {
+    const tab = RAIL.find((s) => s.to === "/crm/staff");
     const mgrScopes = scopesForRole("crm_manager");
     expect(sectionAllowed(tab, { role: "crm_manager", has: (x) => mgrScopes.includes(x) })).toBe(false);
     expect(sectionAllowed(tab, { role: "super_admin", has: () => true })).toBe(true);

@@ -7,6 +7,7 @@
  * CRM manager and they're live on their next sign-in — no deploy.
  */
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useCrm } from "./CrmShell";
 import {
   ASSIGNABLE_ROLES, SCOPE_LABELS, fetchAdminRoster, grantAdminRole,
@@ -139,6 +140,9 @@ export default function CrmTeamPage() {
 
         <div>
           <span className="crm-label">Who has access</span>
+          <p className="crm-mute" style={{ fontSize: 12.5, margin: "4px 0 0" }}>
+            To shut somebody out for a while and let them back later, use <Link to="/crm/staff">Restrict in Staff activity</Link>. Restricted people are listed there.
+          </p>
           <div style={{ marginTop: 8, border: `1px solid ${C.line}`, borderRadius: 10, overflow: "hidden" }}>
             {rows === null ? (
               <Loading />

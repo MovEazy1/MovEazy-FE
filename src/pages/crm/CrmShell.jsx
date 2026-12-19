@@ -14,7 +14,7 @@
  *     fresh copy loads. Dropped on sign-out and when access is taken away.
  */
 import { learnCodes } from "../../lib/flatCodes";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCrmAccess } from "../../hooks/useCrmAccess";
@@ -31,8 +31,12 @@ import TopProgress from "../../components/TopProgress";
 import { DAY_MS, dropCache, readCache, writeCache } from "../../lib/localCache";
 import { prefetchWhenIdle } from "../../lib/prefetch";
 import { EXEC_PHONE_TABS, HEAD_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed } from "./crmSections";
-import { CALLING_EXEC, INVENTORY_HEAD } from "../../lib/adminScopes";
+import { CALLING_EXEC, INVENTORY_HEAD, isSuperAdminEmail } from "../../lib/adminScopes";
 import { setViewLogging } from "../../lib/inventoryHeads";
+import { countWarnings, fetchMyAccess, logNumber, logPage, openSession } from "../../lib/staffWatch";
+import { startNumberGuard } from "../../lib/numberGuard";
+import { isViewingAs } from "../../lib/viewAsState";
+import { forgetSavedRole } from "../../hooks/useCrmAccess";
 import { fetchPriority } from "../../lib/crmPriority";
 import { fetchExecFlats } from "../../lib/prioritySheet";
 import { PHONE_CSS, PhoneNav, PhoneTopBar, usePhone } from "./mobile/phoneUi";
@@ -118,15 +122,25 @@ function Gate({ children }) {
 
   if (!user) return <Navigate to="/auth?next=/crm" replace />;
 
-  if (!isStaff) {
+  if (!isStaff) return <NotIn email={user.email} />;
+
+  return children;
+}
+
+/** Not on the team, or on it and restricted by the super admin. */
+function NotIn({ email }) {
+  const [why, setWhy] = useState("");
+  useEffect(() => { fetchMyAccess().then(setWhy, () => setWhy("none")); }, []);
+  const paused = why === "restricted";
     return (
       <div className="crm" style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24 }}>
         <CrmStyles />
         <div style={{ maxWidth: 420, textAlign: "center" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 10px" }}>Not your door</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 10px" }}>{paused ? "Your CRM access is paused" : "Not your door"}</h1>
           <p style={{ color: C.textDim, fontSize: 14, margin: "0 0 18px" }}>
-            The CRM is for MovEazy staff. You're signed in as{" "}
-            <span style={{ color: C.text }}>{user.email}</span>, which isn't on the team list.
+            {paused ? <>The admin has paused CRM access for <span style={{ color: C.text }}>{email}</span>. Ask them to turn it back on.</>
+              : <>The CRM is for MovEazy staff. You're signed in as{" "}
+                <span style={{ color: C.text }}>{email}</span>, which isn't on the team list.</>}
           </p>
           <Link to="/" className="crm-btn crm-btn--primary" style={{ textDecoration: "none" }}>
             Back to MovEazy
@@ -134,9 +148,6 @@ function Gate({ children }) {
         </div>
       </div>
     );
-  }
-
-  return children;
 }
 
 function Rail({ access }) {
@@ -147,9 +158,11 @@ function Rail({ access }) {
   useEffect(() => {
     if (!access.isStaff) return undefined;
     let live = true;
-    fetchWaPendingCount().then((n) => { if (live) setBadges({ whatsapp: n }); });
+    const put = (p) => { if (live) setBadges((b) => ({ ...b, ...p })); };
+    fetchWaPendingCount().then((n) => put({ whatsapp: n }));
+    if (access.role === "super_admin") countWarnings().then((n) => put({ staff: n }));
     return () => { live = false; };
-  }, [access.isStaff, section]);
+  }, [access.isStaff, access.role, section]);
   return (
     <nav
       aria-label="CRM sections"
@@ -320,6 +333,33 @@ export default function CrmShell() {
     if (!access.loading && !access.isStaff && user?.uid) dropCache(user.uid, CACHE_NAME);
   }, [access.loading, access.isStaff, user?.uid]);
 
+  // Everyone but the super admin: numbers hidden until tapped (numberGuard.js),
+  // and what they do is logged (crm_staff_watch.sql). Before the first paint.
+  const watched = !access.loading && access.isStaff && !isSuperAdminEmail(access.email);
+  setViewLogging(watched && !isViewingAs());
+  useLayoutEffect(() => (watched ? startNumberGuard(logNumber) : undefined), [watched]);
+  useEffect(() => { if (watched) openSession(); }, [watched]);
+  useEffect(() => {
+    if (watched) logPage(pathname, RAIL.find((r) => pathname.startsWith(r.to))?.label ?? pathname);
+  }, [watched, pathname]);
+  // Restricted or taken off the team while the CRM is open: out within a minute,
+  // or the moment they come back to the tab. (The database refuses them at once.)
+  useEffect(() => {
+    if (!watched) return undefined;
+    const look = () => {
+      if (document.visibilityState === "hidden") return;
+      fetchMyAccess().then(async (a) => {
+        if (a !== "restricted" && a !== "none") return;
+        forgetSavedRole(access.email);
+        await dropCache(user?.uid, CACHE_NAME);
+        window.location.reload();
+      }, () => { /* offline, or a hiccup: look again next time */ });
+    };
+    const t = setInterval(look, 60_000);
+    document.addEventListener("visibilitychange", look);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", look); };
+  }, [watched, access.email, user?.uid]);
+
   // The CRM screens agents move between, fetched while the browser is idle.
   useEffect(() => prefetchWhenIdle([
     () => import("./CrmClientsPage"), () => import("./CrmPropertiesPage"), () => import("./CrmPipelinePage"),
@@ -388,7 +428,6 @@ export default function CrmShell() {
   // A City Inventory Head opens only their sections (crmSections.js); the
   // database refuses the rest anyway (city_inventory_head.sql).
   const head = access.role === INVENTORY_HEAD;
-  setViewLogging(head);
   // Clients opens for them only as a Priority client's Record (?client=…).
   if (!access.loading && head && (!headMayOpen(pathname) || (pathname.startsWith("/crm/clients") && !/[?&]client=/.test(search)))) {
     return <Navigate to="/crm/priority" replace />;

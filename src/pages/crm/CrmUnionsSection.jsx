@@ -17,15 +17,20 @@ import {
   addedMessage, adminListPartners, cancelPendingMember, crmCreateUnion, crmListUnions, crmUnionAdd, crmUnionRemove, crmUnionSetRole,
   crmUpdateUnion, fetchGroupMembers, fetchGroupPending, friendlyError,
 } from "../../lib/partners";
+import { numbersHidden, safeText } from "../../lib/numberGuard";
 
 const ROLE_TONE = { owner: C.accent, admin: C.gold, member: C.textMute };
 const phoneOf = (p) => formatForDisplay(p) || p || "";
+
+const partnerWords = (p) => [p.name, p.agency].filter(Boolean).join(" · ");
+/** What the box says → a number: a partner picked by name when numbers are hidden, else as typed. */
+const numberFrom = (text, partners) => partners.find((p) => partnerWords(p) && partnerWords(p) === text.trim())?.phone ?? text.trim();
 
 /** "Name · phone" suggestions for the number boxes: approved partners only. */
 function PartnerOptions({ id, partners }) {
   return (
     <datalist id={id}>
-      {partners.map((p) => <option key={p.user_id} value={p.phone}>{[p.name, p.agency].filter(Boolean).join(" · ")}</option>)}
+      {partners.map((p) => (numbersHidden() ? <option key={p.user_id} value={partnerWords(p)} /> : <option key={p.user_id} value={p.phone}>{partnerWords(p)}</option>))}
     </datalist>
   );
 }
@@ -147,10 +152,11 @@ function NewUnion({ partners, onCreated, onToast }) {
   const [busy, setBusy] = useState(false);
   const create = async (e) => {
     e.preventDefault();
-    if (!normalizeIndianMobile(owner)) { onToast("Enter the owner's 10-digit mobile", "error"); return; }
+    const number = numberFrom(owner, partners);
+    if (!normalizeIndianMobile(number)) { onToast("Enter the owner's 10-digit mobile", "error"); return; }
     setBusy(true);
     try {
-      const id = await crmCreateUnion(name.trim(), desc.trim(), owner.trim());
+      const id = await crmCreateUnion(name.trim(), desc.trim(), number);
       onToast(`${name.trim()} created`);
       await onCreated(id);
     } catch (err) {
@@ -214,8 +220,9 @@ function UnionDrawer({ union, partners, onClose, onChanged, onToast }) {
 
   const add = async (e) => {
     e.preventDefault();
-    if (!normalizeIndianMobile(phone)) { onToast("Enter a 10-digit mobile number", "error"); return; }
-    const r = await act("add", () => crmUnionAdd(union.id, phone.trim()), (x) =>
+    const number = numberFrom(phone, partners);
+    if (!normalizeIndianMobile(number)) { onToast("Enter a 10-digit mobile number", "error"); return; }
+    const r = await act("add", () => crmUnionAdd(union.id, number), (x) =>
       x.status === "added" ? `${x.name || phoneOf(x.phone)} added to ${union.name}`
         : x.status === "already" ? `${x.name || phoneOf(x.phone)} is already a member`
           : `${phoneOf(x.phone)} invited — joins when they sign up and are approved`);
@@ -311,7 +318,7 @@ function UnionDrawer({ union, partners, onClose, onChanged, onToast }) {
                         target="_blank" rel="noreferrer" style={{ fontWeight: 600, color: C.text }}>{phoneOf(p.phone)}</a>
                       <div className="crm-mute" style={{ fontSize: 11.5 }}>Added by {p.added_by_label || "a partner"} · {shortDate(p.created_at)} · until {shortDate(p.expires_at)}</div>
                     </span>
-                    <Btn sm disabled={!!busy} onClick={() => window.confirm(`Cancel the invite for ${phoneOf(p.phone)}?`)
+                    <Btn sm disabled={!!busy} onClick={() => window.confirm(`Cancel the invite for ${safeText(phoneOf(p.phone))}?`)
                       && act(p.id, () => cancelPendingMember(p.id), "Invite cancelled")}>Cancel</Btn>
                   </div>
                 ))}
