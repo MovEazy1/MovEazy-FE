@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-/** The sheet's budget filter (25k+…) works with the flat type, and the Budget header sorts. */
-import { expect, it, vi } from "vitest";
+/** The sheet's budget filter (25k+…) works with the flat type, and the Budget header sorts; the WhatsApp button moves a New client to Talked. */
+import { beforeEach, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -16,6 +16,13 @@ const crm = {
   access: { role: "super_admin", email: "head@x", has: () => true }, user: { name: "Head" }, phone: false, setData: () => {}, patchClient: () => {},
 };
 vi.mock("../../lib/supabase", () => ({ isSupabaseConfigured: false, supabase: null }));
+const saved = [];
+vi.mock("../../lib/prioritySheet", async (orig) => ({
+  ...(await orig()),
+  saveStatus: async (id, status) => { saved.push([id, status]); return { id, sheet_status: status }; },
+  saveCells: async (id, p) => { saved.push([id, p]); return { client: { id } }; },
+}));
+vi.mock("../../lib/crmClients", async (orig) => ({ ...(await orig()), logActivity: async (id, a) => { saved.push([id, a.type]); } }));
 vi.mock("./CrmShell", () => ({ useCrm: () => crm }));
 const { default: CrmPriorityPage } = await import("./CrmPriorityPage");
 
@@ -23,6 +30,8 @@ const names = () => [...document.querySelectorAll('[aria-label^="Name: "]')].map
 const click = (el) => act(async () => { el.click(); });
 const chip = (label) => [...document.querySelectorAll(".ps-filters button")].find((b) => b.textContent.startsWith(label));
 const option = (label) => [...document.querySelectorAll(".ps-opt")].find((l) => l.children[1].textContent === label).querySelector("input");
+
+beforeEach(() => { saved.length = 0; });
 
 it("filters by budget with the flat type, and sorts by budget from the header", async () => {
   const root = createRoot(document.body.appendChild(document.createElement("div")));
@@ -46,5 +55,24 @@ it("filters by budget with the flat type, and sorts by budget from the header", 
   await click(chip("Flat type"));
   await click(option("1 BHK"));
   expect(names()).toEqual(["Dev"]);
+  await act(async () => root.unmount());
+});
+
+it("a New client's WhatsApp button moves them to Talked with a follow-up tomorrow; the others stay as they are", async () => {
+  vi.spyOn(window, "open").mockReturnValue(null);
+  crm.clients[1].sheet_status = "negotiating";
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () => root.render(<MemoryRouter><CrmPriorityPage /></MemoryRouter>));
+  const wa = [...document.querySelectorAll(".ps-wa")];
+  await click(wa[1]);
+  expect(saved).toEqual([["Bela", "whatsapp"]]);
+  saved.length = 0;
+  await click(wa[0]);
+  expect(window.open).toHaveBeenCalledTimes(2);
+  expect(saved.slice(0, 2)).toEqual([["Asha", "whatsapp"], ["Asha", "talked"]]);
+  const next = new Date(saved[2][1].next_at);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  expect([next.toDateString(), next.getHours()]).toEqual([tomorrow.toDateString(), 10]);
   await act(async () => root.unmount());
 });

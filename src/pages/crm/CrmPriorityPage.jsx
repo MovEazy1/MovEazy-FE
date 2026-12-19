@@ -12,6 +12,8 @@
  *   flats    Properties opens the hot picks of their BHK; tick a few and
  *            WhatsApp opens with them numbered and one link. The row moves to
  *            Flats shared and the next follow-up to tomorrow by itself.
+ *   hello    the WhatsApp button on a New client moves them to Talked, with the
+ *            next follow-up tomorrow.
  *
  * A calling executive sees only the clients assigned to them (the database
  * sends no others). Rules: lib/prioritySheet.js; data: crm_priority_sheet.sql.
@@ -306,14 +308,28 @@ export default function CrmPriorityPage() {
     }
   }, [invById, agent, me, patchClient, setData, touched, refreshDays, say, fail]);
 
+  /** A New client's first WhatsApp: Talked, and the next follow-up tomorrow at 10. */
+  const firstHello = useCallback(async (id) => {
+    const next = new Date();
+    next.setDate(next.getDate() + 1);
+    next.setHours(10, 0, 0, 0);
+    try {
+      patchClient(await saveStatus(id, "talked"));
+      patchClient((await saveCells(id, { next_at: next.toISOString() })).client);
+      say("Moved to Talked · next follow-up tomorrow");
+    } catch (e) { fail(e, "Couldn't move them to Talked"); }
+  }, [patchClient, say, fail]);
+
   const reach = useCallback((r, type) => {
     if (!r.c.phone) { say("No phone number on this client", "error"); return; }
     if (type === "call") window.location.href = telLink(r.c.phone);
     else window.open(whatsappUrl(r.c.phone, helloMessage({ name: r.c.name, agent, areas: r.areas, fresh: r.fresh })), "_blank", "noopener");
     if (!canWork) return;
-    logActivity(r.c.id, { type, body: type === "call" ? "Called · Priority closures" : "Opened WhatsApp · Priority closures", actorEmail: me })
-      .then(() => { touched(r.c.id, type); refreshDays(r.c.id); }, (e) => fail(e, "Couldn't log it"));
-  }, [agent, canWork, me, touched, refreshDays, say, fail]);
+    const logged = logActivity(r.c.id, { type, body: type === "call" ? "Called · Priority closures" : "Opened WhatsApp · Priority closures", actorEmail: me })
+      .then(() => touched(r.c.id, type), (e) => fail(e, "Couldn't log it"));
+    const moved = type === "whatsapp" && r.status === "new" ? firstHello(r.c.id) : null;
+    Promise.all([logged, moved]).then(() => refreshDays(r.c.id));
+  }, [agent, canWork, me, touched, firstHello, refreshDays, say, fail]);
 
   /* ── On and off the sheet ────────────────────────────────────────────────── */
   const reloadPriority = async () => { const p = await fetchPriority(); setData((d) => ({ ...d, priority: p })); };
