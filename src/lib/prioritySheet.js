@@ -143,6 +143,12 @@ export function budgetText({ min, max } = {}) {
   return max ? k(max) : min ? `from ${k(min)}` : "";
 }
 
+/** The most they would pay: the top of their budget, or the one number they gave; 0 when not said. */
+export const topBudget = ({ min, max } = {}) => Number(max) || Number(min) || 0;
+export const BUDGETS = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100].map((k) => [String(k * 1000), k === 100 ? "1L+" : `${k}k+`]);
+/** Highest (or lowest) budget first; rows with no budget come last either way. */
+export const byBudget = (low) => (a, b) => Number(!a.budget) - Number(!b.budget) || (low ? a.budget - b.budget : b.budget - a.budget);
+
 /** "1 bhk", "2/3BHK", "1rk, 1 bhk", "villa" → the site's flat types; "" → []; not understood → null. */
 export function parseFlatTypes(text) {
   const s = String(text ?? "").trim().toLowerCase();
@@ -288,8 +294,8 @@ export { byTeam, flatsIn };
 
 /* ── Filters ───────────────────────────────────────────────────────────────── */
 
-export const NO_FILTERS = { fresh: false, came: [], status: [], types: [], areas: [], who: [], due: [], q: "" };
-export const anyFilter = (f) => f.fresh || Boolean(f.q.trim()) || ["came", "status", "types", "areas", "who", "due"].some((k) => f[k].length);
+export const NO_FILTERS = { fresh: false, came: [], status: [], types: [], areas: [], budget: [], who: [], due: [], q: "" };
+export const anyFilter = (f) => f.fresh || Boolean(f.q.trim()) || ["came", "status", "types", "areas", "budget", "who", "due"].some((k) => f[k].length);
 
 /** A row passes when every group with something ticked has one of its ticks. */
 export function passes(r, f) {
@@ -298,6 +304,8 @@ export function passes(r, f) {
   if (f.status.length && !f.status.includes(r.status)) return false;
   if (f.types.length && !f.types.some((t) => (t === "none" ? !r.types.length : r.types.includes(t)))) return false;
   if (f.areas.length && !f.areas.some((a) => (a === "none" ? !r.areas.length : r.areas.includes(a)))) return false;
+  // One pick: "25000" is a budget of 25k or more, "none" no budget said.
+  if (f.budget.length && (f.budget[0] === "none" ? r.budget : !(r.budget >= Number(f.budget[0])))) return false;
   if (f.who.length && !f.who.includes(r.who || "none")) return false;
   if (f.due.length && !f.due.includes(r.due)) return false;
   const q = f.q.trim().toLowerCase();

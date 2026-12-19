@@ -3,7 +3,7 @@
  *
  *   top      search and the buttons (Hot picks, Suggested, Today), then the
  *            filters: Fresh (nobody has reached them yet), the week they came
- *            in, status, flat type, location, whose, follow-up, Closed.
+ *            in, status, flat type, budget (25k+…), location, whose, follow-up, Closed.
  *   rows     Name · WhatsApp / Call (never the number) · Came in · Location ·
  *            Office · Budget · Flat type · Move-in · Properties · Visit ·
  *            Assigned to · Remark · the team's own columns · Status · Next
@@ -19,7 +19,7 @@
 import CodeText from "../../components/CodeText";
 import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, ChevronDown, Flame, MessageCircle, MoreHorizontal, Phone, Plus, Send, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, Flame, MessageCircle, MoreHorizontal, Phone, Plus, Send, UserPlus, X } from "lucide-react";
 import { useCrm } from "./CrmShell";
 import { Btn, C, Chip, Empty, Toast, shortDate } from "./crmUi";
 import { BrokerTag } from "./BrokerMark";
@@ -42,9 +42,9 @@ import { fetchVisitBookings } from "../../lib/crmVisits";
 import { fetchAdVisits } from "../../lib/visitAds";
 import { whenLabel } from "../../lib/followUps";
 import {
-  CAME_IN, NO_FILTERS, SHEET_STATUSES, addClient, anyFilter, assignClients, budgetText, dayColumns, dayText, daysSince, fetchColumns,
+  BUDGETS, CAME_IN, NO_FILTERS, SHEET_STATUSES, addClient, anyFilter, assignClients, budgetText, byBudget, dayColumns, dayText, daysSince, fetchColumns,
   fetchDayRows, fetchExtraCells, fetchHotPicks, fetchPeople, flatsMessage, groupDays, helloMessage, isDone, parseAreas, parseBudget,
-  parseFlatTypes, passes, saveCells, saveColumn, saveExtraCell, saveStatus, sendFlats, setHotPick, sheetStatus, statusOf, weekBucket,
+  parseFlatTypes, passes, saveCells, saveColumn, saveExtraCell, saveStatus, sendFlats, setHotPick, sheetStatus, statusOf, topBudget, weekBucket,
   weekLabel, weekOf,
 } from "../../lib/prioritySheet";
 
@@ -60,7 +60,7 @@ const NONE = [];
 const PAGE = 100;
 const DAYS = 14;
 const DUE = [["overdue", "Overdue"], ["today", "Due today"], ["later", "Later"]];
-const SORTS = [["new", "Newest first"], ["due", "Follow-up due first"], ["old", "Oldest first"]];
+const SORTS = [["new", "Newest first"], ["due", "Follow-up due first"], ["old", "Oldest first"], ["high", "Highest budget first"], ["low", "Lowest budget first"]];
 
 export default function CrmPriorityPage() {
   const crm = useCrm();
@@ -157,7 +157,7 @@ export default function CrmPriorityPage() {
     const fu = followUp(c, lastContactAt, now);
     return {
       c, facts, req,
-      areas: facts.localities.value, types: facts.flat_types.value,
+      areas: facts.localities.value, types: facts.flat_types.value, budget: topBudget(facts.budget),
       need: { ...(req ?? {}), localities: facts.localities.value, flat_types: facts.flat_types.value, budget_min: facts.budget.min, budget_max: facts.budget.max },
       office: c.sheet_office || own?.office?.label || own?.office?.display || "",
       moveIn: req?.move_in || own?.notes?.moveInDate || "",
@@ -176,6 +176,7 @@ export default function CrmPriorityPage() {
     const list = base.filter((r) => passes(r, filters));
     const came = (a, b) => ts(b.c.created_at) - ts(a.c.created_at);
     if (sort === "old") return list.sort((a, b) => came(b, a));
+    if (sort === "high" || sort === "low") { const by = byBudget(sort === "low"); return list.sort((a, b) => by(a, b) || came(a, b)); }
     if (sort === "due") {
       const rank = { overdue: 0, today: 1, later: 2 };
       return list.sort((a, b) => rank[a.due] - rank[b.due] || (ts(a.c.next_follow_up_at) || 9e15) - (ts(b.c.next_follow_up_at) || 9e15) || came(a, b));
@@ -198,6 +199,7 @@ export default function CrmPriorityPage() {
       types: byCount(tally((r) => (r.types.length ? r.types : ["none"]))).sort((a, b) => a[1].localeCompare(b[1])),
       areas: byCount(tally((r) => (r.areas.length ? r.areas : ["none"]))),
       who: byCount(tally((r) => [r.who || "none"]), shortName).map(([id, l, n]) => [id, id === "none" ? "Nobody" : l, n]),
+      budget: [...BUDGETS.map(([id, l]) => [id, l, base.filter((r) => r.budget >= Number(id)).length]), ["none", "Not set", base.filter((r) => !r.budget).length]],
       due: DUE.map(([id, l]) => [id, l, due.get(id) ?? 0]),
       came, fresh: base.filter((r) => r.fresh).length,
     };
@@ -380,8 +382,9 @@ export default function CrmPriorityPage() {
           </Chip>
         ))}
         <span className="ps-sep" />
-        {[["status", "Status"], ["types", "Flat type"], ["areas", "Location"], ...(lead ? [["who", "Assigned to"]] : []), ["due", "Follow-up"]].map(([key, l]) => (
-          <FilterMenu key={key} label={l} options={options[key]} value={filters[key]} onFlip={(id) => flip(key, id)} onClear={() => filter({ [key]: [] })} phone={phone} />
+        {[["status", "Status"], ["types", "Flat type"], ["budget", "Budget"], ["areas", "Location"], ...(lead ? [["who", "Assigned to"]] : []), ["due", "Follow-up"]].map(([key, l]) => (
+          <FilterMenu key={key} label={l} options={options[key]} value={filters[key]} one={key === "budget"}
+            onFlip={(id) => (key === "budget" ? filter({ budget: [id] }) : flip(key, id))} onClear={() => filter({ [key]: [] })} phone={phone} />
         ))}
         <span className="ps-sep" />
         <Chip on={closed} onClick={() => { setClosed((v) => !v); filter({ status: [] }); setTicked(new Set()); }} title="Closed, not interested and found elsewhere">
@@ -420,7 +423,14 @@ export default function CrmPriorityPage() {
                 {lead ? <input type="checkbox" aria-label="Tick every row shown" checked={allTicked}
                   onChange={() => setTicked(allTicked ? new Set() : new Set(page.map((r) => r.c.id)))} /> : "#"}
               </th>
-              <th className="ps-name">Name</th><th>WhatsApp</th><th>Came in</th><th>Location</th><th>Office location</th><th>Budget</th><th>Flat type</th><th>Move-in</th>
+              <th className="ps-name">Name</th><th>WhatsApp</th><th>Came in</th><th>Location</th><th>Office location</th>
+              <th aria-sort={sort === "high" ? "descending" : sort === "low" ? "ascending" : undefined}>
+                <button type="button" className="ps-th-btn" title="Sort by budget: highest first, then lowest first, then newest first"
+                  onClick={() => { setSort((s) => ({ high: "low", low: "new" })[s] ?? "high"); setLimit(PAGE); }}>
+                  Budget {sort === "high" ? <ArrowDown size={12} /> : sort === "low" ? <ArrowUp size={12} /> : <ArrowUpDown size={12} />}
+                </button>
+              </th>
+              <th>Flat type</th><th>Move-in</th>
               <th className="ps-hl">Properties</th><th>Visit</th>{lead && <th>Assigned to</th>}<th>Remark</th>
               {columns.map((c) => (
                 <th key={c.id}>

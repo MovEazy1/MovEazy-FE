@@ -43,19 +43,20 @@ export function Popover({ rect, width = 320, phone, onClose, children }) {
 }
 
 /** "Status ▾": tick any number. options: [[id, label, count]]. */
-export function FilterMenu({ label, options, value, onFlip, onClear, phone }) {
+/** `one`: a single pick at a time, shown on the chip itself. */
+export function FilterMenu({ label, options, value, onFlip, onClear, phone, one = false }) {
   const [rect, setRect] = useState(null);
   return (
     <>
       <Chip on={value.length > 0} aria-haspopup="dialog" onClick={(e) => setRect(e.currentTarget.getBoundingClientRect())}>
-        {label}{value.length ? ` · ${value.length}` : ""} <ChevronDown size={12} />
+        {label}{value.length ? ` · ${one ? options.find(([id]) => id === value[0])?.[1] ?? "" : value.length}` : ""} <ChevronDown size={12} />
       </Chip>
       {rect && (
         <Popover rect={rect} width={230} phone={phone} onClose={() => setRect(null)}>
           <div className="ps-pop-body" style={{ padding: "6px 0" }}>
             {options.length === 0 && <Empty pad={14}>Nothing to pick.</Empty>}
             {options.map(([id, l, n]) => (
-              <label key={id} className="ps-opt"><input type="checkbox" checked={value.includes(id)} onChange={() => onFlip(id)} /><span>{l}</span><span className="crm-mute crm-num">{n}</span></label>
+              <label key={id} className="ps-opt"><input type={one ? "radio" : "checkbox"} name={one ? label : undefined} checked={value.includes(id)} onChange={() => onFlip(id)} /><span>{l}</span><span className="crm-mute crm-num">{n}</span></label>
             ))}
           </div>
           {value.length > 0 && <div style={{ padding: 8, borderTop: `1px solid ${C.line}` }}><Btn sm onClick={() => { onClear(); setRect(null); }}>Clear</Btn></div>}

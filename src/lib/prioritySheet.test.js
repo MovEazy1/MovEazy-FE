@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./supabase", () => ({ isSupabaseConfigured: false, supabase: null }));
 const {
-  NO_FILTERS, anyFilter, budgetText, dayColumns, dayText, daysSince, flatsMessage, groupDays, helloMessage, hotFor, isDone, parseAreas, parseBudget,
-  parseFlatTypes, passes, searchFlats, sheetStatus, weekBucket, weekLabel, weekOf,
+  NO_FILTERS, anyFilter, budgetText, byBudget, dayColumns, dayText, daysSince, flatsMessage, groupDays, helloMessage, hotFor, isDone, parseAreas, parseBudget,
+  parseFlatTypes, passes, searchFlats, sheetStatus, topBudget, weekBucket, weekLabel, weekOf,
 } = await import("./prioritySheet");
 
 const NOW = new Date("2026-12-19T15:00:00").getTime();
@@ -145,6 +145,23 @@ describe("filters", () => {
     expect(passes({ ...row, fresh: false }, f({ fresh: true }))).toBe(false);
     expect(passes(row, f({ who: ["none"] }))).toBe(true);
     expect(passes({ ...row, areas: [] }, f({ areas: ["none"] }))).toBe(true);
+  });
+  it("a budget of 25k+ reads the top of their budget", () => {
+    const at = (min, max, pick) => passes({ ...row, budget: topBudget({ min, max }) }, f({ budget: [pick] }));
+    expect(at(20000, 25000, "25000")).toBe(true);
+    expect(at(20000, 24000, "25000")).toBe(false);
+    expect(at("", "60000", "25000")).toBe(true);
+    expect(at(30000, null, "25000")).toBe(true);
+    expect(at(null, null, "25000")).toBe(false);
+    expect(at(null, null, "none")).toBe(true);
+    expect(at(null, 25000, "none")).toBe(false);
+    expect(passes({ ...row, budget: 30000 }, f({ budget: ["25000"], types: ["2"] }))).toBe(false);
+    expect(anyFilter(f({ budget: ["25000"] }))).toBe(true);
+  });
+  it("sorts by budget with the ones who haven't said one last", () => {
+    const sorted = (low) => [0, 25000, 90000, 40000].map((budget) => ({ budget })).sort(byBudget(low)).map((r) => r.budget);
+    expect(sorted(false)).toEqual([90000, 40000, 25000, 0]);
+    expect(sorted(true)).toEqual([25000, 40000, 90000, 0]);
   });
   it("finds by name, or by number without showing it", () => {
     expect(passes(row, f({ q: "hari" }))).toBe(true);
