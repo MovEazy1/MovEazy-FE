@@ -15,6 +15,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Calendar, Camera, CheckCircle2, X } from "lucide-react";
 import { generatePropertyId, mediaRejectionReason, uploadInventoryPhotos } from "../../lib/inventory";
+import { isVideoFile, isVideoUrl } from "../../lib/listingMedia";
+import { captureSnapshots, withoutStaleSnapshots } from "../../lib/videoSnapshots";
 import {
   BHK_TYPES, FURNISHING, fetchSocietyFlat, fetchSocietyFlats, findDuplicate, flatBasicsErrors, flatLabel, flatOwnerErrors,
   saveSocietyFlat, societyError, sp,
@@ -94,8 +96,13 @@ export default function AddFlat() {
     if (!list.length) return;
     setUploading(list.length);
     try {
-      const urls = await uploadInventoryPhotos(list, pid);
-      set({ images: [...f.images, ...urls].slice(0, 20) });
+      // Only a video, and no photos yet: stills from it, picked while it uploads.
+      const onlyVideo = list.every(isVideoFile) && f.images.every(isVideoUrl);
+      const [urls, stills] = await Promise.all([
+        uploadInventoryPhotos(list, pid),
+        onlyVideo ? captureSnapshots(list[0]).then((files) => uploadInventoryPhotos(files, pid)) : [],
+      ]);
+      set({ images: withoutStaleSnapshots([...stills, ...f.images, ...urls], isVideoUrl).slice(0, 20) });
       if (urls.length < list.length) toast("Some photos didn't upload. Try them again.", "error");
     } finally {
       setUploading(0);

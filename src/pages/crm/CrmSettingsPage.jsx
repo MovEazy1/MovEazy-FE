@@ -16,6 +16,7 @@ import { Btn, C, Chip, Empty, Toast } from "./crmUi";
 import CrmFollowUpSettings from "./CrmFollowUpSettings";
 
 // The one-off photo shrink: super admins only, so its code loads only for them.
+const CrmVideoStills = lazy(() => import("./CrmVideoStills"));
 const CrmPhotoOptimizer = lazy(() => import("./CrmPhotoOptimizer"));
 
 export default function CrmSettingsPage() {
@@ -202,7 +203,7 @@ export default function CrmSettingsPage() {
         </div>
 
         {access.role === "super_admin" && (
-          <Suspense fallback={null}><CrmPhotoOptimizer /></Suspense>
+          <Suspense fallback={null}><CrmVideoStills /><CrmPhotoOptimizer /></Suspense>
         )}
       </div>
       <Toast {...(toast ?? {})} />

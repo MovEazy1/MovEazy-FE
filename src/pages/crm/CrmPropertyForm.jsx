@@ -48,6 +48,7 @@ import {
 import { DEFAULT_VISIT_RULE, applyVisitRule, rememberVisitRule } from "../../lib/visitSchedule";
 import { isVideoItem, newItem, orderMediaItems, releaseItems, savedItems, uploadMediaItemsKeyed } from "../../lib/mediaItems";
 import PhotoReview from "../../components/PhotoReview";
+import useVideoSnapshots from "../../hooks/useVideoSnapshots";
 import { initialCoverFor, keptCover, photosChanged, savedCoverUrl } from "../../lib/photoReview";
 import { autoDepositHint } from "../../lib/deposit";
 import { moveByKey, useDragReorder } from "../../hooks/useDragReorder";
@@ -701,6 +702,14 @@ export default function CrmPropertyForm() {
     () => media.map((m) => ({ key: m.key, src: m.url, isVideo: isVideoItem(m), file: m.file })),
     [media],
   );
+  const pickingStills = useVideoSnapshots({
+    items: reviewItems,
+    onAdd: (files) => setMedia((cur) => orderMediaItems([...files.map(newItem), ...cur])),
+    onDrop: (keys) => setMedia((cur) => {
+      releaseItems(cur.filter((m) => keys.includes(m.key)));
+      return cur.filter((m) => !keys.includes(m.key));
+    }),
+  });
   const coverKey = useMemo(
     () => initialCoverFor(reviewItems, saved.current.cover)?.key ?? reviewItems.find((m) => !m.isVideo)?.key,
     [reviewItems],
@@ -713,10 +722,11 @@ export default function CrmPropertyForm() {
   const requestPublish = useCallback(() => {
     if (!canWrite) return;
     if (missingRequired.length) return showToast(`Still needed: ${missingRequired.join(", ")}`, "error");
+    if (pickingStills) return showToast("Picking photos from the video — a few seconds.");
     const hasPhotos = reviewItems.some((m) => !m.isVideo);
     if (hasPhotos && photosChanged(reviewItems, saved.current.images)) setReviewing(true);
     else publish();
-  }, [canWrite, missingRequired, reviewItems, publish]);
+  }, [canWrite, missingRequired, pickingStills, reviewItems, publish]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -1076,6 +1086,8 @@ export default function CrmPropertyForm() {
                 accept="image/*,video/*"
                 onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </div>
+
+            {pickingStills && <span className="crm-mute" role="status" style={{ fontSize: 11 }}>Picking photos from the video…</span>}
 
             {media.length > 0 && (
               <>

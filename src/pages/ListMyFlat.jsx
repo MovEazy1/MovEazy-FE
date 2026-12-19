@@ -12,6 +12,7 @@ import ListMyFlatMobile, { posterRoleFor } from "../components/ListMyFlatMobile"
 import { reverseGeocode, nearbyLandmarks } from "../lib/geocode";
 import { createInventoryItem, generatePropertyId, mediaRejectionReason } from "../lib/inventory";
 import PhotoReview from "../components/PhotoReview";
+import useVideoSnapshots from "../hooks/useVideoSnapshots";
 import { fileReviewItems, uploadReviewedFiles } from "../lib/photoReview";
 import { autoDepositHint } from "../lib/deposit";
 import {
@@ -268,6 +269,21 @@ export default function ListMyFlat() {
     setPhotoFiles(move);
   };
   const sortPhotos = useDragReorder(movePhoto);
+  // A video with no photos gets stills of its own.
+  const snapItems = useMemo(() => fileReviewItems(photoFiles, photoPreviews), [photoFiles, photoPreviews]);
+  const pickingStills = useVideoSnapshots({
+    items: snapItems,
+    onAdd: (files) => {
+      setPhotoFiles((p) => [...files, ...p]);
+      setPhotoPreviews((p) => [...files.map((f) => URL.createObjectURL(f)), ...p]);
+    },
+    onDrop: (keys) => {
+      const gone = (_, i) => !keys.includes(photoPreviews[i]);
+      setPhotoFiles((p) => p.filter(gone));
+      setPhotoPreviews((p) => p.filter(gone));
+      keys.forEach((k) => URL.revokeObjectURL(k));
+    },
+  });
 
 
   // A listing needs at least one piece of media — photo or video, either will
@@ -336,6 +352,7 @@ export default function ListMyFlat() {
   const [reviewing, setReviewing] = useState(false);
   const handleSubmit = async (rev) => {
     if (!validateStep()) return;
+    if (pickingStills) { setErrors((e) => ({ ...e, photos: "Picking photos from your video — a few seconds, then try again." })); return; }
     if (!rev && photoFiles.some((f) => !isVideoFile(f))) { setReviewing(true); return; }
     setSaving(true);
     setErrors({});
@@ -943,6 +960,7 @@ export default function ListMyFlat() {
                     onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
                 </label>
 
+                {pickingStills && <p role="status" className="text-[12px] text-gray-500 mt-3">Picking photos from your video…</p>}
                 {photoPreviews.length > 0 && (
                   <div className="grid grid-cols-4 gap-2 mt-3">
                     {photoPreviews.map((src, i) => {

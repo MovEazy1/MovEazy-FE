@@ -60,11 +60,19 @@ export async function fetchListing(propertyId) {
 // runtime, which bundles from api/ alone.
 const VIDEO_EXT = /\.(mp4|m4v|webm|ogv|ogg|mov|qt|3gp)(?:[?#]|$)/i;
 
-/** Up to `max` usable photo URLs, cover first, de-duplicated, no videos. */
+/** The photo a framed cover was cut from (src/lib/coverCrop.js), or "". */
+function framedFrom(cover) {
+  const s = String(cover || "");
+  return /\/cover-\d+\.jpe?g\?/i.test(s) ? new URLSearchParams(s.split("?")[1]).get("src") || "" : "";
+}
+
+/** Up to `max` usable photo URLs, cover first, de-duplicated (a framed cover
+ *  stands in for the photo it was cut from), no videos. */
 export function photosOf(listing, max = 4) {
+  const framed = framedFrom(listing?.cover_image_url);
   const all = [listing?.cover_image_url, ...(listing?.images ?? [])]
     .map((u) => String(u || "").trim())
-    .filter((u) => u.startsWith("http") && !VIDEO_EXT.test(u));
+    .filter((u) => u.startsWith("http") && !VIDEO_EXT.test(u.split("?")[0]) && (!framed || u.split("?")[0] !== framed));
   return [...new Set(all)].slice(0, max);
 }
 

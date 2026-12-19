@@ -22,6 +22,7 @@ import { mediaRejectionReason } from "../../lib/inventory";
 import { coverPhoto, orderListingMedia } from "../../lib/listingMedia";
 import { isVideoItem, newItem, orderMediaItems, releaseItems, savedItems, uploadMediaItemsKeyed } from "../../lib/mediaItems";
 import PhotoReview from "../../components/PhotoReview";
+import useVideoSnapshots from "../../hooks/useVideoSnapshots";
 import { initialCoverFor, keptCover, photosChanged, savedCoverUrl } from "../../lib/photoReview";
 import { autoDepositHint } from "../../lib/deposit";
 import { moveByKey, useDragReorder } from "../../hooks/useDragReorder";
@@ -127,9 +128,18 @@ function PropertyFormInner({ existing }) {
     () => media.map((m) => ({ key: m.key, src: m.url, isVideo: isVideoItem(m), file: m.file })),
     [media],
   );
+  const pickingStills = useVideoSnapshots({
+    items: reviewItems,
+    onAdd: (files) => setMedia((cur) => orderMediaItems([...files.map(newItem), ...cur])),
+    onDrop: (keys) => setMedia((cur) => {
+      releaseItems(cur.filter((m) => keys.includes(m.key)));
+      return cur.filter((m) => !keys.includes(m.key));
+    }),
+  });
   /** Save, by way of the review screen when photos were added, removed or reordered. */
   const requestSave = () => {
     if (!validate()) { window.scrollTo(0, 0); return; }
+    if (pickingStills) { toast("Picking photos from your video — a few seconds."); return; }
     const before = existing ? listingMedia(existing) : [];
     if (reviewItems.some((m) => !m.isVideo) && photosChanged(reviewItems, before)) setReviewing(true);
     else save();
@@ -328,6 +338,7 @@ function PropertyFormInner({ existing }) {
               ))}
             </div>
           )}
+          {pickingStills && <p className="oz-hint" role="status" style={{ margin: "0 0 10px" }}>Picking photos from your video…</p>}
           {media.length > 1 && <p className="oz-hint" style={{ margin: "0 0 10px" }}>Drag a photo to change the order — the first one is the cover.</p>}
           <label className="oz-btn" style={{ width: "100%", borderStyle: "dashed" }}>
             <Camera size={18} /> Add photos or a video

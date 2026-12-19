@@ -21,6 +21,7 @@ import PropertyVisitSlots from "./PropertyVisitSlots";
 import { reverseGeocode, nearbyLandmarks } from "../lib/geocode";
 import { createInventoryItem, generatePropertyId, mediaRejectionReason } from "../lib/inventory";
 import PhotoReview from "./PhotoReview";
+import useVideoSnapshots from "../hooks/useVideoSnapshots";
 import { fileReviewItems, uploadReviewedFiles } from "../lib/photoReview";
 import { autoDepositHint } from "../lib/deposit";
 import { describeMedia, isListingMediaFile, isVideoFile } from "../lib/listingMedia";
@@ -327,6 +328,21 @@ export default function ListMyFlatMobile({ user, onPublished }) {
     setPhotoFiles(move);
   };
   const sortPhotos = useDragReorder(movePhoto);
+  // A video with no photos gets stills of its own.
+  const snapItems = useMemo(() => fileReviewItems(photoFiles, photoPreviews), [photoFiles, photoPreviews]);
+  const pickingStills = useVideoSnapshots({
+    items: snapItems,
+    onAdd: (files) => {
+      setPhotoFiles((p) => [...files, ...p]);
+      setPhotoPreviews((p) => [...files.map((f) => URL.createObjectURL(f)), ...p]);
+    },
+    onDrop: (keys) => {
+      const gone = (_, i) => !keys.includes(photoPreviews[i]);
+      setPhotoFiles((p) => p.filter(gone));
+      setPhotoPreviews((p) => p.filter(gone));
+      keys.forEach((k) => URL.revokeObjectURL(k));
+    },
+  });
 
 
   // Same rules the desktop form enforces, split across the seven steps —
@@ -355,6 +371,7 @@ export default function ListMyFlatMobile({ user, onPublished }) {
   // whenever there are photos; `rev` is what it settled.
   const [reviewing, setReviewing] = useState(false);
   const publishListing = async (rev) => {
+    if (pickingStills) { setErr("Picking photos from your video — a few seconds, then try again."); return; }
     if (!rev && photoFiles.some((f) => !isVideoFile(f))) { setReviewing(true); return; }
     setSaving(true);
     setErr("");
@@ -690,6 +707,7 @@ export default function ListMyFlatMobile({ user, onPublished }) {
                     </span>
                   )}
                 </Q>
+                {pickingStills && <p role="status" style={{ color: "#6F8681", fontSize: 12.5, margin: "0 0 10px" }}>Picking photos from your video…</p>}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 11 }}>
                   {photoPreviews.map((src, i) => {
                     const video = isVideoFile(photoFiles[i]);

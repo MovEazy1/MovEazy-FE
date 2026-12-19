@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // fetchListing reads the Supabase URL/key at import time.
 vi.stubEnv("VITE_SUPABASE_URL", "https://x.supabase.co");
 vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "k");
-const { fetchListing, fetchAppListingRow, listingRefFilter } = await import("./_listing.js");
+const { photosOf, fetchListing, fetchAppListingRow, listingRefFilter } = await import("./_listing.js");
 
 const decoded = (u) => decodeURIComponent(u);
 
@@ -45,5 +45,17 @@ describe("a flat is found by its old MZ- id or its new code", () => {
     vi.stubGlobal("fetch", fetchMock);
     expect(await fetchListing("MZ-1,status.eq.draft")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("the collage's photos", () => {
+  const at = (n) => `https://x/listings/inventory/MZ-1/${n}`;
+  const snaps = [1, 2, 3, 4].map((n) => at(`17-vsnap-${n}.jpg`));
+  it("shows all four stills of a flat that has only a video", () => {
+    expect(photosOf({ cover_image_url: snaps[0], images: [...snaps, at("tour.mp4")] })).toEqual(snaps);
+  });
+  it("doesn't show a framed cover and the photo it was cut from", () => {
+    const cover = `${at("cover-9.jpg")}?src=${encodeURIComponent(snaps[0])}&cx=0.5&cy=0.5&z=1`;
+    expect(photosOf({ cover_image_url: cover, images: [...snaps, at("tour.mp4")] })).toEqual([cover, ...snaps.slice(1)]);
   });
 });

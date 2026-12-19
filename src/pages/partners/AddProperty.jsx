@@ -64,6 +64,7 @@ import { freeLeadsTopup } from "../../lib/partnerTenants";
 import { fetchUploadProgress, hasPhoto, justAwarded } from "../../lib/partnerPool";
 import PhotoReview from "../../components/PhotoReview";
 import { moveByKey, useDragReorder } from "../../hooks/useDragReorder";
+import useVideoSnapshots from "../../hooks/useVideoSnapshots";
 import { initialCoverFor, keptCover, photosChanged, savedCoverUrl } from "../../lib/photoReview";
 import {
   DEFAULT_PARTNER_AMENITIES, FLOOR_CHIPS, POSTING_AMENITIES, depositOptions, maintenanceValue, occupantsFor,
@@ -75,6 +76,7 @@ const typeLabel = (t) => (t === ROOM_LABEL ? "Room in a shared flat" : t);
 /** A photo's kind: a fresh pick has its file, a saved one only its address. */
 const WASHROOM_CHIPS = [1, 2, 3, 4];
 
+const newPhoto = (file) => ({ key: `${Date.now()}-${Math.random()}`, file, preview: URL.createObjectURL(file), status: "uploading", url: "" });
 const isVid = (p) => (p.file ? isVideoFile(p.file) : isVideoUrl(p.url));
 /** occupants_allowed back to the form's choice: "" is both. */
 function tenantsOf(list) {
@@ -198,7 +200,22 @@ function PostFlat({ onAnother, edit = null }) {
   useEffect(() => () => photosRef.current.forEach((p) => { if (p.file) URL.revokeObjectURL(p.preview); }), []);
 
   const setMoreField = (patch) => setX((cur) => ({ ...cur, ...patch }));
-  const uploading = photos.some((p) => p.status === "uploading");
+  // A video with no photos gets stills of its own, picked while it uploads. A
+  // photo that failed to upload doesn't count as one.
+  const snapItems = useMemo(
+    () => photos.filter((p) => isVid(p) || p.status !== "failed").map((p) => ({ key: p.key, src: p.url || p.preview, isVideo: isVid(p), file: p.file })),
+    [photos],
+  );
+  const pickingStills = useVideoSnapshots({
+    items: snapItems,
+    onAdd: (files) => {
+      const items = files.map(newPhoto);
+      setPhotos((cur) => [...items, ...cur]);
+      items.forEach(upload);
+    },
+    onDrop: (keys) => keys.forEach(removePhoto),
+  });
+  const uploading = pickingStills || photos.some((p) => p.status === "uploading");
   const uploaded = photos.filter((p) => p.status === "done").length;
   // Their recent areas still on the list, then the CRM's first chips.
   const recentAreas = useMemo(() => [...new Set([area, ...(prefs.areas || []).filter((a) => localities.includes(a)), ...popularAreas])].filter(Boolean).slice(0, 7), [area, prefs.areas, localities, popularAreas]);
@@ -230,7 +247,7 @@ function PostFlat({ onAnother, edit = null }) {
     for (const file of list) {
       const why = mediaRejectionReason(file);
       if (why) { toast(why, "error"); continue; }
-      items.push({ key: `${Date.now()}-${Math.random()}`, file, preview: URL.createObjectURL(file), status: "uploading", url: "" });
+      items.push(newPhoto(file));
     }
     const room = Math.max(0, 20 - photos.length);
     const take = items.slice(0, room);
@@ -495,7 +512,8 @@ function PostFlat({ onAnother, edit = null }) {
                 </button>
               )}
               <p className={`ap-photo-state${photos.some((p) => p.status === "failed") ? " bad" : ""}`}>
-                {uploading ? <><i className="ap-spin" /> Uploading {uploaded}/{photos.length}…</>
+                {pickingStills ? <><i className="ap-spin" /> Picking photos from your video…</>
+                  : uploading ? <><i className="ap-spin" /> Uploading {uploaded}/{photos.length}…</>
                   : photos.some((p) => p.status === "failed") ? "Some didn't upload — tap ↻ to retry, or remove them."
                     : <><Check size={14} /> {uploaded} uploaded</>}
               </p>
