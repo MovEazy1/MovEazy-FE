@@ -11,9 +11,9 @@ export const SUMMARY_TYPES = ["follow_up", "inventory_heads", "staff_activity", 
 const OPENS = { follow_up: ["/crm/follow-ups", "Open Follow-ups"], staff_activity: ["/crm/staff", "Open Staff activity"], staff_warning: ["/crm/staff", "Open Staff activity"] };
 
 /** `onCount`: told how many are unread, for the section chip. */
-export default function CrmSummaries({ onCount }) {
+export default function CrmSummaries({ email, onCount }) {
   const [rows, setRows] = useState(null);
-  const load = useCallback(() => fetchNotifications({ type: SUMMARY_TYPES }).then((r) => { setRows(r); onCount?.(r.filter((n) => !n.read_at).length); }), [onCount]);
+  const load = useCallback(() => fetchNotifications({ type: SUMMARY_TYPES, forEmail: email }).then((r) => { setRows(r); onCount?.(r.filter((n) => !n.read_at).length); }), [email, onCount]);
   useEffect(() => { load(); }, [load]);
   const read = async (list) => { try { await Promise.all(list.map((n) => markNotificationRead(n.id))); } finally { load(); } };
 

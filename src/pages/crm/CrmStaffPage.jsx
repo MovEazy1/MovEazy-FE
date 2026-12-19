@@ -153,8 +153,8 @@ export default function CrmStaffPage() {
                   <td className="crm-num">{p.looked ? `${p.worked} of ${p.looked}` : "—"}</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     {p.restricted_at
-                      ? <Btn sm variant="primary" disabled={busy === p.email} onClick={() => act(p.email, () => reactivateStaff(p.email), `${p.email} can use the CRM again`)}><LockOpen size={12} /> Reactivate</Btn>
-                      : p.role !== "left" && <Btn sm variant="danger" disabled={busy === p.email} onClick={() => setAsking(p)}><Lock size={12} /> Restrict</Btn>}
+                      ? <Btn sm variant="primary" disabled={busy === p.email} onClick={() => act(p.email, () => reactivateStaff(p.email), `${p.email} can use the CRM again`)}><LockOpen size={12} style={{ flex: "none" }} /> Reactivate</Btn>
+                      : p.role !== "left" && <Btn sm variant="danger" disabled={busy === p.email} onClick={() => setAsking(p)}><Lock size={12} style={{ flex: "none" }} /> Restrict</Btn>}
                   </td>
                 </tr>
               ))}

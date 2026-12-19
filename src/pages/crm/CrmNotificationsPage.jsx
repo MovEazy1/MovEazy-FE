@@ -226,7 +226,7 @@ export default function CrmNotificationsPage() {
   // Contact-page messages waiting, for the chip — counted here so it shows before the tab is opened.
   const [messages, setMessages] = useState(0);
   const [summaries, setSummaries] = useState(0);
-  useEffect(() => { fetchNotifications({ unreadOnly: true, type: SUMMARY_TYPES }).then((r) => setSummaries(r.length)); }, []);
+  useEffect(() => { fetchNotifications({ unreadOnly: true, type: SUMMARY_TYPES, forEmail: access.email }).then((r) => setSummaries(r.length)); }, [access.email]);
   useEffect(() => { crmContactMessages("new").then((r) => setMessages(r.length), () => {}); }, []);
 
   const load = useCallback(async () => {
@@ -306,7 +306,7 @@ export default function CrmNotificationsPage() {
         ) : section === "props" ? (
           <CrmPropertyFollowUp />
         ) : section === "summary" ? (
-          <CrmSummaries onCount={setSummaries} />
+          <CrmSummaries email={access.email} onCount={setSummaries} />
         ) : section === "messages" ? (
           <CrmContactMessages onCount={setMessages} />
         ) : (

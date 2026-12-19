@@ -53,7 +53,7 @@ export async function approvePayment(clientId) {
   if (error) throw error;
 }
 
-export async function fetchNotifications({ unreadOnly = false, type = null } = {}) {
+export async function fetchNotifications({ unreadOnly = false, type = null, forEmail = "" } = {}) {
   if (!isSupabaseConfigured || !supabase) return [];
   try {
     let q = supabase
@@ -64,6 +64,8 @@ export async function fetchNotifications({ unreadOnly = false, type = null } = {
     if (unreadOnly) q = q.is("read_at", null);
     // Payments and visit alerts share this table but belong on different
     // screens; a visit that needs a time is not a payments item.
+    // The super admin can read everyone's; forEmail keeps it to one person's own.
+    if (forEmail) q = q.eq("for_email", forEmail.toLowerCase());
     if (type) q = Array.isArray(type) ? q.in("type", type) : q.eq("type", type);
     const { data, error } = await q;
     if (error) return [];
