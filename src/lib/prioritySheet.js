@@ -243,7 +243,8 @@ export function daysSince(n, now = Date.now()) {
   return d;
 }
 
-const byTeam = (a) => { const who = String(a.actor_email || "").trim(); return Boolean(who) && who !== "system"; };
+// A broker partner's own calls and flats are logged with their email, under type "partner".
+const byTeam = (a) => { const who = String(a.actor_email || "").trim(); return Boolean(who) && who !== "system" && a.type !== "partner"; };
 const flatsIn = (a) => (Array.isArray(a.meta?.property_ids) ? a.meta.property_ids : a.type === "whatsapp" && a.meta?.property_id ? [a.meta.property_id] : []);
 
 /** rows → Map(client → Map(day → rows, newest first)). */

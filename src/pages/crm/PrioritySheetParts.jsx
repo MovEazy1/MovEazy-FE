@@ -140,7 +140,7 @@ export function PropertiesPicker({ r, flats, hot, picks, onPick, onHot, onSend, 
   );
 }
 
-const TYPE_WORDS = { call: "Call", whatsapp: "WhatsApp", note: "Note", status: "Status", visit: "Visit", temperature: "Temperature", follow_up: "Follow-up", contacted: "Contacted", shortlist: "Flats", system: "" };
+const TYPE_WORDS = { call: "Call", whatsapp: "WhatsApp", note: "Note", status: "Status", visit: "Visit", temperature: "Temperature", follow_up: "Follow-up", contacted: "Contacted", shortlist: "Flats", partner: "", system: "" };
 
 /** Everything that happened with one client: the day tapped first, then the rest. */
 export function DayHistory({ r, rows, day, days, invById }) {
@@ -154,7 +154,7 @@ export function DayHistory({ r, rows, day, days, invById }) {
           {rows.get(d.key).map((a) => (
             <div key={a.id} style={{ padding: "6px 0", borderBottom: `1px solid ${C.lineSoft}` }}>
               <div className="crm-mute" style={{ fontSize: 11 }}>
-                {[new Date(a.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }), byTeam(a) ? a.actor_email.split("@")[0] : "Client / site", TYPE_WORDS[a.type] ?? a.type].filter(Boolean).join(" · ")}
+                {[new Date(a.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }), byTeam(a) ? a.actor_email.split("@")[0] : a.type === "partner" ? "Broker partner" : "Client / site", TYPE_WORDS[a.type] ?? a.type].filter(Boolean).join(" · ")}
               </div>
               <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.body}</div>
               {flatsIn(a).map((id, i) => {

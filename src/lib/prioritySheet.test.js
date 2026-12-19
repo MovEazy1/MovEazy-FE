@@ -125,7 +125,8 @@ describe("day columns", () => {
     expect(dayText([a("note")])).toBe("Note");
     expect(dayText([a("call")])).toBe("Called");
   });
-  it("leaves out what the client or the site did", () => {
+  it("leaves out what the client, the site or a broker partner did", () => {
+    expect(dayText([a("partner", { property_ids: ["A"] }, "broker@x")])).toBe("");
     expect(dayText([a("system", {}, ""), a("visit", {}, "system")])).toBe("");
     expect(dayText()).toBe("");
   });

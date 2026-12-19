@@ -349,7 +349,7 @@ export default function CrmPriorityPage() {
 
   const { names: areaNames } = useAreas();
   const popRow = pop?.id ? rowById.get(pop.id) : null;
-  const width = 1634 + (lead ? 130 : 0) + columns.length * 130 + (lead ? 44 : 0) + days.length * 112 + 110;
+  const width = 1658 + (lead ? 130 : 0) + columns.length * 130 + (lead ? 44 : 0) + days.length * 112 + 110;
   const tickedShown = shown.filter((r) => ticked.has(r.c.id)).length;
   const allTicked = page.length > 0 && page.every((r) => ticked.has(r.c.id));
 
@@ -410,7 +410,7 @@ export default function CrmPriorityPage() {
             <col style={{ width: 150 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col style={{ width: 92 }} /><col style={{ width: 100 }} />
             <col style={{ width: 138 }} /><col style={{ width: 150 }} />{lead && <col style={{ width: 130 }} />}<col style={{ width: 180 }} />
             {columns.map((c) => <col key={c.id} style={{ width: 130 }} />)}{lead && <col style={{ width: 44 }} />}
-            <col style={{ width: 130 }} /><col style={{ width: 120 }} />
+            <col style={{ width: 154 }} /><col style={{ width: 120 }} />
             {days.map((d) => <col key={d.key} style={{ width: 112 }} />)}<col style={{ width: 110 }} />
           </colgroup>
           <thead>
