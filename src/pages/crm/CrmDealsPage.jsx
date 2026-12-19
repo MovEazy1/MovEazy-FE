@@ -12,6 +12,7 @@
  * site will show it). Any CRM user changes the Steal Deals (and adds a flat from
  * Properties); Deal of the Day needs crm.properties.write. The database checks.
  */
+import CodeText from "../../components/CodeText";
 import { flatCode, isFlat, listingIdIn } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -105,7 +106,7 @@ function DealAlerts() {
       </div>
       {notes.slice(0, 12).map((n) => (
         <div key={n.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12.5 }}>
-          <span style={{ flex: "1 1 260px", minWidth: 0 }}><b>{n.title}</b> <span className="crm-mute">· {n.body} · {when(n.created_at)}</span></span>
+          <span style={{ flex: "1 1 260px", minWidth: 0 }}><b>{n.title}</b> <span className="crm-mute">· <CodeText text={n.body} /> · {when(n.created_at)}</span></span>
           {n.client_id && <Link to={`/crm/clients?client=${n.client_id}`} className="crm-btn crm-btn--sm" style={{ textDecoration: "none" }}>Record</Link>}
           <Btn sm onClick={() => seen([n.id])}>Seen</Btn>
         </div>

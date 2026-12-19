@@ -5,6 +5,7 @@
  * because the sentence "wants a second bathroom, will stretch to ₹52k" is worth
  * more than any structured field on this screen.
  */
+import CodeText from "../../components/CodeText";
 import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logView } from "../../lib/inventoryHeads";
@@ -110,7 +111,7 @@ function PinnedNote({ client, canWrite, actorEmail, onSaved, onToast }) {
             cursor: canWrite ? "text" : "default", whiteSpace: "pre-wrap",
           }}
         >
-          {client.note || (canWrite ? "Nothing written yet — click to add what you know." : "No note.")}
+          {client.note ? <CodeText text={client.note} /> : (canWrite ? "Nothing written yet — click to add what you know." : "No note.")}
         </p>
       )}
     </div>
@@ -828,7 +829,7 @@ export default function ClientRecord({
               <div key={a.id} style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
                 <span className="crm-chip" style={{ flex: "none", pointerEvents: "none" }}>{a.type}</span>
                 <span style={{ fontSize: 12, color: C.textDim, lineHeight: 1.5, minWidth: 0 }}>
-                  {a.body}{" "}
+                  <CodeText text={a.body} />{" "}
                   <span className="crm-mute">
                     · {a.actor_email || "—"}, {relTime(a.created_at)}
                   </span>

@@ -11,7 +11,7 @@
  *            in their city, nearest to their budget and area first.
  *   days     what the team did on each day, newest day first.
  */
-import { flatCode, isFlat, listingIdIn } from "./flatCodes";
+import { flatCode, isFlat, listingIdIn, withCodes } from "./flatCodes";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { scoreMatch } from "./inventoryMatch";
 import { flatPool, poolOf } from "./crmPriority";
@@ -303,6 +303,6 @@ export function passes(r, f) {
   const q = f.q.trim().toLowerCase();
   if (!q) return true;
   const digits = q.replace(/\D/g, "");
-  return `${r.c.name || ""} ${r.areas.join(" ")} ${r.c.note || ""}`.toLowerCase().includes(q)
+  return `${r.c.name || ""} ${r.areas.join(" ")} ${r.c.note || ""} ${withCodes(r.c.note)}`.toLowerCase().includes(q)
     || (digits.length >= 4 && String(r.c.phone || "").replace(/\D/g, "").includes(digits));
 }

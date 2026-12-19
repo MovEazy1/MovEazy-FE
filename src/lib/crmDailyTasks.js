@@ -15,6 +15,7 @@
  * opened a shortlist and asked for a visit twenty minutes later is one call,
  * with the most recent thing at the top.
  */
+import { withCodes } from "./flatCodes";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 /** How far back the queue looks. A day's work, plus the evening before it. */
@@ -158,7 +159,7 @@ export function buildDailyTasks(actions = [], clients = [], snoozes = [], now = 
 
 /** "Opened your shortlist" — the activity body, trimmed for a list row. */
 export function describeAction(action) {
-  const body = String(action?.body || "").trim();
+  const body = withCodes(action?.body).trim();
   if (body) return body.length > 90 ? `${body.slice(0, 89)}…` : body;
   return action?.type ? `Activity: ${action.type}` : "Activity";
 }
@@ -179,7 +180,7 @@ export function timeAgo(iso, now = Date.now()) {
 /** What we open WhatsApp with — their name, and the thing they just did. */
 export function followUpMessage({ name, action }) {
   const who = String(name || "").trim().split(/\s+/)[0];
-  const did = String(action?.body || "").trim();
+  const did = withCodes(action?.body).trim();
   return [
     `Hi${who ? ` ${who}` : ""}, this is MovEazy.`,
     "",

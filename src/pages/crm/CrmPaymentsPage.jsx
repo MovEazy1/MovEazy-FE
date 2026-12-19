@@ -9,6 +9,7 @@
  * Both transitions call Postgres functions rather than updating the row, so the
  * rule holds even for someone talking to the database directly.
  */
+import CodeText from "../../components/CodeText";
 import FlatCode from "../../components/FlatCode";
 import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -249,7 +250,7 @@ export default function CrmPaymentsPage() {
               {notes.slice(0, 8).map((n) => (
                 <div key={n.id} style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
                   <span style={{ fontSize: 12.5, color: C.text }}>{n.title}</span>
-                  <span className="crm-mute" style={{ fontSize: 11.5 }}>{n.body}</span>
+                  <span className="crm-mute" style={{ fontSize: 11.5 }}><CodeText text={n.body} /></span>
                   <span className="crm-mute" style={{ fontSize: 11 }}>· {relTime(n.created_at)}</span>
                   <Btn sm onClick={() => markNotificationRead(n.id).then(loadNotes)}>Dismiss</Btn>
                 </div>

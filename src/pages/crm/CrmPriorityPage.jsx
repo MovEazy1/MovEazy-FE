@@ -16,6 +16,7 @@
  * A calling executive sees only the clients assigned to them (the database
  * sends no others). Rules: lib/prioritySheet.js; data: crm_priority_sheet.sql.
  */
+import CodeText from "../../components/CodeText";
 import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, ChevronDown, Flame, MessageCircle, MoreHorizontal, Phone, Plus, Send, UserPlus, X } from "lucide-react";
@@ -553,7 +554,7 @@ const Row = memo(function Row({
           </select>
         </td>
       )}
-      <Cell can={can} text={c.note || ""} label="Remark" long onSave={(v) => put({ remark: v })} />
+      <Cell can={can} text={c.note || ""} label="Remark" long onSave={(v) => put({ remark: v })}>{c.note ? <CodeText text={c.note} /> : null}</Cell>
       {columns.map((col) => <Cell key={col.id} can={can} text={extra[`${c.id}:${col.id}`] || ""} label={col.label} long onSave={(v) => onExtra(c.id, col.id, v)} />)}
       {lead && <td className="ps-gap" />}
       <td>

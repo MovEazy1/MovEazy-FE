@@ -95,3 +95,9 @@ export async function findFlatId(typed) {
   if (error) throw error;
   return data?.[0]?.property_id ?? "";
 }
+
+const ID_IN_TEXT = /\bMZ-[A-Z0-9]{4,}\b/g;
+/** The ids written inside a note or an alert. */
+export const idsInText = (text) => String(text ?? "").match(ID_IN_TEXT) ?? [];
+/** A saved note or alert ("Opened shared property MZ-8R8P7C") with each flat's code in place of its id. */
+export const withCodes = (text) => String(text ?? "").replace(ID_IN_TEXT, (id) => flatCode(id));

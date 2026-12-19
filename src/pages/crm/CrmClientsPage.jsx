@@ -5,6 +5,7 @@
  * page. On a phone the three become swipeable tabs, because this gets used
  * standing outside a building.
  */
+import { withCodes } from "../../lib/flatCodes";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { QrCode } from "lucide-react";
@@ -392,7 +393,7 @@ export default function CrmClientsPage() {
       rows = rows.filter((c) => {
         const req = reqByClient.get(c.id);
         const hay = [
-          c.name, c.phone, c.email, c.note,
+          c.name, c.phone, c.email, c.note, withCodes(c.note),
           ...(req?.localities ?? []),
           ...(inferredByClient.get(c.id)?.localities ?? []),
           ...(c.tags ?? []),

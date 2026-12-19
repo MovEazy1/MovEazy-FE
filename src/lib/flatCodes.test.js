@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn(async () => ({ data: [{ property_id: "MZ-ASK001", code: "BLR-HSR-00007" }], error: null }));
 vi.mock("./supabase", () => ({ supabase: { rpc: (...a) => rpc(...a) }, supabasePublic: null, isSupabaseConfigured: true }));
-const { flatCode, flatId, isFlat, learnCodes, wantCodes } = await import("./flatCodes");
+const { flatCode, flatId, isFlat, learnCodes, wantCodes, withCodes } = await import("./flatCodes");
 const { matchesSearch: partnerSearch } = await import("./partnerFilters");
 const { searchFlats } = await import("./prioritySheet");
 const { matchesSearch: crmSearch } = await import("../pages/crm/propertyColumns");
@@ -30,6 +30,10 @@ describe("flat codes", () => {
     wantCodes(["MZ-ASK001", "MZ-ASK002"]);
     await tick();
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it("a saved note reads with the code; unknown ids stay", () => {
+    expect(withCodes("Booked a visit · MZ-AAA111 · 4 PM, MZ-ZZZ999")).toBe("Booked a visit · BLR-HSR-00142 · 4 PM, MZ-ZZZ999");
+    expect(withCodes(null)).toBe("");
   });
   it("an empty ref is no flat", () => expect(isFlat({ property_id: "MZ-1" }, "")).toBe(false));
 });

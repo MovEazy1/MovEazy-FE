@@ -3,6 +3,7 @@
  * the Properties picker, a day's history, the filter menus, Hot picks,
  * Suggested and Today.
  */
+import CodeText from "../../components/CodeText";
 import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Flame, Send, X } from "lucide-react";
@@ -157,7 +158,7 @@ export function DayHistory({ r, rows, day, days, invById }) {
               <div className="crm-mute" style={{ fontSize: 11 }}>
                 {[new Date(a.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }), byTeam(a) ? a.actor_email.split("@")[0] : a.type === "partner" ? "Broker partner" : "Client / site", TYPE_WORDS[a.type] ?? a.type].filter(Boolean).join(" · ")}
               </div>
-              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.body}</div>
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><CodeText text={a.body} /></div>
               {flatsIn(a).map((id, i) => {
                 const l = invById.get(id);
                 return <div key={id} className="crm-dim" style={{ fontSize: 12 }}>{i + 1}. <a href={`/property/${id}`} target="_blank" rel="noreferrer" style={{ color: C.accent }}>{l ? `${flatName(l)} · ${inr(l.rent)}` : id}</a></div>;
