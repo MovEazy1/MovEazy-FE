@@ -33,6 +33,8 @@ export const SCOPES = {
   PARTNERS_MANAGE: "partners.manage",
   // Owner requests, owner approvals and the service catalogue (owner_schema.sql).
   INVENTORY_OPS: "inventory.ops",
+  // Work the Priority closures sheet for the clients assigned to them (crm_priority_sheet.sql).
+  SHEET_WORK: "crm.sheet.work",
   ROLES_WRITE: "admin.roles.write",
 };
 
@@ -52,11 +54,12 @@ export const SCOPE_LABELS = {
   [SCOPES.ANALYTICS_READ]: "See dashboards and export",
   [SCOPES.PARTNERS_MANAGE]: "Approve broker partners and grant Premium",
   [SCOPES.INVENTORY_OPS]: "Run Inventory Ops: owner repairs, services, approvals",
+  [SCOPES.SHEET_WORK]: "Work Priority closures, Follow-ups and Visits for those clients: edit, send flats, add clients, mark hot picks",
   [SCOPES.ROLES_WRITE]: "Grant and revoke roles",
 };
 
-/** Everything except the one scope that can never be delegated (and the narrow priority-only read). */
-const ALL_CRM_SCOPES = Object.values(SCOPES).filter((s) => s !== SCOPES.ROLES_WRITE && s !== SCOPES.CLIENTS_READ_PRIORITY);
+/** Everything except the one scope that can never be delegated (and the two narrow roles' own). */
+const ALL_CRM_SCOPES = Object.values(SCOPES).filter((s) => ![SCOPES.ROLES_WRITE, SCOPES.CLIENTS_READ_PRIORITY, SCOPES.SHEET_WORK].includes(s));
 
 /**
  * The roles that exist today. Only two, deliberately — the scope machinery is
@@ -91,9 +94,19 @@ export const ROLE_DEFINITIONS = {
     ],
     assignable: true,
   },
+  // Calls the clients assigned to them. Not "staff" to the database, so only
+  // what crm_priority_sheet.sql opens is readable, and only for their clients.
+  calling_executive: {
+    id: "calling_executive",
+    label: "Calling executive",
+    hint: "Only the clients assigned to them, in Priority closures, Follow-ups and Visits. New clients in their cities are split equally between executives.",
+    scopes: [SCOPES.CLIENTS_READ_ASSIGNED, SCOPES.SHEET_WORK],
+    assignable: true,
+  },
 };
 
 export const INVENTORY_HEAD = "city_inventory_head";
+export const CALLING_EXEC = "calling_executive";
 
 /** Roles the super admin may hand out in the Team screen. */
 export const ASSIGNABLE_ROLES = Object.values(ROLE_DEFINITIONS).filter((r) => r.assignable);

@@ -21,6 +21,7 @@ import { Btn, C, Chip } from "./crmUi";
 import { whatsappUrl } from "../../lib/crmSettings";
 import { fetchBrokerActivity } from "../../lib/tenantViews";
 import { expandAreas } from "../../data/preferenceOptions";
+import { CALLING_EXEC, SCOPES } from "../../lib/adminScopes";
 import {
   OUTCOMES, assignPartners, endsSearch, fetchFollowUpSettings, fetchPartnerPicker, partnerAssignMessage, quickPicks,
   saveFollowUp, suggestedNext, whenLabel,
@@ -61,6 +62,8 @@ function useTeam() {
 }
 
 export function FollowUpSheet({ client, onClose, onSaved }) {
+  // Whose client it is, only a head changes (crm_priority_sheet.sql).
+  const exec = useCrm()?.access?.role === CALLING_EXEC;
   const team = useTeam();
   const [now] = useState(() => Date.now());
   const current = client.next_follow_up_at ? new Date(client.next_follow_up_at) : null;
@@ -157,13 +160,13 @@ export function FollowUpSheet({ client, onClose, onSaved }) {
           placeholder="e.g. Call after salary on the 5th · wants 2 BHK near office" style={{ width: "100%", resize: "vertical" }} />
       </div>
 
-      <div>
+      {!exec && <div>
         <div style={label}>Owner</div>
         <select className="crm-input" value={owner} onChange={(e) => setOwner(e.target.value)} style={{ width: "100%" }}>
           <option value="">Nobody — on everyone's list</option>
           {[...new Set([...team, ...(client.assigned_to ? [client.assigned_to.toLowerCase()] : [])])].map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
-      </div>
+      </div>}
     </SideSheet>
   );
 }
@@ -320,7 +323,8 @@ export function FollowUpActions({ client: given, clientId, name = "", phone = ""
   }, [given, clientId, crm?.clients, name, phone]);
   const [open, setOpen] = useState("");
   const areas = useClientAreas(client);
-  const canWrite = crm?.access?.has?.("crm.clients.write") ?? true;
+  const staff = crm?.access?.has?.(SCOPES.CLIENTS_WRITE) ?? true;
+  const canWrite = staff || crm.access.has(SCOPES.SHEET_WORK);
   const [shownAt] = useState(() => Date.now());
   if (!client.id || !canWrite) return null;
   const next = client.next_follow_up_at;
@@ -343,7 +347,7 @@ export function FollowUpActions({ client: given, clientId, name = "", phone = ""
         style={late ? { borderColor: C.coral, color: C.coral } : undefined}>
         <CalendarClock size={13} /> {next ? whenLabel(next).replace(/, (\d)/, " $1") : "Follow up"}
       </Btn>
-      {partner && <Btn sm={sm} onClick={() => setOpen("partner")} title="Assign a broker partner"><UserPlus size={13} /> Assign partner</Btn>}
+      {partner && staff && <Btn sm={sm} onClick={() => setOpen("partner")} title="Assign a broker partner"><UserPlus size={13} /> Assign partner</Btn>}
       {close && !closed && <Btn sm={sm} onClick={() => setOpen("close")} title="Closed by us or outside — then send their feedback link"><CheckCircle2 size={13} /> Mark closed</Btn>}
       {open === "fu" && <FollowUpSheet client={client} onClose={() => setOpen("")} onSaved={saved} />}
       {open === "close" && (

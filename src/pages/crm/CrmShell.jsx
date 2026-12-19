@@ -29,10 +29,11 @@ import { C, CrmStyles, Empty, Loading } from "./crmUi";
 import TopProgress from "../../components/TopProgress";
 import { DAY_MS, dropCache, readCache, writeCache } from "../../lib/localCache";
 import { prefetchWhenIdle } from "../../lib/prefetch";
-import { RAIL, headMayOpen, sectionAllowed } from "./crmSections";
-import { INVENTORY_HEAD } from "../../lib/adminScopes";
+import { EXEC_PHONE_TABS, HEAD_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed } from "./crmSections";
+import { CALLING_EXEC, INVENTORY_HEAD } from "../../lib/adminScopes";
 import { setViewLogging } from "../../lib/inventoryHeads";
 import { fetchPriority } from "../../lib/crmPriority";
+import { fetchExecFlats } from "../../lib/prioritySheet";
 import { PHONE_CSS, PhoneNav, PhoneTopBar, usePhone } from "./mobile/phoneUi";
 import { REFRESH_MS, fetchMobileSummary, waitingTotal } from "../../lib/crmMobile";
 import { loadAreas } from "../../lib/areas";
@@ -260,12 +261,14 @@ export default function CrmShell() {
   /** Showing the saved copy while the fresh one loads. */
   const [refreshing, setRefreshing] = useState(false);
   const round = useRef(0);
+  const exec = access.role === CALLING_EXEC;
 
   const load = useCallback(async ({ first = [] } = {}) => {
     const mine = ++round.current;
     const fetchKey = async (k) => {
       try {
-        const rows = await LOADERS[k]();
+        // An executive gets the live flats without owners' contacts (crm_priority_sheet.sql).
+        const rows = await (exec && k === "inventory" ? fetchExecFlats() : LOADERS[k]());
         if (round.current === mine) setData((d) => ({ ...d, [k]: rows }));
         return [k, rows];
       } catch (e) {
@@ -288,12 +291,12 @@ export default function CrmShell() {
     } finally {
       if (round.current === mine) setRefreshing(false);
     }
-  }, [user?.uid]);
+  }, [user?.uid, exec]);
 
   // The areas list, so matching counts a wider area's flats (lib/areas.js).
   useEffect(() => { loadAreas(); }, []);
   // Today's 9:30 follow-up summary, if cron hasn't sent it yet (crm_follow_ups.sql).
-  useEffect(() => { if (!access.loading && access.isStaff) pokeDigest(); }, [access.loading, access.isStaff]);
+  useEffect(() => { if (!access.loading && access.isStaff && !exec) pokeDigest(); }, [access.loading, access.isStaff, exec]);
 
   // Open: the saved copy if there is one, then the fresh data either way.
   const opened = useRef(false);
@@ -342,11 +345,11 @@ export default function CrmShell() {
     finally { setSummaryBusy(false); }
   }, []);
   useEffect(() => {
-    if (!phone || access.loading || !access.isStaff) return undefined;
+    if (!phone || access.loading || !access.isStaff || exec) return undefined;
     loadSummary();
     const t = setInterval(loadSummary, REFRESH_MS);
     return () => clearInterval(t);
-  }, [phone, access.loading, access.isStaff, loadSummary]);
+  }, [phone, access.loading, access.isStaff, exec, loadSummary]);
 
   // The city the CRM shows (CrmCity.jsx): clients, and flats, of that city only —
   // and everything that belongs to a client goes with them.
@@ -388,6 +391,8 @@ export default function CrmShell() {
   if (!access.loading && head && (!headMayOpen(pathname) || (pathname.startsWith("/crm/clients") && !/[?&]client=/.test(search)))) {
     return <Navigate to="/crm/priority" replace />;
   }
+  // A Calling executive: their three sections only.
+  if (!access.loading && exec && !execMayOpen(pathname)) return <Navigate to="/crm/priority" replace />;
 
   if (phone) {
     return (
@@ -397,7 +402,7 @@ export default function CrmShell() {
           <CrmStyles />
           <style>{PHONE_CSS}</style>
           <TopProgress active={refreshing} color={C.accent} />
-          <PhoneTopBar head={head} />
+          <PhoneTopBar head={head || exec} />
           <main className="crm-ph-main">
             {!ready && !error && <Loading label="Loading the workspace…" />}
             {!ready && error && <Empty>{error}</Empty>}
@@ -407,7 +412,7 @@ export default function CrmShell() {
               </CrmContext.Provider>
             )}
           </main>
-          <PhoneNav badge={waitingTotal(summary)} head={head} />
+          <PhoneNav badge={waitingTotal(summary)} tabs={exec ? EXEC_PHONE_TABS : head ? HEAD_PHONE_TABS : PHONE_TABS} />
         </div>
       </Gate>
       </CrmCityContext>

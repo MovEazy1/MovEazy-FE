@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, LayoutGrid, MessageCircle, Phone, RefreshCw } from "lucide-react";
 import { C } from "../crmUi";
-import { HEAD_PHONE_TABS, PHONE_TABS, sectionFor } from "../crmSections";
+import { EXEC_PHONE_TABS, HEAD_PHONE_TABS, PHONE_TABS, sectionFor } from "../crmSections";
 import { telLink, waLink } from "../../../lib/partners";
 import { PHONE_QUERY, isPhoneNow } from "./phoneQuery";
 // The official wordmark drawn for light grounds: the bar is white, and
@@ -31,9 +31,9 @@ export function usePhone() {
   return phone;
 }
 
-const ROOTS = new Set([...PHONE_TABS, ...HEAD_PHONE_TABS].map((t) => t.to));
+const ROOTS = new Set([...PHONE_TABS, ...HEAD_PHONE_TABS, ...EXEC_PHONE_TABS].map((t) => t.to));
 
-/** Title, a way back, and the way to every section (Home's grid). */
+/** Title, a way back, and the way to every section (Home's grid). `head`: a narrow role, with no Home. */
 export function PhoneTopBar({ onRefresh, refreshing, head = false }) {
   const { pathname } = useLocation();
   const nav = useNavigate();
@@ -65,11 +65,11 @@ export function PhoneTopBar({ onRefresh, refreshing, head = false }) {
   );
 }
 
-export function PhoneNav({ badge = 0, head = false }) {
+export function PhoneNav({ badge = 0, tabs = PHONE_TABS }) {
   const { pathname } = useLocation();
   return (
-    <nav className="crm-ph-nav" aria-label="CRM">
-      {(head ? HEAD_PHONE_TABS : PHONE_TABS).map((t) => {
+    <nav className="crm-ph-nav" aria-label="CRM" style={tabs.length === 5 ? undefined : { gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+      {tabs.map((t) => {
         const on = pathname === t.to || pathname.startsWith(`${t.to}/`);
         const Icon = t.icon;
         return (

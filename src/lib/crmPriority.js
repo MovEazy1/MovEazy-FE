@@ -1,18 +1,13 @@
 /**
- * CRM → Priority closures: the clients the team works hardest, sorted into
- * pools by flat type and brackets by budget, beside the flats in the same
- * pool and bracket (MovEazy-BE/supabase/crm_priority.sql holds who is in).
+ * CRM → Priority closures: who is on it, when they are due, and what they last
+ * did (MovEazy-BE/supabase/crm_priority.sql holds who is in; the sheet's own
+ * rules are in lib/prioritySheet.js).
  *
- *   pools     1, 2, 3 BHK split into rent brackets; 4 BHK is one bucket. A
- *             client is in a pool for every flat type they want.
- *   brackets  a flat is in by its rent, a client by their max budget, each
- *             with ±2k either side — so 21k shows in "< 20k" and "20–25k".
+ *   pools     1, 2, 3 and 4+ BHK, read from however a flat type is written.
  *   daily     who is due a follow-up (their date, or 2 days since we last
- *             reached them), flats new since their last list, this morning's
- *             fresh picks, who is hot, who has gone silent, today's scorecard.
+ *             reached them), today's scorecard, who is worth adding.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
-import { scoreMatch } from "./inventoryMatch";
 
 async function rpc(fn, args) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Not connected.");
@@ -34,30 +29,7 @@ export const addToPriority = (clientIds, from = null) =>
 export const removeFromPriority = (clientId, backOn = null) =>
   rpc("crm_priority_remove", { p_client: clientId, p_back_on: backOn ? new Date(backOn).toISOString() : null });
 
-export async function setFollowUp(clientId, at) {
-  if (!isSupabaseConfigured || !supabase) throw new Error("Not connected.");
-  const { data, error } = await supabase.from("crm_clients")
-    .update({ next_follow_up_at: at ? new Date(at).toISOString() : null }).eq("id", clientId).select().single();
-  if (error) throw error;
-  return data;
-}
-
-/* ── Pools and brackets ─────────────────────────────────────────────────── */
-
-const K = 1000;
-const b = (lo, hi, label) => ({ id: `${lo}-${hi}`, lo, hi, label });
-export const POOLS = [
-  { id: "1", label: "1 BHK", brackets: [b(0, 20 * K, "< 20k"), b(20 * K, 25 * K, "20–25k"), b(25 * K, 30 * K, "25–30k"), b(30 * K, Infinity, "> 30k")] },
-  { id: "2", label: "2 BHK", brackets: [b(0, 35 * K, "< 35k"), b(35 * K, 40 * K, "35–40k"), b(40 * K, 45 * K, "40–45k"), b(45 * K, 50 * K, "45–50k"),
-    b(50 * K, 55 * K, "50–55k"), b(55 * K, 60 * K, "55–60k"), b(60 * K, Infinity, "> 60k")] },
-  { id: "3", label: "3 BHK", brackets: [b(0, 50 * K, "< 50k"), b(50 * K, 60 * K, "50–60k"), b(60 * K, 70 * K, "60–70k"), b(70 * K, 80 * K, "70–80k"),
-    b(80 * K, 90 * K, "80–90k"), b(90 * K, Infinity, "> 90k")] },
-  { id: "4", label: "4 BHK", brackets: [b(0, Infinity, "All 4 BHK")] },
-];
-/** Either side of a bracket, for flats and clients alike. */
-export const SLACK = 2 * K;
-/** The clients' bracket when they gave no budget. */
-export const NO_BUDGET = "none";
+/* ── Pools ─────────────────────────────────────────────────────────────── */
 
 /** "2 BHK" → "2", "4+ BHK"/"5 BHK" → "4", "1 RK"/"Villa" → null. */
 export function poolOf(text) {
@@ -67,35 +39,6 @@ export function poolOf(text) {
 }
 export function flatPool(l) {
   return poolOf(l?.flat_type) || (Number(l?.bedrooms) > 0 ? String(Math.min(4, Number(l.bedrooms))) : null);
-}
-export const inBracket = (value, br) => {
-  const v = Number(value);
-  return Number.isFinite(v) && v > 0 && v >= br.lo - SLACK && v <= br.hi + SLACK;
-};
-/** Which brackets of a pool a value sits in (one, or two near an edge). */
-export const bracketsFor = (pool, value) => (POOLS.find((p) => p.id === pool)?.brackets ?? []).filter((br) => inBracket(value, br)).map((br) => br.id);
-
-/**
- * One priority client, placed. `facts` is effectiveFacts() — the agent's
- * requirement, else the client's own answers, else what they browsed.
- * → { pools: ["1","2"], max, brackets: { "1": ["25000-30000"], "2": [...] } }
- */
-export function placeClient(facts) {
-  const types = facts?.flat_types?.value ?? [];
-  const pools = [...new Set(types.map(poolOf).filter(Boolean))].sort();
-  const max = Number(facts?.budget?.max) || Number(facts?.budget?.min) || null;
-  const brackets = Object.fromEntries(pools.map((p) => [p, max ? bracketsFor(p, max) : [NO_BUDGET]]));
-  return { pools, max, brackets };
-}
-
-/** Is the client in this pool and any of these brackets? */
-export const clientIn = (placed, pool, ids) =>
-  placed.pools.includes(pool) && (placed.brackets[pool] ?? []).some((id) => ids.has(id));
-/** Is the flat (live) in this pool and any of these brackets? */
-export function flatIn(l, pool, ids) {
-  if (flatPool(l) !== pool) return false;
-  const brs = POOLS.find((p) => p.id === pool)?.brackets ?? [];
-  return brs.some((br) => ids.has(br.id) && inBracket(l.rent, br));
 }
 
 /* ── Follow-ups ─────────────────────────────────────────────────────────── */
@@ -122,58 +65,7 @@ export function followUp(client, lastContactAt, now = Date.now()) {
   return { due: false, overdue: false, why: `Contacted ${days === 0 ? "today" : `${days}d ago`}` };
 }
 
-/* ── Flats for a client ─────────────────────────────────────────────────── */
-
-/** Flats already sent to this client (any list), and when the last went. */
-export function sentTo(clientId, shortlists = []) {
-  const ids = new Set();
-  let last = 0;
-  for (const s of shortlists) {
-    if (s.client_id !== clientId || !s.shared_at) continue;
-    ids.add(s.property_id);
-    last = Math.max(last, ts(s.shared_at));
-  }
-  return { ids, last };
-}
-
-/** Is this live flat a fit: one of their pools, within their budget bracket (±2k), and a fair score. */
-export function fitsClient(l, placed, req) {
-  if (l?.status !== "published") return false;
-  const pool = flatPool(l);
-  if (!pool || !placed.pools.includes(pool)) return false;
-  const ids = new Set(placed.brackets[pool] ?? []);
-  if (!ids.has(NO_BUDGET) && !flatIn(l, pool, ids)) return false;
-  return !(req?.localities ?? []).length || scoreMatch(l, req).score >= 40;
-}
-
-/**
- * Fits they haven't been sent, newest first — those added since their last
- * list are the "new" ones (or the last 7 days, if nothing has gone yet).
- */
-export function freshFor({ inventory, placed, req, sent, passed = new Set(), now = Date.now() }) {
-  const since = sent.last || now - 7 * DAY;
-  return inventory
-    .filter((l) => !sent.ids.has(l.property_id) && !passed.has(l.property_id) && ts(l.created_at) > since && fitsClient(l, placed, req))
-    .sort((a, b2) => ts(b2.created_at) - ts(a.created_at));
-}
-
-/** This morning's picks: fits added in the last day, best match first, up to 5. */
-export const MORNING_PICKS = 5;
-export function morningPicks({ inventory, placed, req, sent, passed = new Set(), now = Date.now() }) {
-  return inventory
-    .filter((l) => !sent.ids.has(l.property_id) && !passed.has(l.property_id) && ts(l.created_at) > now - DAY && fitsClient(l, placed, req))
-    .map((l) => ({ l, s: req ? scoreMatch(l, req).score : 0 }))
-    .sort((a, b2) => b2.s - a.s || ts(b2.l.created_at) - ts(a.l.created_at))
-    .slice(0, MORNING_PICKS)
-    .map((x) => x.l);
-}
-
 /* ── Signals ────────────────────────────────────────────────────────────── */
-
-/** Within this, a client's own move makes them hot. */
-export const HOT_HOURS = 72;
-/** We reached out, they've done nothing for this long: silent. */
-export const SILENT_DAYS = 7;
 
 /**
  * Their latest move: a like, an opened list, a visit asked for, time on the
@@ -194,10 +86,6 @@ export function lastSignal(clientId, { shortlists = [], touches = [] }) {
   }
   return best;
 }
-
-export const isHot = (signal, now = Date.now()) => Boolean(signal && now - signal.at < HOT_HOURS * 3600 * 1000);
-export const isSilent = (signal, lastContactAt, now = Date.now()) =>
-  Boolean(lastContactAt) && now - Math.max(lastContactAt, signal?.at || 0) >= SILENT_DAYS * DAY && (!signal || signal.at < lastContactAt);
 
 /* ── Today's scorecard ──────────────────────────────────────────────────── */
 

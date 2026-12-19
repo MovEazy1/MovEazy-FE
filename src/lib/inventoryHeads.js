@@ -99,6 +99,8 @@ export const ACTIVITY_KINDS = {
   client_updated: { label: "Client changed", group: "actions" },
   requirement_edited: { label: "Requirement edited", group: "actions" },
   priority_added: { label: "Added to Priority", group: "actions" },
+  hot_pick_added: { label: "Marked a hot pick", group: "flats" },
+  hot_pick_removed: { label: "Unmarked a hot pick", group: "flats" },
   priority_removed: { label: "Removed from Priority", group: "actions" },
   partner_updated: { label: "Partner changed", group: "partners" },
   partner_premium: { label: "Partner Premium", group: "partners" },

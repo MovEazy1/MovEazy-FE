@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PHONE_TABS, RAIL, headMayOpen, sectionAllowed, sectionFor } from "./crmSections";
+import { EXEC_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed, sectionFor } from "./crmSections";
 import { SCOPES, scopesForRole } from "../../lib/adminScopes";
 
 describe("CRM sections", () => {
@@ -32,6 +32,15 @@ describe("CRM sections", () => {
     expect(headMayOpen("/crm/properties/MZ-1/edit")).toBe(true);
     expect(scopes).not.toContain(SCOPES.CLIENTS_READ_ALL);
     expect(scopes).not.toContain(SCOPES.CLIENTS_DELETE);
+  });
+  it("gives a Calling executive their three sections and nothing else", () => {
+    const scopes = scopesForRole("calling_executive");
+    const exec = { role: "calling_executive", has: (x) => scopes.includes(x) };
+    expect(RAIL.filter((s) => sectionAllowed(s, exec)).map((s) => s.to)).toEqual(["/crm/follow-ups", "/crm/priority", "/crm/visits"]);
+    expect(EXEC_PHONE_TABS.every((t) => execMayOpen(t.to))).toBe(true);
+    for (const no of ["/crm/clients", "/crm/home", "/crm/properties", "/crm/brokers", "/crm/team", "/crm/settings"]) expect(execMayOpen(no)).toBe(false);
+    expect(scopes).toEqual([SCOPES.CLIENTS_READ_ASSIGNED, SCOPES.SHEET_WORK]);
+    expect(scopesForRole("crm_manager")).not.toContain(SCOPES.SHEET_WORK);
   });
   it("shows the heads' log to the super admin only", () => {
     const tab = RAIL.find((s) => s.to === "/crm/inventory-heads");

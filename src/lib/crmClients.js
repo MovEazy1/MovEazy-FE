@@ -110,7 +110,9 @@ export const fetchClients = () =>
       // The city they search in, and where they are now (multi_city.sql).
       "city,current_city," +
       // Who referred them and their ₹1,000 off (moved_in.sql).
-      "referred_by,referral_discount",
+      "referred_by,referral_discount," +
+      // The Priority closures sheet's own (crm_priority_sheet.sql).
+      "sheet_status,sheet_office,sheet_visit_at,sheet_visit_meta",
     // MovEazy's own leads, plus tenants from a partner's QR poster (via = 'qr',
     // partner_qr_leads.sql), which both MovEazy and the broker follow up. Any
     // other number that first came through a partner broker is theirs

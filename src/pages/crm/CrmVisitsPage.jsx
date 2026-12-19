@@ -26,7 +26,8 @@ import {
 } from "../../lib/crmVisits";
 import { buildTemplateVars, renderTemplate, whatsappUrl } from "../../lib/crmSettings";
 import { adDid, adSourceLabel, fetchAdVisits, stampAdVisit } from "../../lib/visitAds";
-import { SCOPES } from "../../lib/adminScopes";
+import { CALLING_EXEC, SCOPES } from "../../lib/adminScopes";
+import { setClientFields } from "../../lib/crmClients";
 import { Btn, C, Chip, Empty, Loading, Toast, inr } from "./crmUi";
 import CrmLiveVisits from "./CrmLiveVisits";
 import { BrokerTag } from "./BrokerMark";
@@ -95,7 +96,8 @@ export default function CrmVisitsPage() {
   const [toast, setToast] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const canSend = access.has(SCOPES.VISITS_WRITE);
+  const exec = access.role === CALLING_EXEC;
+  const canSend = access.has(SCOPES.VISITS_WRITE) || exec;
   const showToast = (message, tone = "ok") => {
     setToast({ message, tone });
     setTimeout(() => setToast(null), 2800);
@@ -133,6 +135,13 @@ export default function CrmVisitsPage() {
 
   const clientById = useMemo(() => new Map((clients ?? []).map((c) => [c.id, c])), [clients]);
 
+  // Visits agreed on the phone and typed on the Priority closures sheet; their
+  // reminder marks live on the client (crm_priority_sheet.sql).
+  const all = useMemo(() => [...bookings, ...(clients ?? [])
+    .filter((c) => c.sheet_visit_at && new Date(c.sheet_visit_at).getTime() > now - 30 * 864e5)
+    .map((c) => ({ id: `sheet:${c.id}`, sheet: true, client_id: c.id, user_id: null, property_id: "", slot_at: c.sheet_visit_at, kind: "sheet", status: "scheduled", ...c.sheet_visit_meta }))],
+  [bookings, clients, now]);
+
   const profileByUser = useMemo(
     () => new Map(strangers.map((p) => [p.id, p])),
     [strangers],
@@ -153,7 +162,7 @@ export default function CrmVisitsPage() {
   const cf = useCityFilter();
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return bookings
+    return all
       .filter((b) => !b.property_id || cf.flat(b.property_id))
       .map((b) => {
         const client = clientByUser.get(b.user_id) || (b.client_id ? clientById.get(b.client_id) : null) || null;
@@ -181,9 +190,9 @@ export default function CrmVisitsPage() {
         return [r.name, r.phone, r.booking.property_id, r.listing?.area, r.listing?.title]
           .join(" ").toLowerCase().includes(needle);
       });
-  }, [bookings, clientByUser, clientById, profileByUser, listingById, filter, q, now, cf]);
+  }, [all, clientByUser, clientById, profileByUser, listingById, filter, q, now, cf]);
 
-  const summary = useMemo(() => summariseVisits(bookings, now), [bookings, now]);
+  const summary = useMemo(() => summariseVisits(all, now), [all, now]);
 
   /* ── Sending ───────────────────────────────────────────────────────────── */
 
@@ -213,7 +222,7 @@ export default function CrmVisitsPage() {
 
     setBusy(booking.id);
     try {
-      const updated = booking.ad ? await stampAd(booking, kind, false) : kind === "reminder"
+      const updated = booking.sheet ? await stampSheet(booking, kind, false) : booking.ad ? await stampAd(booking, kind, false) : kind === "reminder"
         ? await markReminderSent(booking.id, user?.email || "")
         : await markConfirmationSent(booking.id, user?.email || "");
       setBookings((cur) => cur.map((b) => (b.id === updated.id ? updated : b)));
@@ -234,10 +243,19 @@ export default function CrmVisitsPage() {
       : { ...booking, confirmation_sent_at: at, confirmation_sent_by: by };
   };
 
+  /** A sheet visit's: on the client's row. */
+  const stampSheet = async (booking, kind, clear) => {
+    const meta = { ...clientById.get(booking.client_id)?.sheet_visit_meta };
+    for (const k of ["at", "by"]) delete meta[`${kind}_sent_${k}`];
+    if (!clear) Object.assign(meta, { [`${kind}_sent_at`]: new Date().toISOString(), [`${kind}_sent_by`]: user?.email || "" });
+    crm.patchClient(await setClientFields(booking.client_id, { sheet_visit_meta: meta }));
+    return { ...booking };
+  };
+
   const unsend = async (row, kind) => {
     setBusy(row.booking.id);
     try {
-      const updated = row.booking.ad ? await stampAd(row.booking, kind, true) : kind === "reminder"
+      const updated = row.booking.sheet ? await stampSheet(row.booking, kind, true) : row.booking.ad ? await stampAd(row.booking, kind, true) : kind === "reminder"
         ? await clearReminderSent(row.booking.id)
         : await clearConfirmationSent(row.booking.id);
       setBookings((cur) => cur.map((b) => (b.id === updated.id ? updated : b)));
@@ -272,7 +290,7 @@ export default function CrmVisitsPage() {
         const l = g.items[0].listing;
         return {
           ...g,
-          title: l ? `${l.flat_type || "Home"} · ${l.area || ""}`.trim() : g.items[0].booking.building?.name || g.key || "Unknown property",
+          title: l ? `${l.flat_type || "Home"} · ${l.area || ""}`.trim() : g.items[0].booking.building?.name || g.key || (g.items[0].booking.sheet ? "Agreed on the phone" : "Unknown property"),
           sub: [g.key, l ? inr(l.rent) : "", `${g.items.length} visit${g.items.length === 1 ? "" : "s"}`]
             .filter(Boolean).join(" · "),
         };
@@ -297,7 +315,7 @@ export default function CrmVisitsPage() {
         )}
         {showClient && (
           <button type="button" style={{ fontSize: 12.5, fontWeight: 600, color: C.text, textAlign: "left" }}
-            onClick={() => r.client && navigate(`/crm/clients?client=${r.client.id}`)}>
+            onClick={() => r.client && !exec && navigate(`/crm/clients?client=${r.client.id}`)}>
             {r.name}
           </button>
         )}
@@ -318,6 +336,7 @@ export default function CrmVisitsPage() {
           <span title="Booked on the property's ad page" style={{ fontSize: 11, fontWeight: 700, color: C.accent }}>{adSourceLabel(b.utm)}</span>
         )}
         {b.ad && adDid(b) && <span className="crm-mute" style={{ fontSize: 11 }}>{adDid(b)}</span>}
+        {b.sheet && <span title="Set on the Priority closures sheet" style={{ fontSize: 11, fontWeight: 700, color: C.gold }}>Agreed on the phone</span>}
         {b.kind === "instant" && (
           <span title="Walked in through the building QR's instant visit" style={{ fontSize: 11, fontWeight: 700, color: C.gold }}>⚡ Instant visit</span>
         )}
@@ -381,7 +400,7 @@ export default function CrmVisitsPage() {
       </div>
 
       {/* Visits given to partners: meeting spot, live map, both answers (partner_live_visits.sql). */}
-      <CrmLiveVisits say={showToast} />
+      {!exec && <CrmLiveVisits say={showToast} />}
 
       <div style={{ padding: "9px 12px", display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap", flex: "none" }}>
         {VIEWS.map((v) => (
@@ -400,8 +419,8 @@ export default function CrmVisitsPage() {
           <Loading label="Loading visits…" />
         ) : groups.length === 0 ? (
           <Empty>
-            {bookings.length === 0
-              ? "No visits here yet. If you're expecting some, check that crm_visits_access.sql has been run — without it this screen can't read bookings."
+            {all.length === 0
+              ? exec ? "No visits booked for your clients yet." : "No visits here yet. If you're expecting some, check that crm_visits_access.sql has been run — without it this screen can't read bookings."
               : "Nothing matches that filter."}
           </Empty>
         ) : (
@@ -419,7 +438,7 @@ export default function CrmVisitsPage() {
                 </div>
                 {view === "client" && g.client && (
                   <div style={{ marginTop: 4 }}>
-                    <Btn sm onClick={() => navigate(`/crm/clients?client=${g.client.id}`)}>Open record</Btn>{" "}
+                    {!exec && <><Btn sm onClick={() => navigate(`/crm/clients?client=${g.client.id}`)}>Open record</Btn>{" "}</>}
                     <FollowUpActions client={g.client} />
                   </div>
                 )}

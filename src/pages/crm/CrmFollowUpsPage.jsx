@@ -30,6 +30,7 @@ import {
   partnerSummaryMessage,
 } from "../../lib/followUps";
 import { BrokerTag } from "./BrokerMark";
+import { CALLING_EXEC } from "../../lib/adminScopes";
 
 const TABS = [
   { id: "overdue", label: "Overdue" },
@@ -48,7 +49,7 @@ function ClientRow({ r, now, onOpen, onToast, quiet, onQuiet }) {
       <div style={{ flex: "1 1 260px", minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
           {c.temperature && <TempDot color={tempColor(c.temperature)} />}
-          <button type="button" onClick={() => onOpen(c.id)} style={{ border: 0, background: "none", padding: 0, cursor: "pointer", fontSize: 13.5, fontWeight: 700, color: C.text }}>
+          <button type="button" disabled={!onOpen} onClick={() => onOpen(c.id)} style={{ border: 0, background: "none", padding: 0, cursor: onOpen ? "pointer" : "default", fontSize: 13.5, fontWeight: 700, color: C.text }}>
             {c.name || "Unnamed"}
           </button>
           <span className="crm-mute crm-num" style={{ fontSize: 11.5 }}>{c.phone}</span>
@@ -71,7 +72,7 @@ function ClientRow({ r, now, onOpen, onToast, quiet, onQuiet }) {
             <Btn sm onClick={() => onQuiet(c, "close")}>Close</Btn>
           </>
         ) : <FollowUpActions client={c} onToast={onToast} />}
-        <Btn sm onClick={() => onOpen(c.id)} title="Open the client"><ExternalLink size={13} /></Btn>
+        {onOpen && <Btn sm onClick={() => onOpen(c.id)} title="Open the client"><ExternalLink size={13} /></Btn>}
       </div>
       {isToday(c.last_outcome_at, now) && <span style={{ fontSize: 10.5, fontWeight: 700, color: C.accent, alignSelf: "center" }}>Called today</span>}
     </div>
@@ -183,6 +184,8 @@ export default function CrmFollowUpsPage() {
   const [now] = useState(() => Date.now());
   const say = (message, tone = "ok") => { setToast({ message, tone }); setTimeout(() => setToast(null), 2600); };
   const me = String(access?.email || "").toLowerCase();
+  // A calling executive: their own clients only, so no Partners, no Mine / Unassigned, no full record.
+  const exec = access?.role === CALLING_EXEC;
 
   const rows = useMemo(() => {
     const contact = lastContactByClient(touches);
@@ -231,7 +234,7 @@ export default function CrmFollowUpsPage() {
           </span>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          {TABS.map((t) => (
+          {TABS.filter((t) => !exec || t.id !== "partners").map((t) => (
             <Chip key={t.id} on={tab === t.id} onClick={() => setTab(t.id)}
               style={t.id === "overdue" && counts.overdue && tab !== t.id ? { borderColor: C.coral, color: C.coral } : undefined}>
               {t.label}{t.id !== "partners" ? ` · ${counts[t.id]}` : ""}
@@ -240,7 +243,7 @@ export default function CrmFollowUpsPage() {
           {tab !== "partners" && (
             <>
               <span style={{ width: 1, height: 20, background: C.line, margin: "0 4px" }} />
-              {[["all", "All"], ["mine", "Mine"], ["none", "Unassigned"]].map(([id, l]) => <Chip key={id} on={who === id} onClick={() => setWho(id)}>{l}</Chip>)}
+              {!exec && [["all", "All"], ["mine", "Mine"], ["none", "Unassigned"]].map(([id, l]) => <Chip key={id} on={who === id} onClick={() => setWho(id)}>{l}</Chip>)}
               <input className="crm-input" type="search" placeholder="Search name, phone, note" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240, marginLeft: "auto" }} />
             </>
           )}
@@ -251,7 +254,7 @@ export default function CrmFollowUpsPage() {
         {tab === "partners" ? <PartnersTab onToast={say} onOpen={open} /> : shown.length === 0 ? (
           <Empty>{tab === "overdue" ? "Nothing overdue. 🎉" : tab === "today" ? "Nobody else due today." : tab === "quiet" ? "No quiet clients." : "Nothing upcoming."}</Empty>
         ) : shown.map((r) => (
-          <ClientRow key={r.c.id} r={r} now={now} onOpen={open} onToast={say} quiet={tab === "quiet"} onQuiet={onQuiet} />
+          <ClientRow key={r.c.id} r={r} now={now} onOpen={exec ? null : open} onToast={say} quiet={tab === "quiet"} onQuiet={onQuiet} />
         ))}
       </div>
       <Toast {...(toast ?? {})} />

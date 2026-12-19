@@ -2,7 +2,8 @@
  * Every CRM section, in the desktop rail's order — and the phone's Home grid
  * and top-bar titles. `scope` hides a section from whoever lacks it.
  * `head` marks the sections a City Inventory Head may open (every other one is
- * hidden and redirected); `superOnly` is for the super admin alone.
+ * hidden and redirected); `exec` the same for a Calling executive;
+ * `superOnly` is for the super admin alone.
  */
 import {
   BarChart3, Bell, BookOpen, Briefcase, ClipboardList, PackageSearch, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
@@ -12,10 +13,10 @@ import { SCOPES } from "../../lib/adminScopes";
 
 export const RAIL = [
   // The day's calls: every active client, due by date or by 2 days without contact.
-  { to: "/crm/follow-ups", code: "FU", label: "Follow-ups", icon: CalendarClock, group: "Tenants" },
+  { to: "/crm/follow-ups", code: "FU", label: "Follow-ups", icon: CalendarClock, group: "Tenants", exec: true },
   { to: "/crm/clients", code: "CL", label: "Clients", icon: Users, group: "Tenants" },
-  // The clients worked hardest: pools by flat type and budget, beside the flats that fit.
-  { to: "/crm/priority", code: "PC", label: "Priority closures", icon: Target, group: "Tenants", head: true },
+  // Every client still looking, as a sheet: filters, hot picks to send, one column per day.
+  { to: "/crm/priority", code: "PC", label: "Priority closures", icon: Target, group: "Tenants", head: true, exec: true },
   // Before Pipeline: it is the tab with work waiting on somebody, and a queue
   // nobody walks past is a queue nobody clears.
   { to: "/crm/notifications", code: "NF", label: "Notifications", icon: Bell, group: "Tenants", head: true },
@@ -51,7 +52,7 @@ export const RAIL = [
   { to: "/crm/society-prospects", code: "SP", label: "Society prospects", icon: MapIcon, group: "Flats" },
   // The owner app's queue: repairs, service bookings, designer calls, owners.
   { to: "/crm/ops", code: "IO", label: "Inventory Ops", icon: Wrench, group: "Flats" },
-  { to: "/crm/visits", code: "VS", label: "Visits", icon: CalendarCheck, group: "Tenants" },
+  { to: "/crm/visits", code: "VS", label: "Visits", icon: CalendarCheck, group: "Tenants", exec: true },
   { to: "/crm/payments", code: "PY", label: "Payments", icon: Wallet, group: "Tenants" },
   // What closed clients said on their moved-in page, and the ₹1,000 referral payouts (moved_in.sql).
   { to: "/crm/feedback", code: "FB", label: "Feedback", icon: Star, group: "Tenants" },
@@ -88,6 +89,13 @@ export const HEAD_PHONE_TABS = [
   { to: "/crm/notifications", label: "Alerts", icon: Bell, badge: true },
 ];
 
+/** A Calling executive's bottom bar on a phone. */
+export const EXEC_PHONE_TABS = [
+  { to: "/crm/priority", label: "My clients", icon: Target },
+  { to: "/crm/follow-ups", label: "Follow-ups", icon: CalendarClock },
+  { to: "/crm/visits", label: "Visits", icon: CalendarCheck },
+];
+
 export const GROUPS = ["Tenants", "Partners", "Flats", "Admin"];
 
 /** Screens that aren't sections of their own, for the phone's title. */
@@ -113,8 +121,12 @@ export function sectionAllowed(s, access) {
   if (s.superOnly && access.role !== "super_admin") return false;
   if (s.scope && !access.has(s.scope)) return false;
   if (access.role === "city_inventory_head" && !s.head) return false;
+  if (access.role === "calling_executive" && !s.exec) return false;
   return true;
 }
+
+/** The route guard: may an executive open this path? */
+export const execMayOpen = (pathname) => RAIL.some((s) => s.exec && (pathname === s.to || pathname.startsWith(`${s.to}/`)));
 
 /** The route guard: may a head open this path? */
 export function headMayOpen(pathname) {
