@@ -124,7 +124,7 @@ export default function InventoryHome() {
           <div className="pz-pad" style={{ background: "#ECE9E2", paddingTop: 0, paddingBottom: 10 }}>
             <label className="pc-search" style={{ width: "100%", boxSizing: "border-box" }}>
               <Search size={18} strokeWidth={2.4} />
-              <input type="search" placeholder="Search your flats: area, BHK or rent" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your inventory"
+              <input type="search" placeholder="Search your flats: code, area, BHK or rent" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your inventory"
                 autoFocus={searching && !q} style={{ width: "100%" }} />
               {q && <button type="button" className="pz-iconbtn" style={{ width: 30, height: 30 }} aria-label="Clear search" onClick={() => { setQ(""); setSearching(false); }}><X size={16} /></button>}
             </label>

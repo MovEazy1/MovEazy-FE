@@ -1,3 +1,4 @@
+import FlatCode from "../../components/FlatCode";
 import { useEffect, useMemo, useState } from "react";
 import { fetchPublishedInventory } from "../../lib/inventory";
 import { fetchSlotsForProperty, addVisitSlot, deleteVisitSlot } from "../../lib/visits";
@@ -69,7 +70,7 @@ export default function VisitSlotsManager() {
               style={{ background: selected === l.property_id ? "#fff5f5" : "transparent" }}>
               <div className="min-w-0">
                 <p className="text-[13px] font-bold text-gray-900 truncate">{l.title || `${l.flat_type} in ${l.area}`}</p>
-                <p className="text-[11px] text-gray-400 font-mono truncate">{l.property_id}</p>
+                <p className="text-[11px] text-gray-400 font-mono truncate"><FlatCode id={l.property_id} /></p>
               </div>
             </button>
           ))}

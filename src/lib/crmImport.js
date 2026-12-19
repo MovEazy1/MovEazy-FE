@@ -26,7 +26,7 @@ export const IMPORT_COLUMNS = [
   { key: "budget_max", label: "budget_max", hint: "", example: "50000" },
   { key: "flat_types", label: "flat_types", hint: "Semicolon separated", example: "2 BHK;3 BHK" },
   { key: "move_in", label: "move_in", hint: "Any format, or ASAP", example: "15 Oct 2026" },
-  { key: "closed_property_id", label: "closed_property_id", hint: "For closed_by_us", example: "MZ-R9NAQY" },
+  { key: "closed_property_id", label: "closed_property_id", hint: "For closed_by_us", example: "BLR-HSR-00142" },
   { key: "closed_rent", label: "closed_rent", hint: "For closed_by_us", example: "22500" },
   { key: "closed_reason", label: "closed_reason", hint: "For closed_outside", example: "Went with a broker" },
   { key: "brokerage_amount", label: "brokerage_amount", hint: "MovEazy share, for closed_by_us", example: "11250" },

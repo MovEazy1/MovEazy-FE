@@ -6,6 +6,8 @@
  * Instant visit: whether the owner turned it on and the POC who shows the
  * flats; staff can set it up for an owner who isn't in the app.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode, flatId, isFlat } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { Link, useSearchParams } from "react-router-dom";
@@ -181,7 +183,7 @@ export default function CrmBuildingsPage() {
                         <td style={cell}>{b?.broker?.name || <span style={{ color: C.coral }}>Unassigned</span>}<br /><span style={{ color: C.textMute }}>{b?.broker?.phone}</span></td>
                         <td style={cell}>
                           <span style={{ color: TONE[st.tone] || C.text, fontWeight: 600 }}>{st.label}</span>
-                          {l.booked_property && <><br /><span style={{ color: C.textMute }}>{l.booked_property}</span></>}
+                          {l.booked_property && <><br /><span style={{ color: C.textMute }}><FlatCode id={l.booked_property} /></span></>}
                           <br /><select className="crm-input" value="" disabled={saving === l.id} style={{ marginTop: 4, fontSize: 12 }} aria-label="Change status"
                             onChange={(e) => {
                               const next = e.target.value;
@@ -189,9 +191,9 @@ export default function CrmBuildingsPage() {
                               if (next === "booked") {
                                 const options = (b?.flats ?? []).filter((f) => f.available || l.property_ids?.includes(f.property_id));
                                 const pick = flats.length === 1 ? flats[0].property_id
-                                  : window.prompt(`Which flat was booked?\n${options.map((f) => `${f.property_id} — ${f.flat_type} ${floorLabel(f.floor_number)}`).join("\n")}`, options[0]?.property_id || "");
+                                  : window.prompt(`Which flat was booked?\n${options.map((f) => `${flatCode(f.property_id)} — ${f.flat_type} ${floorLabel(f.floor_number)}`).join("\n")}`, options[0] ? flatCode(options[0].property_id) : "");
                                 if (!pick) return;
-                                run(l.id, () => updateBuildingLead(l.id, { status: "booked", booked_property: pick.trim().toUpperCase() }));
+                                run(l.id, () => updateBuildingLead(l.id, { status: "booked", booked_property: options.find((f) => isFlat(f, pick))?.property_id || flatId(pick).toUpperCase() }));
                               } else run(l.id, () => updateBuildingLead(l.id, { status: next }));
                             }}>
                             <option value="">Change…</option>

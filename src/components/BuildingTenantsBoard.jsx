@@ -6,6 +6,7 @@
  * `onUpdate(tenant)`, in the CRM, adds the "Update status" button; the
  * owner's copy is read-only, and MovEazy's own tenants come without a number.
  */
+import { flatCode } from "../lib/flatCodes";
 import { useMemo, useState } from "react";
 import { CalendarClock, Eye, MessageCircle, Phone } from "lucide-react";
 import { LIKED_STATUSES, TENANT_FILTERS, callFeedbackLabel, reasonLabel, tenantBoardStats, trackSummary } from "../lib/buildings";
@@ -99,7 +100,7 @@ export default function BuildingTenantsBoard({ tenants = [], onUpdate }) {
                   <div style={{ display: "flex", gap: 5, alignItems: "flex-start", color: DIM, fontSize: 12, marginTop: 4 }}>
                     <Eye size={13} style={{ flex: "none", marginTop: 2 }} />
                     <span>
-                      Viewed {views.map((v) => `${v.unit_no || v.property_id}${v.opens > 1 ? ` ×${v.opens}` : ""}`).join(", ")}
+                      Viewed {views.map((v) => `${v.unit_no || flatCode(v.property_id)}${v.opens > 1 ? ` ×${v.opens}` : ""}`).join(", ")}
                       {x.via === "moveazy" ? " on the MovEazy website" : ""} · {when(views[0].last_at)}
                     </span>
                   </div>

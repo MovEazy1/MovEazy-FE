@@ -2,6 +2,7 @@
  * PRD 05 — the customer hand-off. Whatever is chosen, the customer receives
  * the public moveazy.co.in/p/:id page; nothing is stored here.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useState } from "react";
 import QRCode from "qrcode";
 import { ChevronRight, QrCode } from "lucide-react";
@@ -14,7 +15,7 @@ export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", 
   const [qr, setQr] = useState("");
   const message = customerMessage(l, { leadName });
   // New posters and QR carry the human code (BLR-HSR-00142); old links still resolve.
-  const ref = l.code || l.property_id;
+  const ref = flatCode(l);
 
   const showQr = async () => {
     try {

@@ -3,6 +3,7 @@
  * Shared by the owner app and the CRM; styling comes from the caller through
  * `btnClass` / `softClass`, so it sits in either kit.
  */
+import { flatCode } from "../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Copy, Download, ExternalLink } from "lucide-react";
@@ -96,7 +97,7 @@ export default function QrPosterBlock({ flat, building, btnClass = "", softClass
     if (toLet && dirty && !(await savePhone())) return;
     setBusy(true);
     try {
-      const name = building ? building.name : `${flat.property_id}`;
+      const name = building ? building.name : flatCode(flat);
       await downloadPoster(await dataFor(), `MovEazy-QR-${String(name).replace(/\W+/g, "-")}${style === "photo" ? "" : `-${toLet ? "To-Let" : style}`}.pdf`);
     } catch (e) {
       onToast(e?.message || "Could not make the PDF.", "error");

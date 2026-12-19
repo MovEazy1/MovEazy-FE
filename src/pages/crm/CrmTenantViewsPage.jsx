@@ -5,6 +5,8 @@
  * Call / WhatsApp, and mark how it went (tenant_views.sql). The same answer
  * shows on the property, the client and, without the number, the owner's app.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { Link } from "react-router-dom";
@@ -33,7 +35,7 @@ export default function CrmTenantViewsPage() {
     const test = VIEW_FILTERS.find((f) => f.id === filter)?.test ?? (() => true);
     const needle = q.trim().toLowerCase();
     return views.filter((v) => test(v, today)).filter((v) => !needle
-      || [v.client?.name, v.client?.phone, v.property_id, v.property?.area, v.property?.building].some((x) => String(x || "").toLowerCase().includes(needle)));
+      || [v.client?.name, v.client?.phone, v.property_id, flatCode(v.property_id), v.property?.area, v.property?.building].some((x) => String(x || "").toLowerCase().includes(needle)));
   }, [views, filter, q, today]);
 
   if (d === undefined) return <Empty>Loading…</Empty>;
@@ -59,14 +61,14 @@ export default function CrmTenantViewsPage() {
           {shown.length === 0 && <Empty pad={16}>Nobody here.</Empty>}
           {shown.map((v) => (
             <div key={v.id} style={{ display: "grid", gap: 4 }}>
-              <TenantViewRow v={v} title={`${v.client?.name || "Tenant"} · ${v.property_id}`} sub={propertyLine(v.property)} onOpen={setOpen} />
+              <TenantViewRow v={v} title={<>{v.client?.name || "Tenant"} · <FlatCode id={v.property_id} /></>} sub={propertyLine(v.property)} onOpen={setOpen} />
               <div style={{ display: "flex", gap: 10, fontSize: 12, paddingLeft: 4, alignItems: "center", flexWrap: "wrap" }}>
                 {v.client?.phone && (
                   <>
                     <a href={`tel:+91${v.client.phone}`} style={{ color: C.accent, fontWeight: 600, display: "inline-flex", gap: 4, alignItems: "center" }}>
                       <Phone size={12} /> {v.client.phone}
                     </a>
-                    <a href={waLink(v.client.phone, `Hi ${v.client.name || ""}, this is MovEazy — how did you find the flat ${v.property_id}?`)}
+                    <a href={waLink(v.client.phone, `Hi ${v.client.name || ""}, this is MovEazy — how did you find the flat ${flatCode(v.property_id)}?`)}
                       target="_blank" rel="noreferrer" style={{ color: C.accent, fontWeight: 600 }}>WhatsApp</a>
                   </>
                 )}
@@ -79,7 +81,7 @@ export default function CrmTenantViewsPage() {
         </div>
       </div>
       {open && (
-        <TenantViewSheet view={open} title={`${open.client?.name || "Tenant"} · ${open.property_id}`}
+        <TenantViewSheet view={open} title={`${open.client?.name || "Tenant"} · ${flatCode(open.property_id)}`}
           sub={[open.client?.phone, propertyLine(open.property)].filter(Boolean).join(" · ")}
           reasons={d.reasons ?? []} onClose={() => setOpen(null)} onReasonsChange={load}
           onSaved={(saved) => {

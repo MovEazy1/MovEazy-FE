@@ -4,6 +4,7 @@
  * Pure functions over the rows partner_inventory() returned, so what a broker
  * may see is already settled before anything here runs; this only narrows it.
  */
+import { flatCode, isFlat, listingIdIn } from "./flatCodes";
 import { bedroomsOf } from "./partnerMatch";
 import { expandAreas } from "../data/preferenceOptions";
 
@@ -53,14 +54,20 @@ export function activeFilterCount(f = EMPTY_FILTERS) {
  * reads the way brokers type it — numbers compare against rent (±15%).
  */
 export function matchesSearch(l, q) {
+  // Its code or id, on its own or in a pasted link.
+  const ref = listingIdIn(q);
+  if (ref && isFlat(l, ref)) return true;
   const words = norm(q).replace(/(\d)\s*bhk/g, "$1 bhk").split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay = norm([
-    l.property_id, l.title, l.area, ...(l.nearby_areas ?? []), l.landmark, l.flat_type, bhkChipOf(l),
+    l.property_id, flatCode(l), l.title, l.area, ...(l.nearby_areas ?? []), l.landmark, l.flat_type, bhkChipOf(l),
     l.furnishing, l.property_type, l.lister_name, l.lister_agency,
   ].join(" "));
   const rent = num(l.rent);
+  const serial = /-(\d+)$/.exec(flatCode(l))?.[1];
   return words.every((w) => {
+    // "00142": the end of a code, never a rent.
+    if (/^0\d{2,}$/.test(w)) return serial === w;
     const k = /^(\d+(?:\.\d+)?)k$/.exec(w);
     const n = k ? Number(k[1]) * 1000 : /^\d{4,6}$/.test(w) ? Number(w) : null;
     if (n != null && rent != null) return Math.abs(rent - n) <= n * 0.15;

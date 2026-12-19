@@ -10,6 +10,7 @@
  * RLS'd to "own rows or is_admin_allowlisted()", so the numbers only fill in
  * if this email is also present in public.admin_allowlist.
  */
+import FlatCode from "../components/FlatCode";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -286,7 +287,7 @@ export default function SuperAdminPanel() {
                     { key: "flat", label: "Flat", render: (r) => (
                       <div className="min-w-[180px]">
                         <p className="font-bold text-gray-900">{r.title || `${r.flat_type || "Home"} in ${r.area || "—"}`}</p>
-                        <p className="text-[11px] font-mono tracking-wider text-gray-400">{r.property_id}</p>
+                        <p className="text-[11px] font-mono tracking-wider text-gray-400"><FlatCode id={r.property_id} /></p>
                       </div>) },
                     { key: "src", label: "Source", render: (r) => <span className="capitalize">{r.source}</span> },
                     { key: "area", label: "Area", render: (r) => r.area || "—" },

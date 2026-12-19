@@ -13,6 +13,7 @@
  *     returning agent sees it at once, under a thin progress line, while the
  *     fresh copy loads. Dropped on sign-out and when access is taken away.
  */
+import { learnCodes } from "../../lib/flatCodes";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -68,7 +69,7 @@ async function fetchInventory() {
     "property_id,posted_by,poster_name,poster_email,phone,city,area,nearby_areas,full_address,landmark," +
     "rent,deposit,maintenance,available_from,flat_type,bedrooms,bathrooms,floor_number,total_floors,furnishing,max_flatmates,gender_pref,occupants_allowed," +
     "amenities,house_rules,lifestyle,title,description,images,cover_image_url,status,is_verified," +
-    "source,source_url,created_at,building_id,unit_no,unit_order,sold_out_at,sold_out_by";
+    "source,source_url,created_at,code,building_id,unit_no,unit_order,sold_out_at,sold_out_by";
 
   // Through inventory_full(): the poster's contact columns aren't readable off
   // the table by a signed-in account, staff included (lib/inventory.js).
@@ -99,7 +100,7 @@ async function fetchInventory() {
     console.warn(`[crm] inventory: ${error.message}`);
     return [];
   }
-  return data ?? [];
+  return learnCodes(data ?? []);
 }
 
 function Gate({ children }) {
@@ -306,6 +307,7 @@ export default function CrmShell() {
     (async () => {
       const saved = await readCache(user?.uid, CACHE_NAME, CACHE_MAX_AGE);
       if (saved && ALL.every((k) => k in saved)) {
+        learnCodes(saved.inventory);
         setData((d) => ({ ...saved, ...d }));
         setRefreshing(true);
       }

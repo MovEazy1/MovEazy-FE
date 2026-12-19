@@ -11,6 +11,8 @@
  * Every write goes through owner_schema.sql, which checks inventory.ops itself;
  * disabled buttons here are only a courtesy. Staff can read everything here.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCrm } from "./CrmShell";
@@ -104,7 +106,7 @@ function RequestPanel({ req, owner, listingById, tenants, canWrite, threshold, o
             <div key={p.property_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
               {cover ? <img src={cover} alt="" style={{ width: 54, height: 40, objectFit: "cover", borderRadius: 6 }} /> : <span style={{ width: 54, height: 40, background: C.surfaceAlt, borderRadius: 6 }} />}
               <span style={{ fontSize: 12, minWidth: 0 }}>
-                <Link to={`/crm/properties/${p.property_id}/edit`} style={{ color: C.accent, fontWeight: 700 }}>{p.property_id}</Link>
+                <Link to={`/crm/properties/${p.property_id}/edit`} style={{ color: C.accent, fontWeight: 700 }}><FlatCode id={p.property_id} /></Link>
                 {" "}{[p.flat_type, p.area].filter(Boolean).join(" · ")}
                 {req.kind === "designer_call" && (p.images ?? []).length > 0 && (
                   <span className="crm-mute"> · {(p.images ?? []).map((src, i) => (
@@ -216,7 +218,7 @@ function RequestsView({ data, listingById, canWrite, reload, onToast }) {
                       <td className="crm-mute crm-num">{shortDate(r.created_at)}</td>
                       <td>{KIND_LABEL[r.kind]}</td>
                       <td style={{ fontWeight: 600 }}>{r.title}</td>
-                      <td className="crm-num">{r.property_id}{(r.property_ids ?? []).length > 1 ? ` +${r.property_ids.length - 1}` : ""}</td>
+                      <td className="crm-num"><FlatCode id={r.property_id} />{(r.property_ids ?? []).length > 1 ? ` +${r.property_ids.length - 1}` : ""}</td>
                       <td>{o?.name || "—"}</td>
                       <td><span style={{ fontWeight: 700, color: st?.tone === "red" ? C.coral : st?.tone === "green" ? C.accent : st?.tone === "amber" ? C.gold : C.text }}>{st?.label}</span></td>
                       <td className="crm-num">{r.quote_amount != null ? `${inr(r.quote_amount)} · ${r.quote_status}` : "—"}</td>
@@ -286,7 +288,7 @@ function OwnersView({ data, listingById, canWrite, reload, onToast }) {
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <span className="crm-label" style={{ flex: "none" }}>Link a flat</span>
-          <input className="crm-input" style={{ width: 130 }} placeholder="MZ-XXXXXX" value={link.property}
+          <input className="crm-input" style={{ width: 150 }} placeholder="BLR-HSR-00142" value={link.property}
             onChange={(e) => setLink((l) => ({ ...l, property: e.target.value.toUpperCase() }))} />
           <select className="crm-input" value={link.owner} onChange={(e) => setLink((l) => ({ ...l, owner: e.target.value }))}>
             <option value="">to owner…</option>
@@ -332,10 +334,10 @@ function OwnersView({ data, listingById, canWrite, reload, onToast }) {
                           const f = listingById.get(l.property_id);
                           return (
                             <div key={l.property_id} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12 }} className="crm-num">
-                              <Link to={`/crm/properties/${l.property_id}/edit`} style={{ color: C.accent, fontWeight: 700 }}>{l.property_id}</Link>
+                              <Link to={`/crm/properties/${l.property_id}/edit`} style={{ color: C.accent, fontWeight: 700 }}><FlatCode id={l.property_id} /></Link>
                               <span>{f ? `${f.flat_type || "—"} · ${f.area || "—"} · ${inr(f.rent)} · ${f.status}` : ""}</span>
                               <span className="crm-mute">linked {l.linked_by === "auto" ? "automatically" : `by ${l.linked_by}`} {shortDate(l.linked_at)}</span>
-                              {canWrite && <button type="button" className="crm-btn crm-btn--sm" onClick={() => window.confirm(`Unlink ${l.property_id} from ${o.name}?`) && act(`u-${l.property_id}`, () => adminUnlinkProperty(l.property_id), "Unlinked")}>Unlink</button>}
+                              {canWrite && <button type="button" className="crm-btn crm-btn--sm" onClick={() => window.confirm(`Unlink ${flatCode(l.property_id)} from ${o.name}?`) && act(`u-${l.property_id}`, () => adminUnlinkProperty(l.property_id), "Unlinked")}>Unlink</button>}
                             </div>
                           );
                         })}

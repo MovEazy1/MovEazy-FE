@@ -6,6 +6,7 @@
  * decide whether you touch someone today: how engaged they are, and how long
  * since anyone did.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCrm } from "./CrmShell";
@@ -54,7 +55,7 @@ function Card({ client, requirement, engagement, lastTouch, canWrite, onOpen, on
       </span>
       {CLOSED_STATUSES.includes(client.status) ? (
         <span className="crm-mute crm-num" style={{ fontSize: 10.5 }}>
-          {client.closed_reason || client.closed_property_id || ""}
+          {client.closed_reason || flatCode(client.closed_property_id)}
           {client.closed_rent ? ` · ${inr(client.closed_rent)}` : ""}
         </span>
       ) : canWrite && <FollowUpActions client={client} style={{ marginTop: 2 }} />}

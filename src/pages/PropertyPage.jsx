@@ -10,6 +10,7 @@
  * `?visit=1` opens straight on the booking panel — that is what "Schedule a
  * visit" sends when it has to leave the page it was on.
  */
+import { flatId } from "../lib/flatCodes";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import PropertyModal from "../components/PropertyModal";
@@ -121,7 +122,8 @@ export default function PropertyPage() {
   useEffect(() => {
     if (!listing || counted.current) return;
     counted.current = true;
-    recordFlatView(String(propertyId || "").trim(), new URLSearchParams(location.search).get("s") === "qr" ? "qr" : "link");
+    // By its id: the address may carry the code (BLR-HSR-00142), which nothing is counted under.
+    recordFlatView(String(listing.id || propertyId || "").trim(), new URLSearchParams(location.search).get("s") === "qr" ? "qr" : "link");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listing]);
 
@@ -129,7 +131,7 @@ export default function PropertyPage() {
   const sfCode = useMemo(() => (new URLSearchParams(location.search).get("sf") || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), [location.search]);
   const visitRequest = useMemo(() => (sfCode ? {
     note: "Ask the broker for a visit — they'll call you to fix a time.",
-    onRequest: () => navigate(`/b/${sfCode}?visit=${encodeURIComponent(propertyId)}`),
+    onRequest: () => navigate(`/b/${sfCode}?visit=${encodeURIComponent(flatId(propertyId))}`),
   } : null), [sfCode, navigate, propertyId]);
   const openVisitForm = useMemo(
     () => new URLSearchParams(location.search).get("visit") === "1",

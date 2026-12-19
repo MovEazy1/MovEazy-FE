@@ -3,6 +3,7 @@
  * the Properties picker, a day's history, the filter menus, Hot picks,
  * Suggested and Today.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Flame, Send, X } from "lucide-react";
 import { Btn, C, Chip, Empty, inr, relTime, shortDate } from "./crmUi";
@@ -78,7 +79,7 @@ function FlatLine({ l, sentAt, score, checked, onCheck, hot, onHot }) {
       {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="ps-noimg" />}
       <span style={{ minWidth: 0, flex: 1 }}>
         <b>{flatName(l)}</b>
-        <small className="crm-num">{[inr(l.rent), l.furnishing, score != null && `${score}% fit`, l.property_id].filter(Boolean).join(" · ")}</small>
+        <small className="crm-num">{[inr(l.rent), l.furnishing, score != null && `${score}% fit`, flatCode(l)].filter(Boolean).join(" · ")}</small>
         {sentAt ? <small style={{ color: C.gold }}>Sent {shortDate(sentAt)}</small> : null}
       </span>
     </>

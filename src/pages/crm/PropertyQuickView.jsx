@@ -6,6 +6,8 @@
  * Also exports the pieces the client screens share: the one-tap Sold out
  * button (today, with Undo) and a hook for a client's own swipes.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -61,7 +63,7 @@ export function QuickSoldOut({ listing, canEdit, onPatch, onToast, sm = true, st
         await relistProperty(listing.property_id);
         onPatch(listing.property_id, { status: "published", sold_out_at: null, sold_out_by: "" });
         setJustNow(false);
-        onToast(`${listing.property_id} is back on the market`);
+        onToast(`${flatCode(listing.property_id)} is back on the market`);
       } catch (err) {
         onToast(err?.message || "Couldn't undo it", "error");
       } finally {
@@ -88,7 +90,7 @@ export function QuickSoldOut({ listing, canEdit, onPatch, onToast, sm = true, st
         status: "rented", sold_out_at: r?.sold_out_at ?? new Date().toISOString(), sold_out_by: r?.sold_out_by ?? "",
       });
       setJustNow(true);
-      onToast(`${listing.property_id} marked sold out today`);
+      onToast(`${flatCode(listing.property_id)} marked sold out today`);
     } catch (err) {
       onToast(err?.message || "Couldn't mark it sold out", "error");
     } finally {
@@ -156,12 +158,12 @@ export default function PropertyQuickView({ listing, note = "", canEdit, onPatch
   return createPortal(
     <div className="crm qv-bg" onClick={onClose} role="presentation">
       <style>{CSS}</style>
-      <div className="qv" role="dialog" aria-modal="true" aria-label={`${listing.property_id} preview`} onClick={(e) => e.stopPropagation()}>
+      <div className="qv" role="dialog" aria-modal="true" aria-label={`${flatCode(listing.property_id)} preview`} onClick={(e) => e.stopPropagation()}>
         <div className="qv-head">
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 700, fontSize: 14.5 }}>{listing.flat_type || "Home"} · {listing.area || "—"}</div>
             <div className="crm-mute crm-num" style={{ fontSize: 11.5 }}>
-              {listing.property_id} · <span style={{ color, fontWeight: 700 }}>{label}</span>
+              <FlatCode id={listing.property_id} /> · <span style={{ color, fontWeight: 700 }}>{label}</span>
               {listing.status === "rented" && listing.sold_out_at ? ` ${soldOutDate(listing.sold_out_at)}` : ""}
             </div>
           </div>

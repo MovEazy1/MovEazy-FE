@@ -11,6 +11,8 @@
  * times put on it once, however many people are waiting, and four faces against
  * one address is the argument for doing it now.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { Link, useSearchParams } from "react-router-dom";
@@ -107,7 +109,7 @@ function PropertyCard({ group, nameFor, canWrite, onChanged }) {
     // Irreversible from this screen's point of view, and it takes the flat off
     // the site for everyone — worth one deliberate confirmation.
     const ok = window.confirm(
-      `Mark ${group.propertyId} as rented?\n\nIt comes off the site, and the ${group.waiting.length} ` +
+      `Mark ${flatCode(group.propertyId)} as rented?\n\nIt comes off the site, and the ${group.waiting.length} ` +
       `${group.waiting.length === 1 ? "person" : "people"} waiting will stop being shown here.`,
     );
     if (!ok) return;
@@ -149,7 +151,7 @@ function PropertyCard({ group, nameFor, canWrite, onChanged }) {
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.text, lineHeight: 1.3 }}>{group.title}</div>
           <div className="crm-mute crm-num" style={{ fontSize: 11, marginTop: 2 }}>
-            <span style={{ color: C.accent }}>{group.propertyId}</span>
+            <span style={{ color: C.accent }}><FlatCode id={group.propertyId} /></span>
             {listing?.area ? ` · ${listing.area}` : ""}
             {listing?.rent ? ` · ${inr(listing.rent)}` : ""}
           </div>

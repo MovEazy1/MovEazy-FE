@@ -5,6 +5,7 @@
  * and the day to follow up with a note. Everything here is kept on the
  * tenant's record for MovEazy.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useState } from "react";
 import { CalendarClock, Eye } from "lucide-react";
 import { Chip, Sheet, toast } from "./partnerUi";
@@ -27,7 +28,7 @@ export function LeadFlatsViewed({ lead, info, onChanged }) {
         <div key={f.property_id} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px", marginTop: 6 }}>
           <div className="pz-between" style={{ gap: 8, alignItems: "flex-start" }}>
             <span style={{ minWidth: 0, fontSize: 14 }}>
-              <strong>{[f.flat_type, f.area].filter(Boolean).join(" · ") || f.property_id}</strong>
+              <strong>{[f.flat_type, f.area].filter(Boolean).join(" · ") || flatCode(f.property_id)}</strong>
               <span className="pz-hint" style={{ display: "block" }}>
                 {[f.rent ? inr(f.rent) : "", f.opens > 0 ? `opened ${f.opens}×` : "", `last ${day(f.last_at)}`].filter(Boolean).join(" · ")}
               </span>

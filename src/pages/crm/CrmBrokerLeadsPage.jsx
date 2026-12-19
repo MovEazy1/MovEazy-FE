@@ -7,6 +7,7 @@
  * MovEazy's tenants who showed interest in a partner's flat on the site, sent
  * to that partner as a MovEazy lead (partner_website_leads.sql).
  */
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { QrCode } from "lucide-react";
@@ -129,7 +130,7 @@ export default function CrmBrokerLeadsPage() {
                 <tr key={i}>
                   <td style={cell}><b>{w.tenant || "—"}</b><br /><a href={waLink(w.phone, "")} target="_blank" rel="noreferrer" style={{ color: C.wa }}>{w.phone}</a></td>
                   <td style={cell}>{KIND_LABEL[w.kind] || w.kind}{w.detail ? <><br /><span style={{ color: C.textMute }}>{w.detail}</span></> : null}</td>
-                  <td style={cell}>{[w.flat_type, w.area].filter(Boolean).join(" · ")}{w.rent ? ` · ${inr(w.rent)}` : ""}<br /><span style={{ color: C.textMute }}>{w.property_id}</span></td>
+                  <td style={cell}>{[w.flat_type, w.area].filter(Boolean).join(" · ")}{w.rent ? ` · ${inr(w.rent)}` : ""}<br /><span style={{ color: C.textMute }}><FlatCode id={w.property_id} /></span></td>
                   <td style={cell}>{w.broker}<br /><span style={{ color: C.textMute }}>{w.broker_phone}</span></td>
                   <td style={cell}>{w.held ? <span style={{ color: C.gold, fontWeight: 600 }}>Held — free plan</span>
                     : <><span style={{ fontWeight: 600 }}>{w.status ? w.status.replace("_", " ") : "—"}</span>{w.last_reach_at ? <><br /><span style={{ color: C.textMute }}>reached {relTime(w.last_reach_at)}</span></> : <><br /><span style={{ color: C.coral }}>not contacted</span></>}</>}</td>
@@ -148,7 +149,7 @@ export default function CrmBrokerLeadsPage() {
             <tbody>
               {sold.map((r) => (
                 <tr key={r.id}>
-                  <td style={cell}><b>{r.property_id}</b><br />{[r.flat_type, r.area, r.rent ? inr(r.rent) : ""].filter(Boolean).join(" · ")}{r.note ? <><br /><i>“{r.note}”</i></> : null}</td>
+                  <td style={cell}><b><FlatCode id={r.property_id} /></b><br />{[r.flat_type, r.area, r.rent ? inr(r.rent) : ""].filter(Boolean).join(" · ")}{r.note ? <><br /><i>“{r.note}”</i></> : null}</td>
                   <td style={cell}>{r.by}<br /><span style={{ color: C.textMute }}>{r.by_phone}</span></td>
                   <td style={cell}>{r.lister || "MovEazy stock"}<br /><span style={{ color: C.textMute }}>{r.lister_phone}</span></td>
                   <td style={cell}>{relTime(r.created_at)}</td>

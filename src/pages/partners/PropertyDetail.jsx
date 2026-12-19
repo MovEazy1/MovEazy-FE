@@ -3,6 +3,7 @@
  * brokerage, and who to call. Contacts come from partner_property_contacts_for(),
  * which answers nothing for a listing the caller may not see or has not unlocked.
  */
+import FlatCode from "../../components/FlatCode";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -383,7 +384,7 @@ export default function PropertyDetail() {
         )}
 
         <FlatCare listing={l} mine={mine} onAddDetails={() => navigate(pp(`/property/${id}/edit`))} />
-        <p className="pz-hint" style={{ textAlign: "center" }}>{l.property_id}</p>
+        <p className="pz-hint" style={{ textAlign: "center" }}><FlatCode id={l.property_id} /></p>
       </div>
 
       {share && <ShareSheet listing={l} onClose={() => setShare(false)} />}

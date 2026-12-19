@@ -5,6 +5,7 @@
  * because the sentence "wants a second bathroom, will stretch to ₹52k" is worth
  * more than any structured field on this screen.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logView } from "../../lib/inventoryHeads";
 import {
@@ -355,7 +356,7 @@ function PropertiesShown({ client, shortlists, inventory, reactions = [], canEdi
                   {r.listing ? `${r.listing.flat_type || "Home"} · ${r.listing.area || "—"}` : r.propertyId}
                 </span>
                 <span className="crm-mute crm-num" style={{ fontSize: 10.5 }}>
-                  {r.listing ? `${inr(r.listing.rent)} · ${r.propertyId}` : "no longer in inventory"}
+                  {r.listing ? `${inr(r.listing.rent)} · ${flatCode(r.propertyId)}` : "no longer in inventory"}
                 </span>
               </div>
               <span style={{
@@ -470,7 +471,7 @@ function RequirementCard({ req, isOverride, canEdit, onChange, onReset, inferred
             </div>
             <div className="crm-mute crm-num" style={{ fontSize: 11 }}>
               {(inferred.basis ?? []).slice(0, 4)
-                .map((b) => `${SIGNAL_LABEL[b.signal] || "opened"} ${b.propertyId}`).join(" · ")}
+                .map((b) => `${SIGNAL_LABEL[b.signal] || "opened"} ${flatCode(b.propertyId)}`).join(" · ")}
             </div>
           </div>
           {canEdit && (
@@ -841,7 +842,7 @@ export default function ClientRecord({
           <p className="crm-mute" style={{ fontSize: 11.5, margin: 0 }}>
             Closed {relTime(client.closed_at)}
             {client.closed_reason ? ` · ${client.closed_reason}` : ""}
-            {client.closed_property_id ? ` · ${client.closed_property_id}` : ""}
+            {client.closed_property_id ? ` · ${flatCode(client.closed_property_id)}` : ""}
             {client.closed_rent ? ` · ${inr(client.closed_rent)}` : ""}
           </p>
         )}

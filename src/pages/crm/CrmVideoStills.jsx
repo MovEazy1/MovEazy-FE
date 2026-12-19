@@ -4,6 +4,7 @@
  * flats at a time. Each flat is read again just before saving, so one that has
  * gained a photo meanwhile is left alone. Running it again does only what's left.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useRef, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { uploadInventoryPhotos } from "../../lib/inventory";
@@ -58,9 +59,9 @@ export default function CrmVideoStills() {
         const l = list[next++];
         try {
           const n = await addStills(l);
-          setS((c) => ({ ...c, done: [...c.done, `${l.property_id} (${n})`] }));
+          setS((c) => ({ ...c, done: [...c.done, `${flatCode(l.property_id)} (${n})`] }));
         } catch (e) {
-          setS((c) => ({ ...c, failed: [...c.failed, `${l.property_id}: ${e?.message || "failed"}`] }));
+          setS((c) => ({ ...c, failed: [...c.failed, `${flatCode(l.property_id)}: ${e?.message || "failed"}`] }));
         }
       }
     };

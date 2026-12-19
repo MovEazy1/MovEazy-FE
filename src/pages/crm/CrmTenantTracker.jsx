@@ -5,6 +5,7 @@
  * then where they stand or why not — and their cards in Calls & feedback.
  * A reason typed under "Any other issue" is offered on every building after.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Btn, C, Chip } from "./crmUi";
@@ -115,7 +116,7 @@ export function TenantTrackSheet({ buildingId, flats, track, reasons, onClose, o
               <div style={row}>
                 {flats.map((x) => (
                   <Chip key={x.property_id} on={f.property_ids.includes(x.property_id)} onClick={() => toggle("property_ids", x.property_id)}>
-                    {x.unit_no || x.property_id}
+                    {x.unit_no || flatCode(x.property_id)}
                   </Chip>
                 ))}
               </div>

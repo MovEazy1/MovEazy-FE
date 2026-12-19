@@ -9,6 +9,8 @@
  * Published, over a week old, not confirmed in the last week. Ask the owner,
  * record what they said, and the row leaves until it is due again.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Btn, C, Empty, inr } from "./crmUi";
 import { whatsappUrl } from "../../lib/crmSettings";
@@ -58,10 +60,10 @@ function FollowUpRow({ listing, onAnswer, busy }) {
 
       <span style={{ minWidth: 0, flex: 1 }}>
         <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.text }}>
-          {listing.title || listing.flat_type || listing.property_id}
+          {listing.title || listing.flat_type || flatCode(listing.property_id)}
         </span>
         <span className="crm-mute crm-num" style={{ display: "block", fontSize: 11, marginTop: 2 }}>
-          <span style={{ color: C.accent }}>{listing.property_id}</span>
+          <span style={{ color: C.accent }}><FlatCode id={listing.property_id} /></span>
           {listing.area ? ` · ${listing.area}` : ""}
           {listing.rent ? ` · ${inr(listing.rent)}` : ""}
         </span>
@@ -141,7 +143,7 @@ export default function CrmPropertyFollowUp() {
   const onAnswer = async (listing, outcome) => {
     if (outcome.status) {
       const ok = window.confirm(
-        `${outcome.label}: ${listing.property_id}\n\n` +
+        `${outcome.label}: ${flatCode(listing.property_id)}\n\n` +
         "This takes the flat off the site for tenants. It stays in the CRM and can be published again.",
       );
       if (!ok) return;

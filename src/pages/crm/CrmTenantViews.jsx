@@ -6,6 +6,8 @@
  * client's record the brokers who have them, everything each did, and the
  * WhatsApp to follow up with a broker.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { Btn, C, Chip, relTime } from "./crmUi";
@@ -216,7 +218,7 @@ export function PropertyTenantViews({ propertyId, onToast }) {
         </div>
       )}
       {open && (
-        <TenantViewSheet view={open} title={`${open.client?.name || "Tenant"} · ${open.property_id}`} sub={open.client?.phone}
+        <TenantViewSheet view={open} title={`${open.client?.name || "Tenant"} · ${flatCode(open.property_id)}`} sub={open.client?.phone}
           reasons={d.reasons ?? []} onClose={() => setOpen(null)} onReasonsChange={load}
           onSaved={() => { setOpen(null); load(); onToast?.("Response saved"); }} />
       )}
@@ -236,10 +238,10 @@ export function ClientTenantViews({ clientId, clientName, onSaved }) {
     <div>
       <div className="crm-label" style={{ marginBottom: 7 }}>Properties they viewed · {views.length}</div>
       <div style={{ display: "grid", gap: 6 }}>
-        {views.map((v) => <TenantViewRow key={v.id} v={v} title={v.property_id} sub={propertyLine(v.property)} onOpen={setOpen} />)}
+        {views.map((v) => <TenantViewRow key={v.id} v={v} title={<FlatCode id={v.property_id} />} sub={propertyLine(v.property)} onOpen={setOpen} />)}
       </div>
       {open && (
-        <TenantViewSheet view={open} title={`${clientName || "Tenant"} · ${open.property_id}`} sub={propertyLine(open.property)}
+        <TenantViewSheet view={open} title={`${clientName || "Tenant"} · ${flatCode(open.property_id)}`} sub={propertyLine(open.property)}
           reasons={d.reasons ?? []} onClose={() => setOpen(null)} onReasonsChange={load}
           onSaved={() => { setOpen(null); load(); onSaved?.(); }} />
       )}

@@ -15,6 +15,10 @@
  * and the table's own cells still use crmUi's copies.
  */
 
+import { listingIdIn } from "../../lib/flatCodes";
+
+export { listingIdIn };
+
 const inr = (n) =>
   Number.isFinite(Number(n)) && Number(n) > 0 ? `₹${Number(n).toLocaleString("en-IN")}` : "—";
 
@@ -43,24 +47,6 @@ export function matchesFilters(listing, filters = {}) {
     const picked = filters[col.key];
     return !picked || picked.size === 0 || picked.has(col.of(listing));
   });
-}
-
-/**
- * A listing id inside whatever was typed — "MZ-FQ5U48" on its own, or the
- * link it came in, "https://www.moveazy.co.in/property/MZ-FQ5U48?utm_…".
- *
- * Agents find a listing by pasting the link somebody sent them. The search
- * used to look for the whole pasted text inside the row, and no row contains
- * a URL — so every pasted link read "No listings match that" and the flat
- * looked as if it were missing from the CRM.
- */
-export function listingIdIn(query) {
-  const s = String(query ?? "");
-  // The internal id (MZ-FQ5U48) or the human code (BLR-HSR-00142, BLR-00142,
-  // AE-DXB-JLT-00007) — on their own or inside a pasted link.
-  const m = /\bMZ-[A-Z0-9]{4,}\b/i.exec(s)
-    || /\b(?:[A-Z]{2}-)?[A-Z]{2,4}(?:-[A-Z0-9]{2,6})?-\d{4,}\b/i.exec(s);
-  return m ? m[0].toUpperCase() : "";
 }
 
 /** Does this row answer the search box? `brokers`: chainSearchText of everyone in its chain. */

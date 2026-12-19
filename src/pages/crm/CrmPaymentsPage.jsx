@@ -9,6 +9,8 @@
  * Both transitions call Postgres functions rather than updating the row, so the
  * rule holds even for someone talking to the database directly.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCrm } from "./CrmShell";
@@ -113,7 +115,7 @@ function SplitSheet({ client, shares, actorEmail, onClose, onSaved }) {
     }
   };
   return (
-    <SideSheet title={`Brokerage · ${client.name || client.closed_property_id || "deal"}`} onClose={onClose}
+    <SideSheet title={`Brokerage · ${client.name || flatCode(client.closed_property_id) || "deal"}`} onClose={onClose}
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={busy || problems.length > 0} onClick={save}>{busy ? "Saving…" : "Save"}</Btn></>}>
       {client.payment_status === "approved" && (
         <p style={{ margin: 0, fontSize: 12, color: C.gold, fontWeight: 600 }}>This payment is approved. Your change is kept in the client&rsquo;s history.</p>
@@ -293,7 +295,7 @@ export default function CrmPaymentsPage() {
                             {c.name || c.email || "Unnamed"}
                           </button>
                         </td>
-                        <td className="crm-num" style={{ color: C.accent }}>{c.closed_property_id || "—"}</td>
+                        <td className="crm-num" style={{ color: C.accent }}>{c.closed_property_id ? <FlatCode id={c.closed_property_id} /> : "—"}</td>
                         <td className="crm-num">{inr(c.closed_rent)}</td>
                         <td>
                           <MoneyCell client={c} shares={sharesOf.get(c.id) ?? []} canEdit={canEdit} isSuper={isSuper} busy={busy === c.id}

@@ -34,14 +34,7 @@ export async function fetchFlatChain(propertyId) {
   return (data ?? []).map(item);
 }
 
-/** The flat behind an MZ- id or its code (BLR-HSR-00142), or "" when there is none. */
-export async function findFlatId(typed) {
-  const id = String(typed || "").trim().toUpperCase();
-  if (!/^[A-Z0-9-]{4,30}$/.test(id) || !isSupabaseConfigured || !supabase) return "";
-  const { data, error } = await supabase.from("inventory").select("property_id").or(`property_id.eq.${id},code.eq.${id}`).limit(1);
-  if (error) throw error;
-  return data?.[0]?.property_id ?? "";
-}
+export { findFlatId } from "./flatCodes";
 
 /** property_id → its chain, for every flat that has one. */
 export async function fetchChainMap() {

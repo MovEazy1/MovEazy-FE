@@ -3,6 +3,7 @@
  * happened. A quote at or above the approval limit waits here for the owner's
  * yes or no; the ops team's internal notes never reach this screen.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarClock, IndianRupee, Phone, UserRound } from "lucide-react";
@@ -71,7 +72,7 @@ export default function RequestDetail() {
           <span className="oz-svc-ic"><ServiceIcon id={r.service_id} category={r.category} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: 20 }}>{r.title}</h2>
-            <div className="oz-meta">{p ? propertyName(p) : r.property_id}{others.length ? ` + ${others.length} more` : ""}</div>
+            <div className="oz-meta">{p ? propertyName(p) : flatCode(r.property_id)}{others.length ? ` + ${others.length} more` : ""}</div>
             <div className="oz-hint">Raised {fmtDate(r.created_at)}</div>
           </div>
           <Pill tone={st.tone}>{st.label}</Pill>
@@ -136,7 +137,7 @@ export default function RequestDetail() {
         </div>
 
         <a className="oz-btn" style={{ width: "100%", marginBottom: 10 }} target="_blank" rel="noreferrer"
-          href={teamWa(`Hi MovEazy, about my request "${r.title}" for ${p ? propertyName(p) : r.property_id} — `)}>
+          href={teamWa(`Hi MovEazy, about my request "${r.title}" for ${p ? propertyName(p) : flatCode(r.property_id)} — `)}>
           <WhatsAppIcon /> Message MovEazy about this
         </a>
         {!done && (

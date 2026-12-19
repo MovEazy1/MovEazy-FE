@@ -17,6 +17,7 @@
  * screen closes. "Save" keeps the list on the client as a draft; "Save & send"
  * opens WhatsApp with its link, exactly as the Matches pane's send did.
  */
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronDown, ChevronUp, X } from "lucide-react";
@@ -100,7 +101,7 @@ function Card({ match, inList, passed, canWrite, onAdd, onPass, onUndoPass, onOp
             {inr(listing.rent)}{listing.deposit ? ` · dep ${inr(listing.deposit)}` : ""}
             {listing.furnishing ? ` · ${listing.furnishing}` : ""}
           </div>
-          <div className="crm-mute crm-num" style={{ fontSize: 10.5 }}>{listing.property_id}</div>
+          <div className="crm-mute crm-num" style={{ fontSize: 10.5 }}><FlatCode id={listing.property_id} /></div>
         </div>
       </div>
       {reasons.length > 0 && (

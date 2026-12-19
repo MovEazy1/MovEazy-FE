@@ -5,6 +5,7 @@
  * with how their likes and dislikes have moved it since (rental_guide_areas.sql).
  * Nothing shows for someone who never used the guide and hasn't reacted to a flat.
  */
+import FlatCode from "../../components/FlatCode";
 import { useEffect, useState } from "react";
 import { C, relTime } from "./crmUi";
 import { fetchCrmGuideProfile } from "../../lib/guide/guideApi";
@@ -84,7 +85,7 @@ export default function ClientGuideAnswers({ clientId }) {
             <span key={i} style={{ fontSize: 12 }}>
               <span style={{ color: C.textMute }}>{relTime(h.at)} · </span>
               {h.kind === "learned"
-                ? <>{h.reaction === "like" ? "Liked" : "Disliked"} {h.property_id}{h.reasons?.length ? ` (${h.reasons.join(", ")})` : ""} · {SOURCE[h.source] || h.source}: {Object.entries(h.changed || {}).slice(0, 4).map(([k, [a, b]]) => `${factorLabel(k)} ${a}→${b}`).join(", ")}</>
+                ? <>{h.reaction === "like" ? "Liked" : "Disliked"} <FlatCode id={h.property_id} />{h.reasons?.length ? ` (${h.reasons.join(", ")})` : ""} · {SOURCE[h.source] || h.source}: {Object.entries(h.changed || {}).slice(0, 4).map(([k, [a, b]]) => `${factorLabel(k)} ${a}→${b}`).join(", ")}</>
                 : h.kind === "preset" ? "Answered what matters in the guide" : "Edited their weightage"}
             </span>
           ))}

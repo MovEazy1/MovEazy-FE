@@ -11,6 +11,8 @@
  * or one more than 20% over their budget (lib/curation.js). Open shows the flat
  * here (PropertyQuickView), and Open and Sold out work while picking a set too.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useMemo, useState } from "react";
 import { matchRequirementToListings } from "../../lib/inventoryMatch";
 import {
@@ -100,7 +102,7 @@ function MatchCard({
           {listing.flat_type || "Home"} · {listing.area || "—"}
         </span>
         <span className="crm-mute crm-num" style={{ fontSize: 11 }}>
-          {inr(listing.rent)} · {listing.property_id} · {listing.furnishing || "—"}
+          {inr(listing.rent)} · <FlatCode id={listing.property_id} /> · {listing.furnishing || "—"}
         </span>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
@@ -247,7 +249,7 @@ export default function MatchesPane({
       });
       await logActivity(client.id, {
         type: "whatsapp",
-        body: `Sent ${match.listing.property_id} (${match.score}% match)`,
+        body: `Sent ${flatCode(match.listing.property_id)} (${match.score}% match)`,
         meta: { property_id: match.listing.property_id, score: match.score },
         actorEmail,
       });

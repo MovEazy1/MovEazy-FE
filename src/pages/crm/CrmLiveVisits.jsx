@@ -4,6 +4,8 @@
  * Meeting spot shared → Tenant on the way → Visit done, with both answers, and
  * a live map of both while it's on.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode, isFlat, listingIdIn } from "../../lib/flatCodes";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { Link } from "react-router-dom";
@@ -42,8 +44,9 @@ function NewVisitForm({ partners, onSaved, onCancel, say, preset = null }) {
   }, [cq, clients, activeClients]);
   const flatHits = useMemo(() => {
     const n = pq.trim().toLowerCase();
+    const ref = listingIdIn(pq);
     if (!n) return [];
-    return (inventory ?? []).filter((i) => i.status === "published" && `${i.property_id} ${i.title} ${i.area}`.toLowerCase().includes(n)).slice(0, 8);
+    return (inventory ?? []).filter((i) => i.status === "published" && (isFlat(i, ref) || `${i.property_id} ${flatCode(i)} ${i.title} ${i.area}`.toLowerCase().includes(n))).slice(0, 8);
   }, [pq, inventory]);
   const client = (clients ?? []).find((c) => c.id === f.client_id) || preset?.client;
   const flat = (inventory ?? []).find((i) => i.property_id === f.property_id) || preset?.flat;
@@ -73,10 +76,10 @@ function NewVisitForm({ partners, onSaved, onCancel, say, preset = null }) {
       {!preset && (
         <div style={row}>
           <span className="crm-label">Flat</span>
-          {flat ? <span style={{ fontSize: 12.5 }}>{flat.title || flat.property_id} · {flat.area} <Btn sm onClick={() => setF({ ...f, property_id: "" })}>Change</Btn></span> : (
+          {flat ? <span style={{ fontSize: 12.5 }}>{flat.title || flatCode(flat.property_id)} · {flat.area} <Btn sm onClick={() => setF({ ...f, property_id: "" })}>Change</Btn></span> : (
             <>
-              <input className="crm-input" placeholder="Search flat id, title or area" value={pq} onChange={(e) => setPq(e.target.value)} aria-label="Search flat" />
-              {flatHits.map((i) => <Btn key={i.property_id} sm onClick={() => { setF({ ...f, property_id: i.property_id }); setPq(""); }}>{i.property_id} · {i.title || i.flat_type} · {i.area}{i.rent ? ` · ${inr(i.rent)}` : ""}</Btn>)}
+              <input className="crm-input" placeholder="Search flat code, title or area" value={pq} onChange={(e) => setPq(e.target.value)} aria-label="Search flat" />
+              {flatHits.map((i) => <Btn key={i.property_id} sm onClick={() => { setF({ ...f, property_id: i.property_id }); setPq(""); }}><FlatCode id={i.property_id} /> · {i.title || i.flat_type} · {i.area}{i.rent ? ` · ${inr(i.rent)}` : ""}</Btn>)}
             </>
           )}
         </div>

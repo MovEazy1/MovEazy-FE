@@ -3,6 +3,7 @@
  * left out (no rent records in V1); the tiles are Tenants, Find a Tenant,
  * Repairs and Increase Rent instead.
  */
+import FlatCode from "../../components/FlatCode";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -196,7 +197,7 @@ export default function PropertyDetail() {
             </Link>
           ))}
         </div>
-        <p className="oz-hint" style={{ textAlign: "center" }}>{p.property_id}</p>
+        <p className="oz-hint" style={{ textAlign: "center" }}><FlatCode id={p.property_id} /></p>
       </div>
 
       {menu && (

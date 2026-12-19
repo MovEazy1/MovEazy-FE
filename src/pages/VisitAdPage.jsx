@@ -25,8 +25,9 @@
  *   Lead                the first mobile from this browser (RequirePhoneFirst → saveLead)
  *   Schedule            a visit booked (bookAdVisit)
  */
+import { findFlatId, listingIdIn } from "../lib/flatCodes";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, Bath, BedDouble, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, Compass, MapPin, Phone, Ruler, Sofa, X } from "lucide-react";
 import { MediaItem, listingMedia } from "./partners/partnerMedia";
 import { useSnapTrack } from "../hooks/useSnapTrack";
@@ -56,7 +57,26 @@ const short = (n) => {
 /** A building's code (H33PSH) rather than a property id (MZ-…): /visit/<code> was the building ad page first. */
 const isBuildingCode = (s) => /^[A-HJ-NP-Z2-9]{6}$/.test(s);
 
-export default function VisitAdPage({ kind: asked = "flat" }) {
+/**
+ * /visit/BLR-HSR-00142: the ads, bookings and counts go by the flat's id, so a
+ * link made with its code opens the same page under the id, its utm kept.
+ */
+export default function VisitAdPage(props) {
+  const { id = "" } = useParams();
+  const { search } = useLocation();
+  const code = props.kind !== "building" && !/^MZ-/i.test(id) && listingIdIn(id);
+  const [to, setTo] = useState("");
+  useEffect(() => {
+    if (!code) return undefined;
+    let live = true;
+    findFlatId(code).catch(() => "").then((pid) => { if (live) setTo(pid || "none"); });
+    return () => { live = false; };
+  }, [code]);
+  if (!code || to === "none") return <AdPage {...props} />;
+  return to ? <Navigate to={`/visit/${to}${search}`} replace /> : null;
+}
+
+function AdPage({ kind: asked = "flat" }) {
   const { id, code } = useParams();
   const raw = String(asked === "building" ? code : id || "").trim().toUpperCase();
   const kind = asked === "flat" && isBuildingCode(raw) ? "building" : asked;

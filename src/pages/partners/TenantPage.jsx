@@ -9,6 +9,7 @@
  * Their own clients and MovEazy's alike (lib/partnerTenants.js,
  * lib/partnerMatcher.js). Opening it marks their new likes as seen.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlarmClock, CalendarClock, Check, ChevronRight, Heart, Pencil, Phone, RotateCcw, Sparkles, X } from "lucide-react";
@@ -318,7 +319,7 @@ export default function TenantPage() {
                 <div key={lk.property_id} className="mt-liked" style={{ borderTop: i ? "1px solid var(--line)" : 0 }}>
                   <Link to={pp(`/property/${lk.property_id}`)} className="mt-thumb">{l && <SmartListingImage listing={l} thumb />}</Link>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <strong style={{ display: "block", fontSize: 14.5 }}>{l ? flatLine(l) : lk.property_id}</strong>
+                    <strong style={{ display: "block", fontSize: 14.5 }}>{l ? flatLine(l) : flatCode(lk.property_id)}</strong>
                     {!l ? <span className="pz-hint">No longer available</span>
                       : v ? <span className="mt-visit"><CalendarClock size={13} /> Visit · {visitLabel(v.visit_at)}</span>
                         : <span className="pz-hint">Liked {new Date(lk.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>}

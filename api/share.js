@@ -195,10 +195,14 @@ export async function teamListRead(token) {
 export default async function handler(req) {
   const url = new URL(req.url);
   const kind = url.searchParams.get("kind") || "";
-  const id = url.searchParams.get("id") || "";
+  let id = url.searchParams.get("id") || "";
   // A person (a QR scan, a tap on a shared link) gets the app at once, with
   // what the page will ask for first already in it.
   const robot = isPreviewRobot(req.headers.get("user-agent"));
+  // /visit/BLR-HSR-00142: a preview card for a flat's code too (a person's app goes to its id itself).
+  if (robot && kind === "visit" && /^[A-Z0-9]{2,4}(-[A-Z0-9]{2,6}){0,2}-\d{4,}$/i.test(id)) {
+    id = (await rpc("property_id_for", { p_ref: id }).catch(() => null)) || id;
+  }
   // /visit/<code> is a building too (6 letters), as the app reads it.
   const read = kind === "visit" && !/^MZ-/i.test(id) ? PAGE_READS["visit-b"] : PAGE_READS[kind];
   // A broker's page is drawn from what anyone may see; the app makes its own

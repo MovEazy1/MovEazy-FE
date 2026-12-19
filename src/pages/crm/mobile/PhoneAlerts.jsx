@@ -4,6 +4,8 @@
  * called, and the queue counts — each opens its list right here (?show=).
  * Read on open and every hour (crm_mobile.sql).
  */
+import FlatCode from "../../../components/FlatCode";
+import { flatCode } from "../../../lib/flatCodes";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCrm } from "../CrmShell";
@@ -133,8 +135,8 @@ function LikedList({ rows }) {
                 ? <img src={r.cover_image_url} alt="" width="56" height="56" loading="lazy" style={{ borderRadius: 9, objectFit: "cover", flex: "none" }} />
                 : <span style={{ width: 56, height: 56, borderRadius: 9, background: C.surfaceAlt, flex: "none" }} />}
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700 }}>{flatLine(r) || r.property_id}</div>
-                <div className="crm-ph-meta">{r.flat_broker ? `Partner flat · ${r.flat_broker_name || "a partner"}` : "MovEazy flat"} · {r.property_id}</div>
+                <div style={{ fontSize: 13, fontWeight: 700 }}>{flatLine(r) || flatCode(r.property_id)}</div>
+                <div className="crm-ph-meta">{r.flat_broker ? `Partner flat · ${r.flat_broker_name || "a partner"}` : "MovEazy flat"} · <FlatCode id={r.property_id} /></div>
               </div>
             </div>
             <ContactButtons phone={r.phone} label={r.name} text={likedMessage(r)} />

@@ -8,6 +8,7 @@
  * Instant visit: the owner can let tenants who scan walk in right away, with
  * a POC who shows the flats. Tenants get the POC only after signing in.
  */
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -395,7 +396,7 @@ function AddFlatSheet({ loose, busy, onClose, onNew, onAdd }) {
               {loose.map((p) => (
                 <button key={p.property_id} type="button" className={`bd-pick${pick === p.property_id ? " on" : ""}`} onClick={() => setPick(p.property_id)}>
                   <span className="bd-radio">{pick === p.property_id && <Check size={13} />}</span>
-                  <span style={{ flex: 1, textAlign: "left" }}><b>{bhk(p)} · {p.area}</b><br /><small className="oz-meta">{p.rent ? `${inr(p.rent)} / month` : ""} · {p.property_id}</small></span>
+                  <span style={{ flex: 1, textAlign: "left" }}><b>{bhk(p)} · {p.area}</b><br /><small className="oz-meta">{p.rent ? `${inr(p.rent)} / month` : ""} · <FlatCode id={p.property_id} /></small></span>
                 </button>
               ))}
             </div>

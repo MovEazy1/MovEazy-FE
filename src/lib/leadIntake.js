@@ -18,6 +18,7 @@
  * security-definer RPC, because the visitor has no session and cannot write to
  * a table directly. localStorage is the cache; the database is the record.
  */
+import { flatId } from "./flatCodes";
 import { trackPixel, trackPixelOnce } from "./metaPixel";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { anonId } from "./sessionSync";
@@ -170,7 +171,7 @@ export async function saveLead(patch = {}) {
         ? { source: touch.source, medium: touch.medium, campaign: touch.campaign, content: touch.content }
         : null,
       p_lead_type: patch.leadType ?? null,
-      p_property_id: patch.propertyId ?? null,
+      p_property_id: patch.propertyId ? flatId(patch.propertyId) : null,
     });
   } catch {
     /* kept locally; the next step's save carries the same fields again */

@@ -18,6 +18,7 @@ const PAGE = {
 const lead = { phone: "" };
 const booked = vi.fn(async ({ slotAt }) => ({ id: "v1", slot_at: slotAt, moved: false }));
 vi.mock("../lib/visitAds", async (orig) => ({ ...(await orig()), fetchAdPage: vi.fn(async () => PAGE), bookAdVisit: (...a) => booked(...a) }));
+vi.mock("../lib/flatCodes", async (orig) => ({ ...(await orig()), findFlatId: async (c) => (c === "BLR-HSR-00142" ? "MZ-1" : "") }));
 vi.mock("../lib/leadIntake", () => ({ leadSnapshot: () => ({ ...lead }) }));
 vi.mock("../lib/flatInsights", () => ({ recordFlatView: vi.fn() }));
 vi.mock("../lib/buildings", async (orig) => ({ ...(await orig()), recordBuildingView: vi.fn() }));
@@ -48,6 +49,15 @@ async function mount(path = "/visit/MZ-1?utm_source=facebook&utm_campaign=MZ-1")
 const button = (el, re) => [...el.querySelectorAll("button")].find((b) => re.test(b.textContent));
 
 describe("Visit ad page", () => {
+  it("a link with the flat's code opens the same page by its id", async () => {
+    const { fetchAdPage } = await import("../lib/visitAds");
+    fetchAdPage.mockClear();
+    const el = await mount("/visit/BLR-HSR-00142?utm_source=facebook");
+    await act(async () => {});
+    expect(fetchAdPage).toHaveBeenCalledWith("flat", "MZ-1");
+    expect(el.textContent).toContain("₹25,000");
+  });
+
   it("photos, details and one button — no links away", async () => {
     const el = await mount();
     expect(el.textContent).toContain("2 BHK · Semi-furnished");

@@ -7,6 +7,7 @@
  * in a society it keeps its own owner, and the building's partner broker gets
  * it on the building's QR and in their visit requests.
  */
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2, Check, Plus, X } from "lucide-react";
@@ -43,8 +44,8 @@ export default function CrmBuildingPicker({ listing, buildings, onDone, onToast 
     try {
       await setCrmFlatBuilding(listing.property_id, b ? b.id : null, null, b ? unitNo.trim() : null);
       onToast(b
-        ? `${listing.property_id} is now in ${b.name}${b.kind === "society" ? " (keeps its own owner)" : b.owner_joined ? " — and in its owner's app" : ""}`
-        : `${listing.property_id} taken out of ${current?.name || "its building"}`);
+        ? `${flatCode(listing.property_id)} is now in ${b.name}${b.kind === "society" ? " (keeps its own owner)" : b.owner_joined ? " — and in its owner's app" : ""}`
+        : `${flatCode(listing.property_id)} taken out of ${current?.name || "its building"}`);
       setOpen(false);
       await onDone?.();
     } catch (e) {

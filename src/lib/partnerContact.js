@@ -10,6 +10,7 @@
  *                           gets the flat and the visit wanted in the message.
  *   a MovEazy flat          its POC (owner, tenant or broker), address and all.
  */
+import { flatCode } from "./flatCodes";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { bhkLabel, inr, partnerPropertyLink } from "./partners";
 
@@ -38,7 +39,7 @@ export function contactMessage(l, contact, { partnerName = "", agency = "", visi
   const what = `${bhkLabel(l)} in ${l?.area || "Bengaluru"}${Number(l?.rent) > 0 ? ` (${inr(l.rent)}/month)` : ""}`;
   const me = [partnerName, agency].filter(Boolean).join(", ");
   const visit = visitAt ? slotLabel(visitAt) : "";
-  const link = partnerPropertyLink(l?.property_id);
+  const link = partnerPropertyLink(flatCode(l));
   if (contact?.role === "moveazy") {
     return [
       "Hi MovEazy, visit request from a MovEazy partner.",

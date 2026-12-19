@@ -51,7 +51,7 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
       try {
         const id = await findFlatId(typed);
         if (id) next = await fetchFlatChain(id);
-        note = !id ? "No flat with this ID yet." : next.length ? "From the flat. Changes here are for this deal only." : "No brokers saved on this flat.";
+        note = !id ? "No flat with this code yet." : next.length ? "From the flat. Changes here are for this deal only." : "No brokers saved on this flat.";
       } catch {
         note = "Couldn't load the flat's brokers. They are still used for the split.";
       }
@@ -77,8 +77,8 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label" title="The MZ- flat ID shows the building and owner contact on their moved-in page">Flat ID</span>
-              <input className="crm-input" value={propertyId} placeholder="MZ-XXXXXX"
+              <span className="crm-label" title="The flat code (or old MZ- ID) shows the building and owner contact on their moved-in page">Flat code</span>
+              <input className="crm-input" value={propertyId} placeholder="BLR-HSR-00142"
                 onChange={(e) => typeFlat(e.target.value.toUpperCase())} />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -105,7 +105,7 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
               {chainNote && <span className="crm-mute" style={{ fontSize: 11 }}>{chainNote}</span>}
               {chain
                 ? <BrokerChainEditor chain={chain} onChange={setChain} total={brokerage} actorEmail={crm?.access?.email ?? ""} />
-                : !chainNote && <span className="crm-mute" style={{ fontSize: 11.5 }}>Enter the Flat ID to see its brokers. Without one, all of it is MovEazy&rsquo;s.</span>}
+                : !chainNote && <span className="crm-mute" style={{ fontSize: 11.5 }}>Enter the flat code to see its brokers. Without one, all of it is MovEazy&rsquo;s.</span>}
             </div>
           )}
           {referred && (

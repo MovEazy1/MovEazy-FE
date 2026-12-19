@@ -12,6 +12,7 @@
  * site will show it). Any CRM user changes the Steal Deals (and adds a flat from
  * Properties); Deal of the Day needs crm.properties.write. The database checks.
  */
+import { flatCode, isFlat, listingIdIn } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarCheck, Copy, Eye, Flame, Heart, Link2, Plus, X } from "lucide-react";
@@ -51,16 +52,17 @@ function FlatPicker({ kind = null, exclude = [], onPick, onClose, city }) {
   const [q, setQ] = useState("");
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
+    const ref = listingIdIn(q);
     return (inventory ?? [])
       .filter((r) => (r.city || "Bengaluru") === city)
       .filter((r) => r.status === "published" && !exclude.includes(r.property_id) && (!kind || dealKind(r.flat_type) === kind))
-      .filter((r) => !needle || `${r.property_id} ${r.title} ${r.area} ${r.flat_type}`.toLowerCase().includes(needle));
+      .filter((r) => !needle || (ref && isFlat(r, ref)) || `${r.property_id} ${flatCode(r)} ${r.title} ${r.area} ${r.flat_type}`.toLowerCase().includes(needle));
   }, [inventory, q, kind, exclude, city]);
   return (
     <div style={{ ...card, padding: 12, display: "grid", gap: 8 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <input className="crm-input" autoFocus style={{ flex: 1, minWidth: 0 }} value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder={`Search live ${kind ? dayKindLabel(kind) + " " : ""}flats: id, title, area…`} aria-label="Search flats" />
+          placeholder={`Search live ${kind ? dayKindLabel(kind) + " " : ""}flats: code, title, area…`} aria-label="Search flats" />
         <Btn sm onClick={onClose}><X size={14} /></Btn>
       </div>
       <span className="crm-mute" style={{ fontSize: 11.5 }}>{rows.length} live flat{rows.length === 1 ? "" : "s"}{q.trim() ? " match" : ""} — scroll for all of them</span>
@@ -70,8 +72,8 @@ function FlatPicker({ kind = null, exclude = [], onPick, onClose, city }) {
             style={{ display: "flex", gap: 10, alignItems: "center", textAlign: "left", padding: 6 }}>
             <Thumb src={r.cover_image_url || (r.images ?? [])[0]} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ fontSize: 13 }}>{r.title || r.property_id}</b>
-              <span className="crm-mute" style={{ display: "block", fontSize: 11.5 }}>{[r.property_id, r.flat_type, r.area, r.rent ? inr(r.rent) : ""].filter(Boolean).join(" · ")}</span>
+              <b style={{ fontSize: 13 }}>{r.title || flatCode(r.property_id)}</b>
+              <span className="crm-mute" style={{ display: "block", fontSize: 11.5 }}>{[flatCode(r.property_id), r.flat_type, r.area, r.rent ? inr(r.rent) : ""].filter(Boolean).join(" · ")}</span>
             </span>
             <Plus size={15} />
           </button>
@@ -222,8 +224,8 @@ function DayStats() {
               return (
                 <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", paddingLeft: 8 }}>
                   <span style={{ flex: "1 1 260px", minWidth: 0, fontSize: 12.5 }}>
-                    <b>{r?.title || f.property_id}</b>
-                    <span className="crm-mute"> · {[f.property_id, r?.flat_type, r?.area].filter(Boolean).join(" · ")}</span>
+                    <b>{r?.title || flatCode(f.property_id)}</b>
+                    <span className="crm-mute"> · {[flatCode(f.property_id), r?.flat_type, r?.area].filter(Boolean).join(" · ")}</span>
                   </span>
                   <FlatNumbers n={f} open={who === id} onWho={() => setWho(who === id ? "" : id)} />
                   {who === id && <DealPeople deal="day" k={day} pid={f.property_id} />}
@@ -339,10 +341,10 @@ function StealTab({ canEdit, say, city }) {
               <b className="crm-mute" style={{ width: 22, fontSize: 12 }}>{i + 1}</b>
               <Thumb src={x.cover} />
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{x.title || x.property_id}
+                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{x.title || flatCode(x.property_id)}
                   {x.status !== "published" && <span style={{ marginLeft: 8, color: "#B91C1C", fontSize: 11.5, fontWeight: 800 }}>{x.status === "rented" ? "RENTED" : x.status.toUpperCase()}</span>}
                 </div>
-                <div className="crm-mute" style={{ fontSize: 11.5 }}>{[x.property_id, x.flat_type, x.area, x.rent ? inr(x.rent) : ""].filter(Boolean).join(" · ")}</div>
+                <div className="crm-mute" style={{ fontSize: 11.5 }}>{[flatCode(x.property_id), x.flat_type, x.area, x.rent ? inr(x.rent) : ""].filter(Boolean).join(" · ")}</div>
                 <div style={{ fontSize: 11.5, color: x.reason ? C.accent : C.textMute }}>{x.reason || "No below-average comparison — the card shows its best facts"}</div>
               </div>
               <FlatNumbers n={st.cell(week, x.property_id)} open={who === x.property_id} onWho={() => setWho(who === x.property_id ? "" : x.property_id)} />
@@ -417,7 +419,7 @@ function DayTab({ canEdit, say, city }) {
                     <td key={k.id} style={td}>
                       {x ? (
                         <div style={{ opacity: own ? 1 : 0.5 }}>
-                          <div style={{ fontWeight: 700, fontSize: 12.5 }}>{x.title || x.property_id}</div>
+                          <div style={{ fontWeight: 700, fontSize: 12.5 }}>{x.title || flatCode(x.property_id)}</div>
                           <div className="crm-mute" style={{ fontSize: 11 }}>
                             {[x.area, x.rent ? inr(x.rent) : "", x.status === "rented" ? "RENTED" : ""].filter(Boolean).join(" · ")}
                             {!own && " · rolls over"}

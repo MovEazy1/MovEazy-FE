@@ -11,6 +11,7 @@
  *            in their city, nearest to their budget and area first.
  *   days     what the team did on each day, newest day first.
  */
+import { flatCode, isFlat, listingIdIn } from "./flatCodes";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { scoreMatch } from "./inventoryMatch";
 import { flatPool, poolOf } from "./crmPriority";
@@ -191,10 +192,11 @@ export function searchFlats({ flats, city, query, limit = 30 }) {
   const words = String(query || "").toLowerCase().replace(/(\d)\s*bhk/g, "$1bhk").split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const out = [];
+  const ref = listingIdIn(query);
   for (const l of flats) {
     if (l.status !== "published" || (city && (l.city || "Bengaluru") !== city)) continue;
-    const hay = `${l.property_id} ${l.area || ""} ${(l.flat_type || "").replace(/\s+/g, "")} ${l.flat_type || ""} ${l.title || ""} ${l.rent || ""} ${l.furnishing || ""}`.toLowerCase();
-    if (words.every((w) => hay.includes(w))) out.push(l);
+    const hay = `${l.property_id} ${flatCode(l)} ${l.area || ""} ${(l.flat_type || "").replace(/\s+/g, "")} ${l.flat_type || ""} ${l.title || ""} ${l.rent || ""} ${l.furnishing || ""}`.toLowerCase();
+    if ((ref && isFlat(l, ref)) || words.every((w) => hay.includes(w))) out.push(l);
     if (out.length >= limit) break;
   }
   return out;

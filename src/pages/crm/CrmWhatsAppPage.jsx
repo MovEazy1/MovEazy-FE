@@ -14,6 +14,7 @@
  *
  * A message can also be pasted here (with its photos) and read the same way.
  */
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ExternalLink, ImagePlus, RefreshCw, Trash2 } from "lucide-react";
@@ -83,7 +84,7 @@ function DraftRow({ d, canWrite, onReview, onDismiss, onRented }) {
           <div style={{ marginTop: 8, display: "grid", gap: 6 }}>
             {d.candidates?.length ? d.candidates.map((c) => (
               <div key={c.property_id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12.5 }}>
-                <a href={`/crm/properties/${c.property_id}/edit`} target="_blank" rel="noreferrer" style={{ color: C.accent, fontWeight: 600 }}>{c.property_id}</a>
+                <a href={`/crm/properties/${c.property_id}/edit`} target="_blank" rel="noreferrer" style={{ color: C.accent, fontWeight: 600 }}><FlatCode id={c.property_id} /></a>
                 <span>{[c.title, c.area, inr(c.rent)].filter(Boolean).join(" · ")}</span>
                 {canWrite && <Btn sm onClick={() => onRented(d, c.property_id)}>Mark rented</Btn>}
               </div>
@@ -92,7 +93,7 @@ function DraftRow({ d, canWrite, onReview, onDismiss, onRented }) {
         )}
         {d.status !== "pending" && (
           <div style={{ fontSize: 12, marginTop: 4 }}>
-            {DONE[d.status]}{d.property_id ? <> · <a href={`/crm/properties/${d.property_id}/edit`} style={{ color: C.accent }}>{d.property_id}</a></> : ""}
+            {DONE[d.status]}{d.property_id ? <> · <a href={`/crm/properties/${d.property_id}/edit`} style={{ color: C.accent }}><FlatCode id={d.property_id} /></a></> : ""}
             {d.decided_by ? ` · ${d.decided_by.split("@")[0]}` : ""} {relTime(d.decided_at)}
           </div>
         )}

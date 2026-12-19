@@ -15,6 +15,8 @@
  * Needs MovEazy-BE/supabase/crm_visits_access.sql. Without it visit_bookings
  * has no staff read policy and this page is simply empty.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "./crmCityFilter";
 import { useNavigate } from "react-router-dom";
@@ -187,7 +189,7 @@ export default function CrmVisitsPage() {
           if (!dueReminder && !dueConfirm && r.state !== "unscheduled") return false;
         }
         if (!needle) return true;
-        return [r.name, r.phone, r.booking.property_id, r.listing?.area, r.listing?.title]
+        return [r.name, r.phone, r.booking.property_id, flatCode(r.booking.property_id), r.listing?.area, r.listing?.title]
           .join(" ").toLowerCase().includes(needle);
       });
   }, [all, clientByUser, clientById, profileByUser, listingById, filter, q, now, cf]);
@@ -323,7 +325,7 @@ export default function CrmVisitsPage() {
         {showClient && r.client && <FollowUpActions client={r.client} />}
         {showProperty && (
           <span className="crm-num" style={{ fontSize: 11.5, color: C.accent }}>
-            {b.building ? b.building.name : b.property_id}
+            {b.building ? b.building.name : <FlatCode id={b.property_id} />}
             {r.listing?.area || b.building?.area ? <span className="crm-mute"> · {r.listing?.area || b.building.area}</span> : null}
           </span>
         )}

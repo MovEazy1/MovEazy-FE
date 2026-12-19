@@ -11,6 +11,7 @@
  *                        the audit log.
  * Needs crm.properties.write; the database checks it again.
  */
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Btn, C, Chip, Empty, Loading, inr, relTime, shortDate } from "./crmUi";
@@ -175,7 +176,7 @@ function Detail({ id }) {
           <thead><tr><th style={th}>Flat</th><th style={th}>Rent</th><th style={th}>Status</th><th style={th}>Owner</th><th style={th}>Photos</th><th style={th}>Added by</th><th style={th} /></tr></thead>
           <tbody>{flats.map((f) => (
             <tr key={f.property_id}>
-              <td style={cell}><b>{f.label}</b> <span className="crm-mute">{f.bhk} · {f.furnishing}</span><div className="crm-mute" style={{ fontSize: 11 }}>{f.property_id}</div>
+              <td style={cell}><b>{f.label}</b> <span className="crm-mute">{f.bhk} · {f.furnishing}</span><div className="crm-mute" style={{ fontSize: 11 }}><FlatCode id={f.property_id} /></div>
                 {f.notes && <div style={{ fontSize: 11.5 }}>“{f.notes}”</div>}</td>
               <td style={cell}>{inr(f.rent)}</td>
               <td style={cell}>{f.occupancy === "occupied" ? `Occupied${f.move_out_date ? ` · out ${shortDate(f.move_out_date)}` : ""}` : f.live ? "Live" : "Available (not live)"}</td>

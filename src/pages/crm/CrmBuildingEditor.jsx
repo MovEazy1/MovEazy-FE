@@ -10,6 +10,8 @@
  * has one owner (who sees it all in the owner app); a society's flats each
  * have their own owner, who sees only theirs.
  */
+import { flatCode, isFlat, listingIdIn } from "../../lib/flatCodes";
+import FlatCode from "../../components/FlatCode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Camera, Film, Loader2, Star, Trash2, X } from "lucide-react";
@@ -146,9 +148,10 @@ export default function CrmBuildingEditor() {
   const results = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (needle.length < 2) return [];
+    const ref = listingIdIn(q);
     const inList = new Set(flats.map((f) => f.property_id));
     return (inventory ?? []).filter((l) => !inList.has(l.property_id)
-      && [l.property_id, l.title, l.area, l.flat_type, l.poster_name, l.full_address].join(" ").toLowerCase().includes(needle)).slice(0, 12);
+      && (isFlat(l, ref) || [l.property_id, flatCode(l), l.title, l.area, l.flat_type, l.poster_name, l.full_address].join(" ").toLowerCase().includes(needle))).slice(0, 12);
   }, [q, inventory, flats]);
 
   // Every landed photo is added to the building as it is *now*, not as it was
@@ -430,7 +433,7 @@ export default function CrmBuildingEditor() {
                     <div style={{ minWidth: 0, fontSize: 12 }}>
                       <strong>{i + 1}. {l.flat_type || "Flat"}</strong> · {inr(l.rent)}
                       <div className="crm-mute" style={{ fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        <Link to={`/crm/properties/${f.property_id}/edit`} style={{ color: C.accent }}>{f.property_id}</Link> · {l.status}
+                        <Link to={`/crm/properties/${f.property_id}/edit`} style={{ color: C.accent }}><FlatCode id={f.property_id} /></Link> · {l.status}
                         {f.owner ? ` · ${f.owner}` : f.owner_contact ? ` · owner ${f.owner_contact}` : ""}
                       </div>
                     </div>
@@ -443,11 +446,11 @@ export default function CrmBuildingEditor() {
                   </div>
                 );
               })}
-              <input className="crm-input" placeholder="Add a flat: search id, area, title, owner…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="crm-input" placeholder="Add a flat: search code, area, title, owner…" value={q} onChange={(e) => setQ(e.target.value)} />
               {results.map((l) => (
                 <button key={l.property_id} type="button" onClick={() => { setFlats((cur) => [...cur, { ...l, unit_no: l.unit_no || "", floor_number: l.floor_number ?? "" }]); setQ(""); }}
                   style={{ textAlign: "left", border: `1px solid ${C.line}`, borderRadius: 8, padding: "6px 9px", background: "#fff", cursor: "pointer", font: "inherit", fontSize: 12 }}>
-                  + <strong>{l.property_id}</strong> · {l.flat_type} · {l.area} · {inr(l.rent)} <span className="crm-mute">· {l.status}{l.building_id && l.building_id !== id ? " · in another building" : ""}</span>
+                  + <strong><FlatCode id={l.property_id} /></strong> · {l.flat_type} · {l.area} · {inr(l.rent)} <span className="crm-mute">· {l.status}{l.building_id && l.building_id !== id ? " · in another building" : ""}</span>
                 </button>
               ))}
             </div>

@@ -4,6 +4,8 @@
  * Anyone with partners.manage sends and sees them (City Inventory Heads and
  * CRM managers). A request is open for 7 days, or until closed here.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, Plus, RefreshCw } from "lucide-react";
@@ -124,7 +126,7 @@ function RequestCard({ r, onClose }) {
               </div>
               {p.flats.map((f) => (
                 <a key={f.property_id} href={`/property/${f.property_id}`} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12, color: C.accent }}>
-                  {f.line || f.property_id} · {f.property_id}{f.status !== "published" ? ` (${f.status})` : ""}
+                  {f.line || flatCode(f.property_id)} · <FlatCode id={f.property_id} />{f.status !== "published" ? ` (${f.status})` : ""}
                 </a>
               ))}
             </div>

@@ -12,6 +12,7 @@
  *   5. Refer a friend — ₹1,000 to them, ₹1,000 off for the friend
  *   6. List your old flat — ₹5,000 when it closes through us
  */
+import FlatCode from "../../components/FlatCode";
 import { useState } from "react";
 import { Check, ChevronRight, Copy, FileSignature, Gift, Home, MessageCircle, Phone as PhoneIcon, Star } from "lucide-react";
 import {
@@ -142,7 +143,7 @@ function FlatCard({ flat, closedAt }) {
       <dl className="mi-dl">
         {flat.rent != null && <div><dt>Rent</dt><dd>{inr(flat.rent)}<small>/month</small></dd></div>}
         {closedAt && <div><dt>Closed on</dt><dd>{dateLabel(closedAt)}</dd></div>}
-        {flat.property_id && <div><dt>Flat ID</dt><dd>{flat.property_id}</dd></div>}
+        {flat.property_id && <div><dt>Flat code</dt><dd><FlatCode id={flat.property_id} /></dd></div>}
       </dl>
       {flat.owner_phone && (
         <div className="mi-owner">

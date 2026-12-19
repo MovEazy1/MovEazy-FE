@@ -11,6 +11,7 @@
  * Numbers from crm_partner_usage() (crm_mobile.sql); sessions from
  * app_analytics_user() (needs App analytics access).
  */
+import { flatCode } from "../../../lib/flatCodes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "../crmCityFilter";
 import { Link, useParams } from "react-router-dom";
@@ -297,7 +298,7 @@ function PartnerDetail({ brokerId }) {
             ? <img src={f.cover_image_url} alt="" width="64" height="64" style={{ borderRadius: 9, objectFit: "cover", flex: "none" }} loading="lazy" />
             : <span style={{ width: 64, height: 64, borderRadius: 9, background: C.surfaceAlt, flex: "none" }} />}
           <div style={{ minWidth: 0, flex: 1 }}>
-            <b style={{ fontSize: 13.5 }}>{f.title || [f.flat_type, f.area].filter(Boolean).join(" in ") || f.property_id}</b>
+            <b style={{ fontSize: 13.5 }}>{f.title || [f.flat_type, f.area].filter(Boolean).join(" in ") || flatCode(f.property_id)}</b>
             <div className="crm-ph-meta">{[f.area, inr(f.rent), shortDate(f.created_at)].filter(Boolean).join(" · ")}</div>
             <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
               <span className="crm-ph-pill" style={f.complete ? { color: C.accent, borderColor: "#B7D8CF", background: C.accentSoft } : undefined}>

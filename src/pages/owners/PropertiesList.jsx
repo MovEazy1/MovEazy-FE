@@ -1,4 +1,5 @@
 /** PRD 02 — the portfolio: All / Occupied / Vacant, search, sort, location and type filters. */
+import { flatCode, wantCodes } from "../../lib/flatCodes";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpDown, Building2, ChevronRight, MapPin, Plus, QrCode, Search } from "lucide-react";
@@ -79,6 +80,8 @@ export default function PropertiesList() {
   }, [q, setUi]);
 
   const list = useMemo(() => properties ?? [], [properties]);
+  // So the search finds a flat by its code too.
+  useEffect(() => { wantCodes(list.map((p) => p.property_id)); }, [list]);
   const withOcc = useMemo(() => list.map((p) => ({ p, occ: occupancyOf(p, tenants) })), [list, tenants]);
   const counts = {
     all: withOcc.length,
@@ -97,7 +100,7 @@ export default function PropertiesList() {
       if (ui.type && p.property_type !== ui.type) return false;
       if (!needle) return true;
       const tenantNames = tenants.filter((t) => t.property_id === p.property_id).map((t) => t.name).join(" ");
-      return [p.property_id, p.title, p.area, p.full_address, bhkLabel(p), p.property_type, tenantNames]
+      return [p.property_id, flatCode(p), p.title, p.area, p.full_address, bhkLabel(p), p.property_type, tenantNames]
         .join(" ").toLowerCase().includes(needle);
     });
     const occPct = (p) => occupancyPct(tenants.filter((t) => t.property_id === p.property_id)) ?? -1;

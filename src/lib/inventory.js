@@ -1,3 +1,4 @@
+import { learnCodes } from "./flatCodes";
 import { supabase, supabasePublic, isSupabaseConfigured } from "./supabase";
 import { coverMedia, coverPhoto, isVideoFile, isVideoUrl, orderListingMedia } from "./listingMedia";
 import { withParentArea } from "../data/preferenceOptions";
@@ -376,7 +377,7 @@ export async function fetchPublishedInventory({ limit = 500, cities = searchCiti
     (q) => inCities(q.eq("status", "published"), cities).order("created_at", { ascending: false }).limit(limit),
   );
   if (error) return [];
-  return data || [];
+  return learnCodes(data || []);
 }
 
 /**
@@ -419,7 +420,7 @@ export async function fetchInventoryByIds(propertyIds = []) {
   // A pre-migration database has no `code` column: fall back to id-only.
   if (error && isMissingColumn(error)) ({ data, error } = await selectTolerantly("inventory", PUBLIC_INVENTORY_COLS, byIdOnly));
   if (error) return [];
-  return data || [];
+  return learnCodes(data || []);
 }
 
 /*
@@ -456,7 +457,7 @@ export function prefetchListing(id) {
   // The page came with the flat in it (api/property-page.js), its photo already on its way.
   const inline = typeof window !== "undefined" ? window.__MZ_LISTING__ : null;
   if (inline?.id && inline.id.toUpperCase() === key.toUpperCase() && inline.rows?.length) {
-    earlyListing.set(key, Promise.resolve(inline.rows));
+    earlyListing.set(key, Promise.resolve(learnCodes(inline.rows)));
     inlineListing.add(key);
     window.__MZ_LISTING__ = null;
     return;

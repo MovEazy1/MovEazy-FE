@@ -102,7 +102,7 @@ describe("the property form", () => {
 });
 
 describe("closing a deal", () => {
-  const flatId = () => host.querySelector('input[placeholder="MZ-XXXXXX"]');
+  const flatId = () => host.querySelector('input[placeholder="BLR-HSR-00142"]');
   const total = () => host.querySelector('input[placeholder="40000"]');
   const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(400); });
 
@@ -129,7 +129,7 @@ describe("closing a deal", () => {
     await render(<ClosePrompt status="closed_by_us" reasons={[]} onCancel={() => {}} onConfirm={done} />);
     await type(flatId(), "MZ-NOSUCH");
     await settle();
-    expect(host.textContent).toContain("No flat with this ID yet.");
+    expect(host.textContent).toContain("No flat with this code yet.");
     await click(/Confirm/);
     expect(done.mock.calls[0][0].shares).toBeNull();
   });

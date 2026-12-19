@@ -3,6 +3,8 @@
  * see every client it fits, ranked. That's how a new listing turns into four
  * WhatsApp messages in a minute.
  */
+import FlatCode from "../../components/FlatCode";
+import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCrm } from "./CrmShell";
@@ -248,7 +250,7 @@ function PropertyThumbs({ listing, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      title={`Open ${listing.property_id}`}
+      title={`Open ${flatCode(listing.property_id)}`}
       style={{
         display: "flex", flexDirection: "column", gap: 4, padding: 0,
         background: "none", border: "none", cursor: "pointer", textAlign: "left",
@@ -292,7 +294,7 @@ function PropertyThumbs({ listing, onOpen }) {
         </span>
       )}
       <span className="crm-num" style={{ color: C.accent, fontSize: 10.5, fontWeight: 600 }}>
-        {listing.property_id}
+        <FlatCode id={listing.property_id} />
       </span>
     </button>
   );
@@ -354,7 +356,7 @@ function PocMessage({ listing, internal, canEdit }) {
       target="_blank"
       rel="noopener noreferrer"
       style={{ textDecoration: "none" }}
-      title={`Internal — message the POC for ${listing.property_id}: ${who} (via ${sourceLabel(internal.source)})`}
+      title={`Internal — message the POC for ${flatCode(listing.property_id)}: ${who} (via ${sourceLabel(internal.source)})`}
     >
       POC
     </a>
@@ -377,11 +379,11 @@ function SoldOut({ listing, canEdit, onDone, onToast }) {
   // A partner deleted it from their inventory (partner app): kept here, off the site; Restore puts it back.
   if (listing.status === "deleted") {
     const restore = async () => {
-      if (!window.confirm(`Restore ${listing.property_id}? It goes back on the site and into the partner's inventory.`)) return;
+      if (!window.confirm(`Restore ${flatCode(listing.property_id)}? It goes back on the site and into the partner's inventory.`)) return;
       setBusy(true);
       try {
         await relistProperty(listing.property_id);
-        onToast(`${listing.property_id} is restored.`);
+        onToast(`${flatCode(listing.property_id)} is restored.`);
         onDone({ status: "published" });
       } catch (e) {
         onToast(e.message || "Couldn't restore it.", "error");
@@ -399,11 +401,11 @@ function SoldOut({ listing, canEdit, onDone, onToast }) {
   if (listing.status === "rented") {
     const when = soldOutDate(listing.sold_out_at);
     const relist = async () => {
-      if (!window.confirm(`Put ${listing.property_id} back on the market? It will show on the site again.`)) return;
+      if (!window.confirm(`Put ${flatCode(listing.property_id)} back on the market? It will show on the site again.`)) return;
       setBusy(true);
       try {
         await relistProperty(listing.property_id);
-        onToast(`${listing.property_id} is back on the market.`);
+        onToast(`${flatCode(listing.property_id)} is back on the market.`);
         onDone({ status: "published", sold_out_at: null, sold_out_by: "" });
       } catch (e) {
         onToast(e.message || "Couldn't relist it.", "error");
@@ -429,7 +431,7 @@ function SoldOut({ listing, canEdit, onDone, onToast }) {
       const r = await markSoldOut(listing.property_id, day || today);
       setOpen(false);
       onDone({ status: "rented", sold_out_at: r?.sold_out_at ?? new Date().toISOString(), sold_out_by: r?.sold_out_by ?? "" });
-      onToast(`${listing.property_id} marked sold out${day && day !== today ? ` on ${soldOutDate(`${day}T12:00:00+05:30`)}` : " today"}.`);
+      onToast(`${flatCode(listing.property_id)} marked sold out${day && day !== today ? ` on ${soldOutDate(`${day}T12:00:00+05:30`)}` : " today"}.`);
     } catch (e) {
       onToast(e.message || "Couldn't mark it sold out.", "error");
     } finally {
@@ -447,7 +449,7 @@ function SoldOut({ listing, canEdit, onDone, onToast }) {
           <span onClick={() => !busy && setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
           <span
             role="dialog"
-            aria-label={`Mark ${listing.property_id} sold out`}
+            aria-label={`Mark ${flatCode(listing.property_id)} sold out`}
             className="crm-pop"
             style={{
               position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 41, width: 230,
@@ -455,7 +457,7 @@ function SoldOut({ listing, canEdit, onDone, onToast }) {
               display: "flex", flexDirection: "column", gap: 8, boxShadow: "0 12px 30px rgba(4,33,29,0.14)",
             }}
           >
-            <strong style={{ fontSize: 12.5 }}>Mark {listing.property_id} sold out</strong>
+            <strong style={{ fontSize: 12.5 }}>Mark <FlatCode id={listing.property_id} /> sold out</strong>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5 }}>
               <span className="crm-mute">Sold out on</span>
               <input type="date" className="crm-input" value={day} min={yearAgo} max={today}
@@ -513,7 +515,7 @@ function SocialShare({ listing }) {
               target="_blank"
               rel="noopener noreferrer"
               style={{ textDecoration: "none" }}
-              title={`Share ${listing.property_id} on ${PLATFORM_LABEL[platform] || platform}`}
+              title={`Share ${flatCode(listing.property_id)} on ${PLATFORM_LABEL[platform] || platform}`}
             >
               {PLATFORM_LABEL[platform] || platform}
             </a>
@@ -526,7 +528,7 @@ function SocialShare({ listing }) {
               type="button"
               className={`crm-btn crm-btn--sm ${PLATFORM_CLASS[platform] || ""}`}
               onClick={() => setOpenPlatform(open ? "" : platform)}
-              title={`Post ${listing.property_id} to a tracked ${PLATFORM_LABEL[platform] || platform} channel`}
+              title={`Post ${flatCode(listing.property_id)} to a tracked ${PLATFORM_LABEL[platform] || platform} channel`}
             >
               {PLATFORM_LABEL[platform] || platform} ▾
             </button>
@@ -834,7 +836,7 @@ export default function CrmPropertiesPage() {
                   <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                     <PropertyThumbs listing={l} onOpen={() => setPreviewId(l.property_id)} />
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <b style={{ fontSize: 14 }}>{[l.flat_type, l.area].filter(Boolean).join(" · ") || l.property_id}</b>
+                      <b style={{ fontSize: 14 }}>{[l.flat_type, l.area].filter(Boolean).join(" · ") || flatCode(l.property_id)}</b>
                       <div className="crm-ph-meta crm-num">{inr(l.rent)}{l.furnishing ? ` · ${l.furnishing}` : ""} · {shortDate(l.created_at)}</div>
                       <div className="crm-ph-meta">{l.poster_name || "—"}{l.phone ? ` · ${l.phone}` : ""}{l.source ? ` · ${l.source}` : ""}</div>
                       <BrokerChainButton chain={chainMap[l.property_id]} listing={l} style={{ padding: "4px 0", fontSize: 12.5 }} />
@@ -848,7 +850,7 @@ export default function CrmPropertiesPage() {
                     </div>
                     {canEdit && (
                       <input type="checkbox" checked={picked.has(l.property_id)} onChange={() => togglePick(l.property_id)}
-                        aria-label={`Tick ${l.property_id}`} style={{ width: 20, height: 20, flex: "none" }} />
+                        aria-label={`Tick ${flatCode(l.property_id)}`} style={{ width: 20, height: 20, flex: "none" }} />
                     )}
                   </div>
                   {rowActions(l)}
@@ -888,7 +890,7 @@ export default function CrmPropertiesPage() {
                   <tr key={l.property_id} style={picked.has(l.property_id) ? { background: C.accentSoft } : undefined}>
                     {canEdit && (
                       <td><input type="checkbox" checked={picked.has(l.property_id)} onChange={() => togglePick(l.property_id)}
-                        aria-label={`Tick ${l.property_id}`} /></td>
+                        aria-label={`Tick ${flatCode(l.property_id)}`} /></td>
                     )}
                     <td>
                       <PropertyThumbs listing={l} onOpen={() => setPreviewId(l.property_id)} />
@@ -932,7 +934,7 @@ export default function CrmPropertiesPage() {
           <div style={{ padding: "10px 12px", borderBottom: `1px solid ${C.lineSoft}`, flex: "none" }}>
             <div style={{ fontSize: 12.5, fontWeight: 600 }}>{openListing.title || openListing.flat_type}</div>
             <div className="crm-mute crm-num" style={{ fontSize: 11 }}>
-              {openListing.property_id} · {openListing.area} · {inr(openListing.rent)}
+              <FlatCode id={openListing.property_id} /> · {openListing.area} · {inr(openListing.rent)}
             </div>
           </div>
           <div className="crm-scroll" style={{ flex: 1 }}>
