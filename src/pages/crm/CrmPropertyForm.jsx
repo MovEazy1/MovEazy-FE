@@ -42,9 +42,11 @@ import { matchListingToRequirements } from "../../lib/inventoryMatch";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { SCOPES } from "../../lib/adminScopes";
 import {
-  BLANK_INTERNAL, fetchBuildingOptions, fetchInternal, fetchPropertyLinks, hasInternalDetail, probeInternalTables,
+  BLANK_INTERNAL, NEW_INTERNAL, fetchBrokers, fetchBuildingOptions, fetchInternal, fetchPropertyLinks, missingSource, probeInternalTables,
   saveCrmBuilding, saveInternal, setCrmFlatBuilding,
 } from "../../lib/crmPropertyInternal";
+import { fetchFlatChain } from "../../lib/brokerChain";
+import { chainProblems, withDefaultShares } from "../../lib/brokerSplit";
 import { DEFAULT_VISIT_RULE, applyVisitRule, rememberVisitRule } from "../../lib/visitSchedule";
 import { isVideoItem, newItem, orderMediaItems, releaseItems, savedItems, uploadMediaItemsKeyed } from "../../lib/mediaItems";
 import PhotoReview from "../../components/PhotoReview";
@@ -197,7 +199,7 @@ export default function CrmPropertyForm() {
    * and the draft autosave writes `f` to localStorage — a POC's number has no
    * business sitting in browser storage after the upload is done.
    */
-  const [internal, setInternal] = useState({ ...BLANK_INTERNAL });
+  const [internal, setInternal] = useState(() => ({ ...(isEdit ? BLANK_INTERNAL : NEW_INTERNAL) }));
   /** The building this flat is one unit of: { id } an existing one, or { id: "", newName } a new one (crm_onboarding.sql). */
   const [building, setBuilding] = useState({ id: "" });
   const [buildingOptions, setBuildingOptions] = useState([]);
@@ -274,7 +276,18 @@ export default function CrmPropertyForm() {
       const p = draftToForm(d);
       setF({ ...BLANK, ...p.form });
       replaceMedia(savedItems(p.images));
-      setInternal({ ...BLANK_INTERNAL, ...p.internal });
+      const { broker_id, ...details } = p.internal;
+      setInternal({ ...NEW_INTERNAL, ...details });
+      // The sender is in the Brokers directory: they are Broker 1.
+      if (broker_id) {
+        fetchBrokers().then((rows) => {
+          const b = rows.find((x) => x.id === broker_id);
+          if (b && !cancelled) {
+            setInternal((cur) => (cur.chain?.length ? cur
+              : { ...cur, chain: withDefaultShares([{ broker_id: b.id, name: b.name, phone: b.phone, agency: b.agency }]) }));
+          }
+        });
+      }
       setPasteText(p.text);
       setWaDraft(d);
     }, (e) => { if (!cancelled) showToast(e?.message || "Couldn't open the WhatsApp draft", "error"); });
@@ -292,9 +305,12 @@ export default function CrmPropertyForm() {
     if (!editId) return;
     let cancelled = false;
     (async () => {
-      const row = await fetchInternal(editId);
-      if (cancelled || !row) return;
+      const [row, chain] = await Promise.all([fetchInternal(editId), fetchFlatChain(editId).catch(() => null)]);
+      if (cancelled) return;
+      if (chain === null) showToast("Couldn't load this flat's brokers. Saving won't change them.", "error");
+      if (!row) { setInternal((cur) => ({ ...cur, chain })); return; }
       setInternal({
+        chain,
         source: row.source || "owner",
         broker_id: row.broker_id || "",
         poc_name: row.poc_name || "",
@@ -462,18 +478,19 @@ export default function CrmPropertyForm() {
 
   /* ── Publish ───────────────────────────────────────────────────────────── */
 
+  const sourceNeeds = useMemo(() => missingSource(internal), [internal]);
   const missingRequired = useMemo(() => {
     const need = [];
     if (!f.area) need.push("Locality");
     if (!f.rent) need.push("Rent");
     if (!f.flat_type) need.push("Flat type");
     if (!f.furnishing) need.push("Furnishing");
-    // Asked on every new upload; an edit of an older listing is never blocked on them.
-    if (!isEdit && internal.owner_onboarded == null) need.push("Owner onboarded?");
-    if (!isEdit && internal.multi_unit == null) need.push("Multiple units?");
+    // Broker 1 (or who to ring, straight from an owner) on every new upload. An
+    // edit is only reminded, but a broker half added there can't be saved.
+    need.push(...(isEdit ? (internal.source === "broker" && internal.chain?.length ? chainProblems(internal.chain) : []) : sourceNeeds));
     if (internal.multi_unit === true && !building.id && !String(building.newName || "").trim()) need.push("Building");
     return need;
-  }, [f, internal, building, isEdit]);
+  }, [f, internal, building, isEdit, sourceNeeds]);
 
   /**
    * Write the internal row for a listing that now exists.
@@ -668,11 +685,7 @@ export default function CrmPropertyForm() {
 
       // Both of these key on a property_id that did not exist a moment ago,
       // which is why they run here and not with the rest of the form.
-      // Skipped when nothing was entered, so a listing with no POC doesn't get
-      // an empty row — and doesn't report a failure nobody cares about.
-      const internalResult = hasInternalDetail(internal) || internal.source !== "owner"
-        ? await writeInternal(propertyId, { toast: false })
-        : null;
+      const internalResult = await writeInternal(propertyId, { toast: false });
       await applyBuilding(propertyId);
       if (visitRule.mode !== "none") {
         const { added, failed } = await applyVisitRule(propertyId, visitRule);
@@ -814,7 +827,7 @@ export default function CrmPropertyForm() {
             if (waId) navigate("/crm/properties/new", { replace: true });
             setWaDraft(null); setPublished(null); setF(BLANK); setImportInfo(null); setPasteText("");
             // Otherwise the last flat's POC is saved against the next one.
-            setInternal({ ...BLANK_INTERNAL });
+            setInternal({ ...NEW_INTERNAL });
             setBuilding({ id: "" }); setLinks(null);
             setVisitRule({ ...DEFAULT_VISIT_RULE });
           }}>
@@ -1181,6 +1194,8 @@ export default function CrmPropertyForm() {
                 onChange={setInternal}
                 actorEmail={user?.email || ""}
                 availability={internalAvailability}
+                missing={sourceNeeds}
+                isEdit={isEdit}
               />
             </div>
 
@@ -1194,7 +1209,7 @@ export default function CrmPropertyForm() {
                 <Btn onClick={() => {
                   if (waId) navigate("/crm/properties/new", { replace: true });
                   setWaDraft(null); setF(BLANK); replaceMedia([]); setPasteText(""); setImportInfo(null);
-                  setInternal({ ...BLANK_INTERNAL }); setVisitRule({ ...DEFAULT_VISIT_RULE }); setBuilding({ id: "" });
+                  setInternal({ ...NEW_INTERNAL }); setVisitRule({ ...DEFAULT_VISIT_RULE }); setBuilding({ id: "" });
                 }}>
                   Clear
                 </Btn>

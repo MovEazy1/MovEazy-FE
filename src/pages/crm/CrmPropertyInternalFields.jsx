@@ -8,11 +8,10 @@
  * in as if it were — and "POC" is exactly the field someone would otherwise
  * paste a tenant-facing note into.
  */
-import { useEffect, useMemo, useState } from "react";
-import { Btn, C, Chip } from "./crmUi";
-import { PROPERTY_SOURCES, fetchBrokers, upsertBroker } from "../../lib/crmPropertyInternal";
+import { C, Chip } from "./crmUi";
+import { BrokerChainEditor } from "./BrokerChain";
+import { PROPERTY_SOURCES } from "../../lib/crmPropertyInternal";
 import { DEFAULT_VISIT_RULE, VISIT_MODES, buildTimes, datesForMode } from "../../lib/visitSchedule";
-import { formatForDisplay } from "../../lib/mobile";
 
 function Row({ title, hint, children }) {
   return (
@@ -53,76 +52,24 @@ function InternalFrame({ children }) {
 }
 
 /**
- * Where it came from, which broker, and who to ring.
+ * Where it came from, the brokers in between, and who to ring.
  *
  * `value` / `onChange` are the same shape as BLANK_INTERNAL, so the form owns
  * the state and this only edits it — the row is written alongside the listing,
- * after there is a property_id to key it on.
+ * after there is a property_id to key it on. `missing`: what it still needs
+ * (missingSource); on an edit it is a reminder, never a block.
  */
-export function InternalDetails({ value, onChange, actorEmail = "", availability = "ok" }) {
-  const [brokers, setBrokers] = useState([]);
-  const [loadingBrokers, setLoadingBrokers] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ name: "", phone: "", agency: "" });
-  const [err, setErr] = useState("");
-
+export function InternalDetails({ value, onChange, actorEmail = "", availability = "ok", missing = [], isEdit = false }) {
   const isBroker = value.source === "broker";
-
-  useEffect(() => {
-    if (!isBroker || brokers.length) return;
-    let cancelled = false;
-    setLoadingBrokers(true);
-    (async () => {
-      const rows = await fetchBrokers();
-      if (cancelled) return;
-      setBrokers(rows);
-      setLoadingBrokers(false);
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isBroker]);
-
   const set = (patch) => onChange({ ...value, ...patch });
 
-  const chosen = useMemo(
-    () => brokers.find((b) => b.id === value.broker_id) ?? null,
-    [brokers, value.broker_id],
-  );
-
-  /** Pick a broker, and offer their number as the POC — the usual case. */
-  const chooseBroker = (id) => {
-    const b = brokers.find((x) => x.id === id);
-    const patch = { broker_id: id };
-    // Only when the POC is still blank. An agent who has typed a specific
-    // person should not have it replaced by picking the agency they work for.
-    if (b && !String(value.poc_name).trim() && !String(value.poc_phone).trim()) {
-      patch.poc_name = b.name || "";
-      patch.poc_phone = b.phone || "";
-    }
-    set(patch);
-  };
-
-  const saveNewBroker = async () => {
-    setErr("");
-    if (!draft.name.trim()) { setErr("A broker needs a name."); return; }
-    try {
-      const row = await upsertBroker(draft, actorEmail);
-      if (!row?.id) { setErr("Could not save this broker."); return; }
-      setBrokers((list) => (list.some((b) => b.id === row.id) ? list : [row, ...list]));
-      setAdding(false);
-      setDraft({ name: "", phone: "", agency: "" });
-      chooseBroker(row.id);
-      // chooseBroker reads from `brokers`, which has not re-rendered yet, so
-      // apply the new broker's details here too rather than relying on it.
-      onChange({
-        ...value,
-        broker_id: row.id,
-        poc_name: String(value.poc_name).trim() || row.name || "",
-        poc_phone: String(value.poc_phone).trim() || row.phone || "",
-      });
-    } catch (e) {
-      setErr(e?.message || "Could not save this broker.");
-    }
+  /** The point of contact follows Broker 1 until somebody types another person. */
+  const setChain = (chain) => {
+    const was = value.chain?.[0];
+    const now = chain[0];
+    const untouched = (!String(value.poc_name).trim() && !String(value.poc_phone).trim())
+      || (was?.broker_id && String(value.poc_name).trim() === was.name && String(value.poc_phone).trim() === was.phone);
+    set({ chain, ...(untouched && now?.broker_id ? { poc_name: now.name, poc_phone: now.phone } : {}) });
   };
 
   return (
@@ -151,75 +98,29 @@ export function InternalDetails({ value, onChange, actorEmail = "", availability
         </div>
       </Row>
 
+      {isEdit && missing.length > 0 && (
+        <p role="status" style={{ margin: "0 0 10px", padding: "7px 10px", borderRadius: 8, border: `1px solid ${C.gold}`, color: C.gold, fontSize: 12, fontWeight: 600 }}>
+          Still missing: {missing.join(", ")}. You can save without it.{!isBroker ? " If this flat came through a broker, pick Broker above." : ""}
+        </p>
+      )}
+
       {isBroker && (
-        <Row
-          title="Which broker"
-          hint="Everyone entered here is kept, so the next upload picks them from this list."
-        >
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-            <select
-              className="crm-input"
-              style={{ flex: 1, minWidth: 180 }}
-              value={value.broker_id || ""}
-              onChange={(e) => chooseBroker(e.target.value)}
-            >
-              <option value="">
-                {loadingBrokers ? "Loading brokers…" : brokers.length ? "Pick a broker…" : "No brokers saved yet"}
-              </option>
-              {brokers.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {[b.name, b.agency, b.phone ? formatForDisplay(b.phone) : ""].filter(Boolean).join(" · ")}
-                </option>
-              ))}
-            </select>
-            <Btn sm onClick={() => setAdding((v) => !v)}>{adding ? "Cancel" : "+ New"}</Btn>
-          </div>
-
-          {chosen && !adding && (
-            <span className="crm-mute crm-num" style={{ fontSize: 10.5, marginTop: 4 }}>
-              {[chosen.agency, chosen.phone ? formatForDisplay(chosen.phone) : "no number"].filter(Boolean).join(" · ")}
-            </span>
-          )}
-
-          {adding && (
-            <div style={{
-              display: "flex", flexDirection: "column", gap: 6, marginTop: 8,
-              padding: 10, border: `1px solid ${C.lineSoft}`, borderRadius: 8, background: C.surface,
-            }}>
-              <input
-                className="crm-input" placeholder="Broker name *" value={draft.name}
-                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              />
-              <input
-                className="crm-input" placeholder="Phone" inputMode="numeric" value={draft.phone}
-                onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
-              />
-              <input
-                className="crm-input" placeholder="Agency (optional)" value={draft.agency}
-                onChange={(e) => setDraft((d) => ({ ...d, agency: e.target.value }))}
-              />
-              {/* Matched on the number, so the same broker entered twice is one
-                  row rather than two spellings of a name. */}
-              <span className="crm-mute" style={{ fontSize: 10 }}>
-                A broker with this number already saved will be reused, not duplicated.
-              </span>
-              {err && <span style={{ fontSize: 11, color: C.coral }}>{err}</span>}
-              <div>
-                <Btn sm variant="primary" onClick={saveNewBroker}>Save broker</Btn>
-              </div>
-            </div>
-          )}
+        <Row title="Brokers" hint="Broker 1 is who sent us the flat. Add the next one only if Broker 1 got it from another broker, and so on up to the owner.">
+          {value.chain === null
+            ? <span className="crm-mute" style={{ fontSize: 12 }}>The saved brokers haven&rsquo;t loaded. Saving now leaves them as they are.</span>
+            : <BrokerChainEditor chain={value.chain} onChange={setChain} required actorEmail={actorEmail}
+                prefill={{ name: value.poc_name || "", phone: value.poc_phone || "" }} />}
         </Row>
       )}
 
-      <Row title="Point of contact" hint="Whoever actually opens the door. This is the number the Properties tab messages.">
+      <Row title={isBroker ? "Point of contact" : `${value.source === "tenant" ? "Tenant" : "Owner"}'s contact *`} hint={isBroker ? "Filled from Broker 1. Change it if someone else opens the door. This is the number the Properties tab messages." : "Who we ring about this flat. This is the number the Properties tab messages."}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <input
-            className="crm-input" placeholder="POC name" value={value.poc_name}
+            className="crm-input" placeholder={isBroker ? "POC name" : "Name *"} value={value.poc_name}
             onChange={(e) => set({ poc_name: e.target.value })}
           />
           <input
-            className="crm-input" placeholder="POC phone" inputMode="numeric" value={value.poc_phone}
+            className="crm-input" placeholder={isBroker ? "POC phone" : "Mobile *"} inputMode="tel" value={value.poc_phone}
             onChange={(e) => set({ poc_phone: e.target.value })}
           />
           <input

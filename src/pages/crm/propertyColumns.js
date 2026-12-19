@@ -63,8 +63,8 @@ export function listingIdIn(query) {
   return m ? m[0].toUpperCase() : "";
 }
 
-/** Does this row answer the search box? */
-export function matchesSearch(listing, query) {
+/** Does this row answer the search box? `brokers`: chainSearchText of everyone in its chain. */
+export function matchesSearch(listing, query, brokers = "") {
   const raw = String(query ?? "").trim();
   if (!raw) return true;
   // An id anywhere in the query is an exact lookup: someone who pasted a link
@@ -73,7 +73,7 @@ export function matchesSearch(listing, query) {
   if (id) return String(listing.property_id ?? "").toUpperCase() === id
     || String(listing.code ?? "").toUpperCase() === id;
   const needle = raw.toLowerCase();
-  return [listing.property_id, listing.code, listing.area, listing.title, listing.flat_type, listing.poster_name, listing.phone]
+  return [listing.property_id, listing.code, listing.area, listing.title, listing.flat_type, listing.poster_name, listing.phone, brokers]
     .join(" ").toLowerCase().includes(needle);
 }
 

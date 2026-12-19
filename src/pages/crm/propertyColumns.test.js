@@ -101,6 +101,7 @@ describe("searching the Properties table", () => {
   it("still searches free text as before", () => {
     expect(matchesSearch(flat, "bluewaters")).toBe(true);
     expect(matchesSearch(flat, "silver county")).toBe(true);
+    expect(matchesSearch(flat, "Meena", "ravi 9876543210 meena 9000000001")).toBe(true);
     expect(matchesSearch(other, "bluewaters")).toBe(false);
     expect(matchesSearch(flat, "")).toBe(true);
   });

@@ -1,8 +1,8 @@
 /**
  * Closing a client, the same way wherever they show in the CRM (moved_in.sql).
  *
- *   ClosePrompt           the details: Closed by us (flat, rent, brokerage, credit
- *                         date; ₹1,000 referral discount when a past client sent them)
+ *   ClosePrompt           the details: Closed by us (flat, rent, total brokerage and how
+ *                         it splits with the flat's brokers, credit date; ₹1,000 referral discount when a past client sent them)
  *                         or Closed outside (why)
  *   SendFeedbackPrompt    straight after closing: WhatsApp them their moved-in page
  *                         (feedback, rent agreement, flat, refer a friend)
@@ -16,6 +16,10 @@ import { supabase } from "../../lib/supabase";
 import { CLOSED_STATUSES, setClientStatus } from "../../lib/crmClients";
 import { DEFAULT_CLOSED_OUTSIDE_REASONS } from "../../lib/crmSettings";
 import { REFERRAL_AMOUNT, feedbackWhatsApp, fetchFeedbackLink } from "../../lib/movedIn";
+import { fetchFlatChain, findFlatId } from "../../lib/brokerChain";
+import { chainProblems } from "../../lib/brokerSplit";
+import { CALLING_EXEC } from "../../lib/adminScopes";
+import { BrokerChainEditor } from "./BrokerChain";
 import { useCrm } from "./CrmShell";
 import { Btn, C, Chip } from "./crmUi";
 import { SideSheet } from "./FollowUpControls";
@@ -29,6 +33,33 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
   const [rent, setRent] = useState("");
   const [brokerage, setBrokerage] = useState("");
   const [creditDate, setCreditDate] = useState("");
+
+  // A calling executive never sees a broker: the database splits their deals by the flat's own chain.
+  const crm = useCrm();
+  const exec = crm?.access?.role === CALLING_EXEC;
+  /** The flat's brokers, copied onto this deal: null until a flat's have loaded (then its own are used). */
+  const [chain, setChain] = useState(null);
+  const [chainNote, setChainNote] = useState("");
+  const typeFlat = (v) => { setPropertyId(v); setChain(null); setChainNote(""); };
+  const typed = propertyId.trim();
+  useEffect(() => {
+    if (outside || exec || typed.length < 6) return undefined;
+    let alive = true;
+    const t = setTimeout(async () => {
+      let next = null;
+      let note;
+      try {
+        const id = await findFlatId(typed);
+        if (id) next = await fetchFlatChain(id);
+        note = !id ? "No flat with this ID yet." : next.length ? "From the flat. Changes here are for this deal only." : "No brokers saved on this flat.";
+      } catch {
+        note = "Couldn't load the flat's brokers. They are still used for the split.";
+      }
+      if (alive) { setChain(next); setChainNote(note); }
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [typed, outside, exec]);
+  const problems = chain ? chainProblems(chain) : [];
 
   return (
     <div className="crm-card" style={{ borderColor: outside ? C.textMute : C.accent, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -48,7 +79,7 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="crm-label" title="The MZ- flat ID shows the building and owner contact on their moved-in page">Flat ID</span>
               <input className="crm-input" value={propertyId} placeholder="MZ-XXXXXX"
-                onChange={(e) => setPropertyId(e.target.value.toUpperCase())} />
+                onChange={(e) => typeFlat(e.target.value.toUpperCase())} />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="crm-label">Rent agreed</span>
@@ -58,8 +89,8 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span className="crm-label">MovEazy brokerage</span>
-              <input className="crm-input crm-num" type="number" value={brokerage} placeholder="11250"
+              <span className="crm-label">Total brokerage</span>
+              <input className="crm-input crm-num" type="number" min="0" value={brokerage} placeholder="40000"
                 onChange={(e) => setBrokerage(e.target.value)} />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -68,6 +99,15 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
                 onChange={(e) => setCreditDate(e.target.value)} />
             </label>
           </div>
+          {!exec && (
+            <div style={{ display: "grid", gap: 6 }}>
+              <span className="crm-label">Who earns what</span>
+              {chainNote && <span className="crm-mute" style={{ fontSize: 11 }}>{chainNote}</span>}
+              {chain
+                ? <BrokerChainEditor chain={chain} onChange={setChain} total={brokerage} actorEmail={crm?.access?.email ?? ""} />
+                : !chainNote && <span className="crm-mute" style={{ fontSize: 11.5 }}>Enter the Flat ID to see its brokers. Without one, all of it is MovEazy&rsquo;s.</span>}
+            </div>
+          )}
           {referred && (
             <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: C.accent, fontWeight: 600 }}>
               Referred by a past client: take {inrPlain(REFERRAL_AMOUNT)} off their brokerage (enter the amount after the discount).
@@ -78,17 +118,20 @@ export function ClosePrompt({ status, reasons, referred = false, onCancel, onCon
       )}
 
       <div style={{ display: "flex", gap: 7 }}>
-        <Btn variant="primary" disabled={busy}
+        <Btn variant="primary" disabled={busy || problems.length > 0}
+          title={problems.length ? `Still needed: ${problems.join(", ")}` : undefined}
           onClick={() => onConfirm({
             reason, propertyId,
             rent: rent === "" ? null : Number(rent),
-            brokerage: brokerage === "" ? null : Number(brokerage),
+            total: brokerage === "" ? null : Number(brokerage),
+            shares: chain,
             creditDate,
           })}>
           {busy ? "Saving…" : "Confirm"}
         </Btn>
         <Btn onClick={onCancel}>Cancel</Btn>
       </div>
+      {problems.length > 0 && <span style={{ fontSize: 11.5, color: C.coral }}>Still needed: {problems.join(", ")}</span>}
       <p className="crm-mute" style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>
         This marks their profile as no longer searching, so the site stops sending them matches.
         {outside ? "" : " The deal then appears on the payments list awaiting the money."}
@@ -189,6 +232,7 @@ export function MarkClosedSheet({ client: given, initialStatus = "", onClose, on
       crm?.setData?.((d) => (d.touches
         ? { ...d, touches: [{ client_id: row.id, actor_email: crm?.access?.email ?? "", type: "status", created_at: new Date().toISOString() }, ...d.touches] }
         : d));
+      if (row.split_error) onToast?.(row.split_error, "error");
       setClosed(row);
       onDone?.(row);
     } catch (e) {

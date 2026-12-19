@@ -1,12 +1,13 @@
 /**
  * The property form's "Owner & building" block (crm_onboarding.sql).
  *
- * Two questions on every upload — is the owner onboarded, and is this one of
- * several units in a building — plus the owner's own email and phone, which
- * can be added now or on any later edit. With them, the flat (and its
+ * All optional, and folded until it holds something: is the owner onboarded, is
+ * this one of several units in a building (not answered counts as no), and the
+ * owner's own email and phone, which can be added now or on any later edit. With them, the flat (and its
  * building) shows up in that owner's app the moment they sign in. Staff only:
  * it lives in inventory_private, never on the public listing.
  */
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "./crmUi";
 import { buildingUrl } from "../../lib/buildings";
@@ -34,9 +35,26 @@ export default function CrmOwnerFields({ value, onChange, building, onBuilding, 
   const owner = links?.owner;
   const hasContact = Boolean(String(value.owner_email || "").trim() || String(value.owner_phone || "").trim());
 
+  const filled = hasContact || value.owner_onboarded === true || value.multi_unit === true || Boolean(owner);
+  const [opened, setOpened] = useState(null);
+  const open = opened ?? filled;
+
+  if (!open) {
+    return (
+      <button type="button" className="crm-card" aria-expanded="false" onClick={() => setOpened(true)}
+        style={{ textAlign: "left", font: "inherit", cursor: "pointer", width: "100%" }}>
+        <span className="crm-label">+ Owner &amp; building (optional)</span>
+        <span className="crm-mute" style={{ display: "block", fontSize: 11, marginTop: 3 }}>The owner&rsquo;s contact, or the building this flat is in.</span>
+      </button>
+    );
+  }
+
   return (
-    <div className="crm-card" style={{ display: "grid", gap: 10, borderColor: value.owner_onboarded === null || value.multi_unit === null ? C.gold : undefined }}>
-      <span className="crm-label">Owner &amp; building</span>
+    <div className="crm-card" style={{ display: "grid", gap: 10 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="crm-label">Owner &amp; building (optional)</span>
+        <button type="button" onClick={() => setOpened(false)} style={{ background: "none", border: 0, font: "inherit", fontSize: 11.5, color: C.textDim, cursor: "pointer" }}>Hide</button>
+      </div>
 
       <div style={{ display: "grid", gap: 5 }}>
         <span style={{ fontSize: 12.5, fontWeight: 600 }}>Is the owner onboarded?</span>

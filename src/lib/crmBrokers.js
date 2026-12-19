@@ -12,22 +12,6 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { normalizeIndianMobile } from "./mobile";
 
-/** Every flat credited to a broker in its internal details. */
-export async function fetchBrokerLinks() {
-  if (!isSupabaseConfigured || !supabase) return [];
-  try {
-    const { data, error } = await supabase
-      .from("inventory_private")
-      .select("property_id,broker_id,created_at")
-      .not("broker_id", "is", null)
-      .limit(10000);
-    if (error) return [];
-    return data ?? [];
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Every visit ever booked — property and status only.
  *
@@ -58,73 +42,99 @@ const ts = (v) => {
 const RECEIVED = new Set(["received", "approved"]);
 
 /**
- * Per broker: which flats are theirs, and what those flats have led to.
+ * Per broker: the flats they are in, and what those flats have led to.
  *
- * A flat is a broker's when either
- *   - its internal details name them (inventory_private.broker_id), or
- *   - it was posted with their phone number (inventory.phone).
- * The second is what credits the flats brokers listed before the CRM could
- * record a broker at all — without it every existing broker would start at 0.
- * An explicit link always wins: a flat linked to one broker is never also
- * credited to another by phone.
+ * Everyone in a flat's chain (inventory_brokers) is credited with it, its
+ * visits and its closures; `positions` says where they stand in each. A flat
+ * with no chain goes to the broker whose number posted it (inventory.phone):
+ * that credits flats brokers listed before the CRM could record one.
  *
- * Returns Map<broker_id, { propertyIds, flats, active, visits, closures,
- *   revenue, received, lastSharedAt }>.
+ * A closed deal goes to the brokers it was split with (crm_deal_shares), else
+ * to the flat's own. `earned` / `paid` are the broker's part; `revenue` /
+ * `received` are MovEazy's on the same deals.
+ *
+ * Returns Map<broker_id, {...}>, plus `.totals`: the same numbers across every
+ * broker, each flat, visit and deal counted once.
  */
-export function brokerStats({ brokers = [], links = [], inventory = [], bookings = [], clients = [] } = {}) {
+export function brokerStats({ brokers = [], links = [], inventory = [], bookings = [], clients = [], shares = [] } = {}) {
   const byPhone = new Map();
   for (const b of brokers) {
     const p = normalizeIndianMobile(b.phone);
     if (p && !byPhone.has(p)) byPhone.set(p, b.id);
   }
 
-  const owner = new Map(); // property_id → broker_id
-  for (const l of links) if (l?.property_id && l?.broker_id) owner.set(l.property_id, l.broker_id);
-  for (const f of inventory) {
-    if (!f?.property_id || owner.has(f.property_id)) continue;
-    const id = byPhone.get(normalizeIndianMobile(f.phone));
-    if (id) owner.set(f.property_id, id);
-  }
-
-  const out = new Map(brokers.map((b) => [b.id, {
-    propertyIds: [], flats: 0, active: 0, visits: 0, closures: 0, revenue: 0, received: 0, lastSharedAt: 0,
-  }]));
+  const blank = () => ({ flats: 0, active: 0, visits: 0, closures: 0, revenue: 0, received: 0, earned: 0, paid: 0, lastSharedAt: 0 });
+  const out = new Map(brokers.map((b) => [b.id, { propertyIds: [], positions: {}, ...blank() }]));
+  const totals = blank();
   const listing = new Map(inventory.map((f) => [f.property_id, f]));
+  const byCode = new Map(inventory.filter((f) => f.code).map((f) => [f.code, f.property_id]));
 
-  for (const [pid, brokerId] of owner) {
-    const s = out.get(brokerId);
+  const chains = new Map(); // property_id → [broker_id], in order
+  for (const l of [...links].sort((a, b) => (a.position ?? 1) - (b.position ?? 1))) {
+    if (l?.property_id && l?.broker_id) chains.set(l.property_id, [...(chains.get(l.property_id) ?? []), l.broker_id]);
+  }
+  for (const f of inventory) {
+    if (!f?.property_id || chains.has(f.property_id)) continue;
+    const id = byPhone.get(normalizeIndianMobile(f.phone));
+    if (id) chains.set(f.property_id, [id]);
+  }
+  /** Add to each of these brokers, and once to the totals. */
+  const credit = (ids, add) => {
+    const known = ids.map((id) => out.get(id)).filter(Boolean);
+    if (known.length) [...known, totals].forEach(add);
+  };
+
+  for (const [pid, ids] of chains) {
     const f = listing.get(pid);
     // A link to a flat that has since been deleted is not a flat they shared.
-    if (!s || !f) continue;
-    s.propertyIds.push(pid);
-    s.flats += 1;
-    if (f.status === "published") s.active += 1;
-    s.lastSharedAt = Math.max(s.lastSharedAt, ts(f.created_at));
+    if (!f) continue;
+    ids.forEach((id, i) => {
+      const s = out.get(id);
+      if (s) { s.propertyIds.push(pid); s.positions[pid] = { at: i + 1, of: ids.length }; }
+    });
+    credit(ids, (s) => {
+      s.flats += 1;
+      if (f.status === "published") s.active += 1;
+      s.lastSharedAt = Math.max(s.lastSharedAt, ts(f.created_at));
+    });
   }
 
   for (const v of bookings) {
-    const s = out.get(owner.get(v?.property_id));
-    if (!s || !listing.has(v.property_id)) continue;
-    if (String(v.status || "").toLowerCase() === "cancelled") continue;
-    s.visits += 1;
+    if (!listing.has(v?.property_id) || String(v.status || "").toLowerCase() === "cancelled") continue;
+    credit(chains.get(v.property_id) ?? [], (s) => { s.visits += 1; });
   }
 
+  const split = new Map(); // client_id → shares
+  for (const s of shares) split.set(s.client_id, [...(split.get(s.client_id) ?? []), s]);
   for (const c of clients) {
-    if (c?.status !== "closed_by_us" || !c.closed_property_id) continue;
-    const s = out.get(owner.get(c.closed_property_id));
-    if (!s || !listing.has(c.closed_property_id)) continue;
+    if (c?.status !== "closed_by_us") continue;
+    const parts = split.get(c.id) ?? [];
+    const flat = String(c.closed_property_id ?? "").trim().toUpperCase();
+    const pid = byCode.get(flat) ?? flat;
+    const ids = parts.length ? parts.map((s) => s.broker_id) : listing.has(pid) ? chains.get(pid) ?? [] : [];
     const amount = Number(c.brokerage_amount) || 0;
-    s.closures += 1;
-    s.revenue += amount;
-    if (RECEIVED.has(c.payment_status)) s.received += amount;
+    credit(ids, (s) => {
+      s.closures += 1;
+      s.revenue += amount;
+      if (RECEIVED.has(c.payment_status)) s.received += amount;
+    });
+    for (const p of parts) {
+      for (const s of [out.get(p.broker_id), totals]) {
+        if (!s) continue;
+        s.earned += Number(p.amount) || 0;
+        if (p.paid_at) s.paid += Number(p.amount) || 0;
+      }
+    }
   }
 
+  out.totals = totals;
   return out;
 }
 
 export const BROKER_SORTS = [
   { id: "flats", label: "Most flats shared" },
-  { id: "revenue", label: "Most revenue" },
+  { id: "revenue", label: "Most revenue for us" },
+  { id: "topay", label: "Most to pay" },
   { id: "closures", label: "Most closures" },
   { id: "recent", label: "Shared most recently" },
   { id: "quiet", label: "Longest since a flat" },
@@ -137,6 +147,7 @@ export function sortBrokers(brokers, stats, sortId) {
   out.sort((a, b) => {
     switch (sortId) {
       case "revenue": return (s(b).revenue || 0) - (s(a).revenue || 0) || (s(b).flats || 0) - (s(a).flats || 0);
+      case "topay": return ((s(b).earned || 0) - (s(b).paid || 0)) - ((s(a).earned || 0) - (s(a).paid || 0));
       case "closures": return (s(b).closures || 0) - (s(a).closures || 0) || (s(b).revenue || 0) - (s(a).revenue || 0);
       case "recent": return (s(b).lastSharedAt || 0) - (s(a).lastSharedAt || 0);
       // Brokers who've gone quiet first — the ones worth a nudge for fresh

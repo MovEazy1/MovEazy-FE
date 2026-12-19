@@ -2,8 +2,9 @@
  * Brokers: who they are, how to reach them, and what each has been worth.
  *
  * Every broker ever picked on the upload form is here, plus anyone added by
- * hand. Per broker: flats shared, how many are still live, visits those flats
- * drew, deals closed on them, and the brokerage those deals brought in — each
+ * hand. Per broker: the flats they are in (as Broker 1 to 4), how many are still
+ * live, visits those flats drew, deals closed on them, what the broker earned
+ * and is still owed, and what the deals brought MovEazy — each
  * worked out by following the visit or the deal back to the flat, so the
  * numbers can't drift from the data.
  *
@@ -24,9 +25,9 @@ import { whatsappUrl } from "../../lib/crmSettings";
 import { formatForDisplay, normalizeIndianMobile } from "../../lib/mobile";
 import { fetchBrokers, upsertBroker } from "../../lib/crmPropertyInternal";
 import {
-  BROKER_SORTS, brokerStats, fetchAllVisitBookings, fetchBrokerLinks, inrShort, inventoryRequestMessage,
-  sortBrokers,
+  BROKER_SORTS, brokerStats, fetchAllVisitBookings, inrShort, inventoryRequestMessage, sortBrokers,
 } from "../../lib/crmBrokers";
+import { fetchBrokerLinks, fetchDealShares } from "../../lib/brokerChain";
 
 const isTouch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)")?.matches;
 
@@ -91,6 +92,7 @@ function BrokerDirectory() {
   const [brokers, setBrokers] = useState([]);
   const [links, setLinks] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [shares, setShares] = useState([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("flats");
@@ -108,18 +110,19 @@ function BrokerDirectory() {
   // it, and every other tab would pay for three more requests otherwise.
   const load = useCallback(async () => {
     setLoading(true);
-    const [b, l, v] = await Promise.all([fetchBrokers(), fetchBrokerLinks(), fetchAllVisitBookings()]);
+    const [b, l, v, d] = await Promise.all([fetchBrokers(), fetchBrokerLinks(), fetchAllVisitBookings(), fetchDealShares().catch(() => [])]);
     setBrokers(b);
     setLinks(l);
     setBookings(v);
+    setShares(d);
     setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
   const stats = useMemo(
-    () => brokerStats({ brokers, links, inventory, bookings, clients }),
-    [brokers, links, inventory, bookings, clients],
+    () => brokerStats({ brokers, links, inventory, bookings, clients, shares }),
+    [brokers, links, inventory, bookings, clients, shares],
   );
 
   /**
@@ -153,11 +156,8 @@ function BrokerDirectory() {
     return sortBrokers(list, stats, sort);
   }, [cityBrokers, stats, q, sort]);
 
-  const totals = useMemo(() => {
-    const t = { flats: 0, active: 0, visits: 0, closures: 0, revenue: 0, received: 0 };
-    for (const s of stats.values()) for (const k of Object.keys(t)) t[k] += s[k] || 0;
-    return t;
-  }, [stats]);
+  // A flat or a deal with three brokers is still one flat and one deal here.
+  const totals = stats.totals;
 
   const listingById = useMemo(() => new Map(inventory.map((f) => [f.property_id, f])), [inventory]);
 
@@ -191,7 +191,7 @@ function BrokerDirectory() {
         </div>
       </div>
 
-      {/* Across every broker, the same six numbers as each row. */}
+      {/* Across every broker, the same numbers as each row. */}
       <div style={{
         display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
         borderBottom: `1px solid ${C.line}`, background: C.surface, flex: "none",
@@ -200,7 +200,8 @@ function BrokerDirectory() {
         <Stat label="Active" value={totals.active} />
         <Stat label="Visits" value={totals.visits} />
         <Stat label="Closures" value={totals.closures} />
-        <Stat label="Revenue" value={inrShort(totals.revenue)} sub={`${inrShort(totals.received)} received`} />
+        <Stat label="Brokers earned" value={inrShort(totals.earned)} sub={`${inrShort(totals.earned - totals.paid)} to pay`} />
+        <Stat label="Our revenue" value={inrShort(totals.revenue)} sub={`${inrShort(totals.received)} received`} />
       </div>
 
       <div style={{ padding: "10px 12px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: "none" }}>
@@ -247,11 +248,12 @@ function BrokerDirectory() {
               <tr>
                 <th>Broker</th>
                 <th>Phone</th>
-                <th title="Flats credited to them — by the upload form, or posted from their number">Flats shared</th>
+                <th title="Flats they are in, at any place in the chain, or posted from their number">Flats shared</th>
                 <th title="Still published on the site">Active</th>
                 <th title="Visits booked on their flats, not counting cancelled">Visits</th>
                 <th title="Deals closed by us on their flats">Closures</th>
-                <th title="Brokerage on those deals; the smaller figure is what has arrived">Revenue</th>
+                <th title="Their own part of the brokerage, and what we still have to pay them">Earned</th>
+                <th title="MovEazy's part on those deals; the smaller figure is what has arrived">Our revenue</th>
                 <th>Last flat</th>
                 <th />
               </tr>
@@ -283,6 +285,14 @@ function BrokerDirectory() {
                     <td className="crm-num">{s.visits || 0}</td>
                     <td className="crm-num">{s.closures || 0}</td>
                     <td className="crm-num">
+                      {s.earned ? inr(s.earned) : "—"}
+                      {s.earned > 0 && (
+                        <span style={{ display: "block", fontSize: 10.5, color: s.earned > s.paid ? C.gold : C.textMute }}>
+                          {s.earned > s.paid ? `${inrShort(s.earned - s.paid)} to pay` : "all paid"}
+                        </span>
+                      )}
+                    </td>
+                    <td className="crm-num">
                       {s.revenue ? inr(s.revenue) : "—"}
                       {s.revenue > 0 && (
                         <span className="crm-mute" style={{ display: "block", fontSize: 10.5 }}>
@@ -309,7 +319,7 @@ function BrokerDirectory() {
                   </tr>,
                   open && (
                     <tr key={`${b.id}-flats`}>
-                      <td colSpan={9} style={{ background: C.surface }}>
+                      <td colSpan={10} style={{ background: C.surface }}>
                         {s.propertyIds?.length ? (
                           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                             {s.propertyIds
@@ -321,6 +331,7 @@ function BrokerDirectory() {
                                   <Link to={`/crm/properties/${f.property_id}/edit`} style={{ color: C.accent, fontWeight: 700 }}>
                                     {f.property_id}
                                   </Link>
+                                  <b>Broker {s.positions[f.property_id]?.at ?? 1}{s.positions[f.property_id]?.of > 1 ? ` of ${s.positions[f.property_id].of}` : ""}</b>
                                   <span>{f.flat_type || "—"} · {f.area || "—"} · {inr(f.rent)}</span>
                                   <Chip on={f.status === "published"} style={{ pointerEvents: "none", fontSize: 10 }}>{f.status}</Chip>
                                   <span className="crm-mute">{shortDate(f.created_at)}</span>

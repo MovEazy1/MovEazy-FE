@@ -5,6 +5,7 @@
  * empty list rather than throwing, so one missing migration can't blank the
  * whole workspace. Writes are not: if a write fails the caller must know.
  */
+import { saveDealSplit } from "./brokerChain";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { normalizeIndianMobile } from "./mobile";
 
@@ -101,7 +102,7 @@ export const fetchClients = () =>
     "crm_clients",
     "id,user_id,name,phone,email,source,status,temperature,note,note_by,note_at,dnp_count," +
       "assigned_to,next_follow_up_at,tags,closed_property_id,closed_rent,closed_reason,closed_at," +
-      "brokerage_amount,expected_credit_date,payment_status,payment_marked_by,payment_marked_at," +
+      "brokerage_amount,brokerage_total,expected_credit_date,payment_status,payment_marked_by,payment_marked_at," +
       "payment_approved_by,payment_approved_at,created_at,updated_at,via,via_broker," +
       // The next step (crm_follow_ups.sql).
       "follow_up_note,follow_up_by,follow_up_set_at,last_outcome,last_outcome_at,no_answer_streak," +
@@ -237,7 +238,7 @@ async function patchClient(clientId, patch) {
 export async function setClientStatus(
   client,
   status,
-  { actorEmail = "", reason = "", propertyId = "", rent = null, brokerage = null, creditDate = "" } = {},
+  { actorEmail = "", reason = "", propertyId = "", rent = null, total = null, shares = null, creditDate = "" } = {},
 ) {
   const patch = { status };
   if (status === "dnp") patch.dnp_count = (client.dnp_count ?? 0) + 1;
@@ -250,12 +251,20 @@ export async function setClientStatus(
   if (status === "closed_by_us") {
     // Landing here starts the money clock, so the deal shows up on the payments
     // list straight away rather than only once someone remembers to add it.
-    patch.brokerage_amount = brokerage;
     patch.expected_credit_date = creditDate || null;
     if (client.payment_status !== "approved") patch.payment_status = "awaited";
   }
 
-  const updated = await patchClient(client.id, patch);
+  let updated = await patchClient(client.id, patch);
+  if (status === "closed_by_us") {
+    // The total, and each broker's part of it (none given: the flat's own brokers).
+    // The client is closed by now, so a failure is reported, not thrown.
+    try {
+      updated = { ...updated, ...(await saveDealSplit(client.id, total, shares)) };
+    } catch (e) {
+      updated = { ...updated, split_error: `Closed, but the brokerage wasn't saved: ${e?.message || "unknown error"}. Set it on Payments.` };
+    }
+  }
 
   if (client.user_id) {
     const searchStatus = CLOSED_STATUSES.includes(status) ? status : "searching";

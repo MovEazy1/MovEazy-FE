@@ -9,8 +9,8 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  BLANK_INTERNAL, PROPERTY_SOURCES, hasInternalDetail, isMissingInternalTable,
-  pocMessage, sourceLabel,
+  BLANK_INTERNAL, NEW_INTERNAL, PROPERTY_SOURCES, hasInternalDetail, isMissingInternalTable,
+  missingSource, pocMessage, sourceLabel,
 } from "./crmPropertyInternal";
 
 describe("PROPERTY_SOURCES", () => {
@@ -29,6 +29,20 @@ describe("PROPERTY_SOURCES", () => {
     expect(sourceLabel("broker")).toBe("Broker");
     expect(sourceLabel("")).toBe("Owner");
     expect(sourceLabel("agency")).toBe("Owner");
+  });
+});
+
+describe("missingSource", () => {
+  it("wants Broker 1 on a new upload, and nothing of the owner", () => {
+    expect(missingSource(NEW_INTERNAL)).toEqual(["Broker 1"]);
+    expect(missingSource({ ...NEW_INTERNAL, chain: [{ broker_id: "b", name: "Ravi", phone: "9876543210", pct: 50 }] })).toEqual([]);
+  });
+  it("wants who to ring when there is no broker", () => {
+    expect(missingSource({ ...NEW_INTERNAL, source: "owner" })).toEqual(["Contact's name", "Contact's mobile"]);
+    expect(missingSource({ ...NEW_INTERNAL, source: "tenant", poc_name: "Asha", poc_phone: "98765 43210" })).toEqual([]);
+  });
+  it("says nothing while the saved brokers haven't loaded", () => {
+    expect(missingSource({ ...BLANK_INTERNAL, source: "broker" })).toEqual([]);
   });
 });
 

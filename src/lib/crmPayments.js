@@ -22,13 +22,12 @@ function requireDb() {
   if (!isSupabaseConfigured || !supabase) throw new Error("Supabase is not configured.");
 }
 
-/** Brokerage figures live on the client row; editing them is a normal update. */
-export async function saveBrokerage(clientId, { brokerage_amount, expected_credit_date }) {
+/** When the money is due. The brokerage itself is saved with its split (lib/brokerChain.js). */
+export async function saveCreditDate(clientId, expected_credit_date) {
   requireDb();
   const { data, error } = await supabase
     .from("crm_clients")
     .update({
-      brokerage_amount: brokerage_amount ?? null,
       expected_credit_date: expected_credit_date || null,
       updated_at: new Date().toISOString(),
     })

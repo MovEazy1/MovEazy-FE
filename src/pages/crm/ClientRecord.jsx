@@ -574,7 +574,9 @@ export default function ClientRecord({
   const applyStatus = async (status, extra = {}) => {
     setBusy(true);
     try {
-      onPatch(await setClientStatus(client, status, { actorEmail, ...extra }));
+      const row = await setClientStatus(client, status, { actorEmail, ...extra });
+      onPatch(row);
+      if (row.split_error) onToast(row.split_error, "error");
       // setClientStatus logged a staff "status" activity; fold it in so the
       // client leaves Fresh now, not after the next reload.
       onContactLogged(client.id, "status");
@@ -732,8 +734,7 @@ export default function ClientRecord({
             busy={busy}
             reasons={settings?.closedOutsideReasons ?? []}
             onCancel={() => setPendingClose(null)}
-            onConfirm={({ reason, propertyId, rent, brokerage, creditDate }) =>
-              applyStatus(pendingClose, { reason, propertyId, rent, brokerage, creditDate })}
+            onConfirm={(details) => applyStatus(pendingClose, details)}
           />
         )}
 

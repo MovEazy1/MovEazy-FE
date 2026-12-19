@@ -26,6 +26,9 @@ import { splitMedia } from "../../lib/listingMedia";
 import { mapInventoryToListing } from "../../lib/inventory";
 import PropertyModal from "../../components/PropertyModal";
 import { fetchBuildingOptions, fetchInternalMap, pocMessage, sourceLabel } from "../../lib/crmPropertyInternal";
+import { fetchChainMap } from "../../lib/brokerChain";
+import { chainSearchText } from "../../lib/brokerSplit";
+import { BrokerChainButton } from "./BrokerChain";
 import { whatsappUrl } from "../../lib/crmSettings";
 import { formatForDisplay } from "../../lib/mobile";
 import { Btn, C, Chip, Empty, ScoreRing, Toast, inr, shortDate } from "./crmUi";
@@ -639,6 +642,9 @@ export default function CrmPropertiesPage() {
    * POC button that simply is not there is the correct outcome either way.
    */
   const [internalMap, setInternalMap] = useState({});
+  /** property_id → its brokers in order, from us to the owner; and the same as text for the search box. */
+  const [chainMap, setChainMap] = useState({});
+  const chainText = useMemo(() => Object.fromEntries(Object.entries(chainMap).map(([pid, c]) => [pid, chainSearchText(c)])), [chainMap]);
   /** property_id → the partner who added it and their sharing (partner app listings only). */
   const [partnerMap, setPartnerMap] = useState({});
   // Approved partners for the "Map to a partner" dropdown (editors only).
@@ -673,8 +679,8 @@ export default function CrmPropertiesPage() {
     if (!ids.length) return;
     let cancelled = false;
     (async () => {
-      const [map, partners] = await Promise.all([fetchInternalMap(ids), fetchPartnerListingMap(ids)]);
-      if (!cancelled) { setInternalMap(map); setPartnerMap(partners); }
+      const [map, partners, chains] = await Promise.all([fetchInternalMap(ids), fetchPartnerListingMap(ids), fetchChainMap().catch(() => ({}))]);
+      if (!cancelled) { setInternalMap(map); setPartnerMap(partners); setChainMap(chains); }
     })();
     return () => { cancelled = true; };
   }, [inventory]);
@@ -694,11 +700,11 @@ export default function CrmPropertiesPage() {
     const left = inventory.filter((l) => {
       if (status && !byId && l.status !== status) return false;
       if (status === "rented" && month && !byId && soldOutMonth(l) !== month) return false;
-      return matchesSearch(l, q);
+      return matchesSearch(l, q, chainText[l.property_id]);
     });
     // Sold out reads as a timeline: the latest sale first.
     return status === "rented" ? [...left].sort(bySoldOutDesc) : left;
-  }, [inventory, q, status, month]);
+  }, [inventory, q, status, month, chainText]);
 
   const months = useMemo(() => soldOutMonths(inventory), [inventory]);
 
@@ -831,6 +837,7 @@ export default function CrmPropertiesPage() {
                       <b style={{ fontSize: 14 }}>{[l.flat_type, l.area].filter(Boolean).join(" · ") || l.property_id}</b>
                       <div className="crm-ph-meta crm-num">{inr(l.rent)}{l.furnishing ? ` · ${l.furnishing}` : ""} · {shortDate(l.created_at)}</div>
                       <div className="crm-ph-meta">{l.poster_name || "—"}{l.phone ? ` · ${l.phone}` : ""}{l.source ? ` · ${l.source}` : ""}</div>
+                      <BrokerChainButton chain={chainMap[l.property_id]} listing={l} style={{ padding: "4px 0", fontSize: 12.5 }} />
                       <ListingPartner propertyId={l.property_id} info={partnerMap[l.property_id]} partners={partnerOptions}
                         canEdit={canEdit} onChanged={refreshPartner} onToast={say} />
                       {l.building_id && (
@@ -899,6 +906,7 @@ export default function CrmPropertiesPage() {
                     <td className="crm-num">{inr(l.rent)}</td>
                     <td className="crm-num" style={{ maxWidth: 260 }}>
                       {l.poster_name || "—"}{l.phone ? ` · ${l.phone}` : ""}
+                      <BrokerChainButton chain={chainMap[l.property_id]} listing={l} />
                       <ListingPartner propertyId={l.property_id} info={partnerMap[l.property_id]} partners={partnerOptions}
                         canEdit={canEdit} onChanged={refreshPartner} onToast={say} small />
                     </td>

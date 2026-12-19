@@ -13,6 +13,8 @@
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { normalizeIndianMobile } from "./mobile";
+import { saveFlatChain } from "./brokerChain";
+import { chainProblems } from "./brokerSplit";
 
 /**
  * How the flat reached us.
@@ -42,7 +44,27 @@ export const BLANK_INTERNAL = {
   // sign in with this email (the mobile only when no email is given).
   owner_email: "",
   owner_phone: "",
+  // The brokers between us and the owner, in order (lib/brokerSplit.js).
+  // null = not loaded yet: a save then leaves them, and the source, alone.
+  chain: null,
 };
+
+/** A new upload: through a broker unless somebody says otherwise. */
+export const NEW_INTERNAL = { ...BLANK_INTERNAL, source: "broker", chain: [] };
+
+/**
+ * What "where it came from" still needs. Broker 1 for a flat through a broker;
+ * who to ring for one straight from an owner or a tenant.
+ */
+export function missingSource(internal) {
+  if (internal.source === "broker") {
+    return internal.chain === null ? [] : internal.chain.length ? chainProblems(internal.chain) : ["Broker 1"];
+  }
+  const need = [];
+  if (!clean(internal.poc_name)) need.push("Contact's name");
+  if (!normalizeIndianMobile(internal.poc_phone)) need.push("Contact's mobile");
+  return need;
+}
 
 /**
  * The tables aren't there yet.
@@ -165,6 +187,17 @@ export async function upsertBroker(broker, actorEmail = "") {
   return data;
 }
 
+/** Give a saved broker the number they were missing. Resolves to the broker. */
+export async function setBrokerPhone(id, raw) {
+  const phone = normalizeIndianMobile(raw);
+  const { data, error } = await supabase
+    .from("crm_brokers").update({ phone }).eq("id", id).select("id,name,phone,agency,email,notes").single();
+  if (error) {
+    throw /duplicate|unique/i.test(error.message || "") ? new Error("Another saved broker has this number. Pick them instead.") : error;
+  }
+  return data;
+}
+
 /** Keeps the dropdown ordered by who is actually being used. */
 export async function touchBroker(id) {
   if (!id || !isSupabaseConfigured || !supabase) return;
@@ -224,7 +257,7 @@ export async function saveInternal(propertyId, details, actorEmail = "") {
     // A broker id only means something when the flat came via a broker.
     // Keeping one from a source that was later changed would leave a listing
     // marked "owner" pointing at an agency.
-    broker_id: source === "broker" && details?.broker_id ? details.broker_id : null,
+    broker_id: (source === "broker" && details?.chain?.[0]?.broker_id) || null,
     poc_name: clean(details?.poc_name),
     poc_phone: clean(details?.poc_phone),
     poc_email: clean(details?.poc_email),
@@ -236,6 +269,12 @@ export async function saveInternal(propertyId, details, actorEmail = "") {
     updated_at: new Date().toISOString(),
     created_by: clean(actorEmail),
   };
+  // The brokers couldn't be read: leave what is saved as it is.
+  const chain = details?.chain ?? null;
+  if (chain === null) {
+    delete row.source;
+    delete row.broker_id;
+  }
 
   try {
     let { error } = await supabase
@@ -247,6 +286,7 @@ export async function saveInternal(propertyId, details, actorEmail = "") {
       ({ error } = await supabase.from("inventory_private").upsert(rest, { onConflict: "property_id" }));
     }
     if (error) throw error;
+    if (chain !== null) await saveFlatChain(propertyId, source === "broker" ? chain.filter((b) => b.broker_id) : []);
     if (row.broker_id) await touchBroker(row.broker_id);
     return { ok: true };
   } catch (error) {
@@ -259,7 +299,7 @@ export function hasInternalDetail(row) {
   if (!row) return false;
   return Boolean(
     clean(row.poc_name) || clean(row.poc_phone) || clean(row.poc_email) ||
-    clean(row.poc_note) || row.broker_id || clean(row.owner_email) || clean(row.owner_phone) ||
+    clean(row.poc_note) || row.broker_id || row.chain?.length || clean(row.owner_email) || clean(row.owner_phone) ||
     row.owner_onboarded === true || row.multi_unit === true,
   );
 }

@@ -14,8 +14,12 @@ import { useNavigate } from "react-router-dom";
 import { useCrm } from "./CrmShell";
 import {
   approvePayment, fetchNotifications, markNotificationRead, markPaymentReceived,
-  paymentLabel, saveBrokerage, summarisePayments,
+  paymentLabel, saveCreditDate, summarisePayments,
 } from "../../lib/crmPayments";
+import { fetchDealShares, fetchFlatChain, findFlatId, markSharePaid, saveDealSplit } from "../../lib/brokerChain";
+import { chainProblems } from "../../lib/brokerSplit";
+import { BrokerChainEditor } from "./BrokerChain";
+import { SideSheet } from "./FollowUpControls";
 import { isSuperAdminEmail } from "../../lib/adminScopes";
 import { SCOPES } from "../../lib/adminScopes";
 import { Btn, C, Chip, Empty, Toast, inr, relTime, shortDate } from "./crmUi";
@@ -31,53 +35,100 @@ function Stat({ label, value, tone }) {
   );
 }
 
-/** Editable brokerage cell — saves on blur, like the rest of the CRM. */
-function MoneyCell({ client, canEdit, onSaved, onToast }) {
-  const [amount, setAmount] = useState(client.brokerage_amount ?? "");
+/** A deal's money: the total, our part, the date it is due, and each broker's part. */
+function MoneyCell({ client, shares, canEdit, isSuper, onSaved, onToast, onSplit, onPaid, busy }) {
   const [date, setDate] = useState(client.expected_credit_date ?? "");
+  // Approved is final for the team; the super admin can still correct the split.
   const locked = client.payment_status === "approved";
+  const canSplit = canEdit && (!locked || isSuper);
 
-  useEffect(() => {
-    setAmount(client.brokerage_amount ?? "");
-    setDate(client.expected_credit_date ?? "");
-  }, [client.brokerage_amount, client.expected_credit_date]);
+  useEffect(() => { setDate(client.expected_credit_date ?? ""); }, [client.expected_credit_date]);
 
   const commit = async () => {
-    const next = { brokerage_amount: amount === "" ? null : Number(amount), expected_credit_date: date || null };
-    if (
-      (next.brokerage_amount ?? null) === (client.brokerage_amount ?? null) &&
-      (next.expected_credit_date ?? null) === (client.expected_credit_date ?? null)
-    ) return;
+    if ((date || null) === (client.expected_credit_date ?? null)) return;
     try {
-      onSaved(await saveBrokerage(client.id, next));
+      onSaved(await saveCreditDate(client.id, date));
     } catch (e) {
       onToast(e?.message || "Could not save", "error");
     }
   };
-
-  if (!canEdit || locked) {
-    return (
-      <span className="crm-num">
-        {inr(client.brokerage_amount)}
-        {client.expected_credit_date ? ` · ${shortDate(client.expected_credit_date)}` : ""}
-      </span>
-    );
-  }
+  const total = client.brokerage_total;
 
   return (
-    <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-      <input
-        className="crm-input crm-num" type="number" inputMode="numeric" placeholder="Brokerage"
-        value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={commit}
-        style={{ width: 110 }}
-      />
-      <input
-        className="crm-input" type="date" value={date}
-        onChange={(e) => setDate(e.target.value)} onBlur={commit}
-        style={{ width: 140 }}
-        title="Expected credit date"
-      />
-    </span>
+    <div style={{ display: "grid", gap: 6 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="crm-num" style={{ fontWeight: 700 }}>
+          {inr(client.brokerage_amount)}
+          {total != null && <span className="crm-mute" style={{ fontWeight: 400 }}> of {inr(total)}</span>}
+        </span>
+        {canEdit && !locked ? (
+          <input className="crm-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} onBlur={commit}
+            style={{ width: 140 }} title="Expected credit date" aria-label="Expected credit date" />
+        ) : client.expected_credit_date ? <span className="crm-mute">{shortDate(client.expected_credit_date)}</span> : null}
+        {canSplit && <Btn sm onClick={onSplit}>{total != null || shares.length ? "Edit split" : "Set brokerage"}</Btn>}
+      </div>
+      {shares.map((s) => (
+        <div key={s.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12 }}>
+          <span>Broker {s.position} · <b>{s.name}</b> <span className="crm-num">{s.amount == null ? `${s.pct}%` : `${inr(s.amount)} (${s.pct}%)`}</span></span>
+          {s.paid_at ? (
+            <>
+              <span style={{ color: C.accent, fontWeight: 600 }} title={`Marked by ${s.paid_by}`}>✓ Paid {shortDate(s.paid_at)}</span>
+              {canEdit && <Btn sm disabled={busy} onClick={() => onPaid(s, false)}>Undo</Btn>}
+            </>
+          ) : canEdit && s.amount != null && s.amount > 0 ? (
+            <Btn sm disabled={busy} onClick={() => onPaid(s, true)}>Mark paid</Btn>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One deal's total and who earns what. */
+function SplitSheet({ client, shares, actorEmail, onClose, onSaved }) {
+  const [total, setTotal] = useState(client.brokerage_total ?? "");
+  const [chain, setChain] = useState(shares);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const fresh = client.brokerage_total == null && shares.length === 0;
+
+  // A deal closed before splits existed starts from its flat's brokers.
+  useEffect(() => {
+    if (!fresh || !client.closed_property_id) return undefined;
+    let alive = true;
+    findFlatId(client.closed_property_id).then((id) => (id ? fetchFlatChain(id) : []))
+      .then((c) => { if (alive) setChain((cur) => (cur.length ? cur : c)); }, () => {});
+    return () => { alive = false; };
+  }, [fresh, client.closed_property_id]);
+
+  const problems = chainProblems(chain);
+  const save = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      onSaved(await saveDealSplit(client.id, total === "" ? null : Number(total), chain));
+    } catch (e) {
+      setErr(e?.message || "Could not save the split");
+      setBusy(false);
+    }
+  };
+  return (
+    <SideSheet title={`Brokerage · ${client.name || client.closed_property_id || "deal"}`} onClose={onClose}
+      footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={busy || problems.length > 0} onClick={save}>{busy ? "Saving…" : "Save"}</Btn></>}>
+      {client.payment_status === "approved" && (
+        <p style={{ margin: 0, fontSize: 12, color: C.gold, fontWeight: 600 }}>This payment is approved. Your change is kept in the client&rsquo;s history.</p>
+      )}
+      {fresh && client.brokerage_amount != null && (
+        <p className="crm-mute" style={{ margin: 0, fontSize: 12 }}>Only MovEazy&rsquo;s part, {inr(client.brokerage_amount)}, was recorded on this deal. Enter the total to split it.</p>
+      )}
+      <label style={{ display: "grid", gap: 4 }}>
+        <span className="crm-label">Total brokerage</span>
+        <input className="crm-input crm-num" type="number" min="0" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="40000" />
+      </label>
+      <span className="crm-label">Who earns what</span>
+      <BrokerChainEditor chain={chain} onChange={setChain} total={total} actorEmail={actorEmail} />
+      {(problems.length > 0 || err) && <span role="alert" style={{ fontSize: 12, color: C.coral }}>{err || `Still needed: ${problems.join(", ")}`}</span>}
+    </SideSheet>
   );
 }
 
@@ -103,20 +154,37 @@ export default function CrmPaymentsPage() {
   }, []);
   useEffect(loadNotes, [loadNotes]);
 
+  /** Each broker's part of each deal. */
+  const [shares, setShares] = useState([]);
+  const [splitting, setSplitting] = useState(null);
+  const loadShares = useCallback(() => fetchDealShares().then(setShares, () => setToast({ message: "Couldn't load the brokers' shares", tone: "error" })), []);
+  useEffect(() => { loadShares(); }, [loadShares]);
+
   const closed = useMemo(
     () => clients.filter((c) => c.status === "closed_by_us"),
     [clients],
   );
   const summary = useMemo(() => summarisePayments(closed), [closed]);
+  const sharesOf = useMemo(() => {
+    const m = new Map();
+    for (const s of shares) m.set(s.client_id, [...(m.get(s.client_id) ?? []), s]);
+    return m;
+  }, [shares]);
+  // What the deals on this page (the chosen city's) still owe their brokers.
+  const owed = useMemo(() => {
+    const ids = new Set(closed.map((c) => c.id));
+    const due = shares.filter((s) => ids.has(s.client_id) && !s.paid_at && s.amount > 0);
+    return { total: due.reduce((t, s) => t + s.amount, 0), deals: new Set(due.map((s) => s.client_id)) };
+  }, [shares, closed]);
 
   const rows = useMemo(() => {
-    const list = filter === "all" ? closed : closed.filter((c) => c.payment_status === filter);
+    const list = filter === "all" ? closed : filter === "brokers" ? closed.filter((c) => owed.deals.has(c.id)) : closed.filter((c) => c.payment_status === filter);
     return [...list].sort((a, b) => {
       const ad = a.expected_credit_date || "9999";
       const bd = b.expected_credit_date || "9999";
       return ad.localeCompare(bd);
     });
-  }, [closed, filter]);
+  }, [closed, filter, owed]);
 
   const act = async (client, fn, okMessage) => {
     setBusy(client.id);
@@ -125,6 +193,19 @@ export default function CrmPaymentsPage() {
       await crm.reload();
       loadNotes();
       showToast(okMessage);
+    } catch (e) {
+      showToast(e?.message || "That didn't work", "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const setPaid = async (s, paid) => {
+    setBusy(s.client_id);
+    try {
+      const done = await markSharePaid(s.id, paid);
+      setShares((cur) => cur.map((x) => (x.id === s.id ? { ...x, ...done } : x)));
+      showToast(paid ? `${s.name} marked paid` : `${s.name} back to unpaid`);
     } catch (e) {
       showToast(e?.message || "That didn't work", "error");
     } finally {
@@ -154,6 +235,7 @@ export default function CrmPaymentsPage() {
             value={summary.overdue.length ? `${summary.overdue.length} deal${summary.overdue.length === 1 ? "" : "s"}` : "None"}
             tone={summary.overdue.length ? C.coral : undefined}
           />
+          <Stat label="To pay brokers" value={owed.total ? inr(owed.total) : "None"} tone={owed.total ? C.gold : undefined} />
         </div>
 
         {isSuper && notes.length > 0 && (
@@ -179,6 +261,7 @@ export default function CrmPaymentsPage() {
           <Chip on={filter === "awaited"} onClick={() => setFilter("awaited")}>Awaiting · {summary.awaited.length}</Chip>
           <Chip on={filter === "received"} onClick={() => setFilter("received")}>Received · {summary.received.length}</Chip>
           <Chip on={filter === "approved"} onClick={() => setFilter("approved")}>Approved · {summary.approved.length}</Chip>
+          <Chip on={filter === "brokers"} onClick={() => setFilter("brokers")}>Brokers to pay · {owed.deals.size}</Chip>
         </div>
 
         <div style={{ border: `1px solid ${C.line}`, borderRadius: 10, overflow: "hidden" }}>
@@ -193,7 +276,7 @@ export default function CrmPaymentsPage() {
                 <thead>
                   <tr>
                     <th>Client</th><th>Property</th><th>Rent</th>
-                    <th>MovEazy brokerage · expected</th><th>Status</th><th />
+                    <th>MovEazy&rsquo;s part · expected · brokers</th><th>Status</th><th />
                   </tr>
                 </thead>
                 <tbody>
@@ -213,7 +296,8 @@ export default function CrmPaymentsPage() {
                         <td className="crm-num" style={{ color: C.accent }}>{c.closed_property_id || "—"}</td>
                         <td className="crm-num">{inr(c.closed_rent)}</td>
                         <td>
-                          <MoneyCell client={c} canEdit={canEdit} onSaved={crm.patchClient} onToast={showToast} />
+                          <MoneyCell client={c} shares={sharesOf.get(c.id) ?? []} canEdit={canEdit} isSuper={isSuper} busy={busy === c.id}
+                            onSaved={crm.patchClient} onToast={showToast} onSplit={() => setSplitting(c)} onPaid={setPaid} />
                           {overdue && (
                             <span style={{ color: C.coral, fontSize: 11, marginLeft: 8 }}>overdue</span>
                           )}
@@ -269,9 +353,20 @@ export default function CrmPaymentsPage() {
 
         <p className="crm-mute" style={{ fontSize: 11.5, margin: 0, lineHeight: 1.55, maxWidth: "70ch" }}>
           Approval is enforced in the database, not just hidden here — the function behind it refuses
-          anyone but the super admin, and nothing moves a deal out of approved.
+          anyone but the super admin, and nothing moves a deal out of approved. After it, only the
+          super admin can change how the brokerage is split.
         </p>
       </div>
+      {splitting && (
+        <SplitSheet key={splitting.id} client={splitting} shares={sharesOf.get(splitting.id) ?? []} actorEmail={access.email}
+          onClose={() => setSplitting(null)}
+          onSaved={(money) => {
+            crm.patchClient({ id: splitting.id, ...money });
+            setSplitting(null);
+            loadShares();
+            showToast("Brokerage saved");
+          }} />
+      )}
       <Toast {...(toast ?? {})} />
     </div>
   );

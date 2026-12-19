@@ -36,6 +36,38 @@ describe("brokerStats", () => {
     expect(s.get("b2").flats).toBe(1);
   });
 
+  it("credits everyone in the chain, with their place, and counts the flat once overall", () => {
+    const s = brokerStats({
+      brokers: [ravi, meena],
+      links: [{ property_id: "MZ-1", broker_id: "b2", position: 2 }, { property_id: "MZ-1", broker_id: "b1", position: 1 }],
+      inventory: [flat("MZ-1")],
+      bookings: [{ property_id: "MZ-1", status: "scheduled" }],
+    });
+    expect(s.get("b1").positions["MZ-1"]).toEqual({ at: 1, of: 2 });
+    expect(s.get("b2").positions["MZ-1"]).toEqual({ at: 2, of: 2 });
+    expect([s.get("b1").visits, s.get("b2").visits]).toEqual([1, 1]);
+    expect(s.totals).toMatchObject({ flats: 1, active: 1, visits: 1 });
+  });
+
+  it("pays each broker their part of a deal, by who it was split with, not who is on the flat now", () => {
+    const s = brokerStats({
+      brokers: [ravi, meena],
+      links: [{ property_id: "MZ-1", broker_id: "b1", position: 1 }],
+      inventory: [flat("MZ-1", { code: "BLR-HSR-00001" })],
+      clients: [
+        { id: "c1", status: "closed_by_us", closed_property_id: "MZ-1", brokerage_amount: 12000, payment_status: "approved" },
+        { id: "c2", status: "closed_by_us", closed_property_id: "BLR-HSR-00001", brokerage_amount: 5000, payment_status: "awaited" },
+      ],
+      shares: [
+        { client_id: "c1", broker_id: "b2", amount: 16000, paid_at: "2026-12-19T00:00:00Z" },
+        { client_id: "c1", broker_id: "b1", amount: 12000, paid_at: null },
+      ],
+    });
+    expect(s.get("b1")).toMatchObject({ closures: 2, earned: 12000, paid: 0, revenue: 17000, received: 12000 });
+    expect(s.get("b2")).toMatchObject({ closures: 1, earned: 16000, paid: 16000, revenue: 12000 });
+    expect(s.totals).toMatchObject({ closures: 2, earned: 28000, paid: 16000, revenue: 17000 });
+  });
+
   it("doesn't match brokers with no number to flats with no number", () => {
     const s = brokerStats({ brokers: [meena], inventory: [flat("MZ-4", { phone: "" })] });
     expect(s.get("b2").flats).toBe(0);
