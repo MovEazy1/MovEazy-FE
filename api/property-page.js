@@ -77,7 +77,7 @@ const DAYS = ICON('<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height=
 const CAL = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>';
 
 // Measured off the real page on a phone (PropertyModal, 375 px wide).
-const CSS = `html:not(.mz-pre) #prerender{display:none}html.mz-pre #root{position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none}html.mz-pre #root *{animation-play-state:paused!important}
+export const FLAT_CSS = `html:not(.mz-pre) #prerender{display:none}html.mz-pre #root{position:absolute;top:0;left:0;right:0;visibility:hidden;pointer-events:none}html.mz-pre #root *{animation-play-state:paused!important}
 .mzp{position:fixed;inset:0;background:#04211D;font-family:Manrope,system-ui,sans-serif;color:#151718;z-index:1}
 .mzp-panel{position:absolute;top:20px;left:8px;right:8px;bottom:21px;background:#F7FAF8;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .mzp-head{display:flex;align-items:center;justify-content:space-between;background:#04211D;padding:12px 14px;border-bottom:1px solid #0A3A33;height:61px;box-sizing:border-box}
@@ -98,6 +98,8 @@ const CSS = `html:not(.mz-pre) #prerender{display:none}html.mz-pre #root{positio
 .mzp-posted{margin:0 0 8px;font-size:12.5px;color:#7A8F8A;font-weight:600}
 .mzp-area{display:flex;align-items:flex-start;gap:7px;font-size:14.5px;color:#4A5B57;margin:0 0 16px;line-height:1.45}
 .mzp-area svg{flex-shrink:0;margin-top:2px;color:#7A8F8A}
+.mzp-code{margin:-8px 0 16px;font-size:12.5px;color:#7A8F8A;font-weight:700;letter-spacing:.04em}
+.mzp-code span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#4A5B57}
 .mzp-money{display:flex;gap:18px;padding-bottom:18px;border-bottom:1px solid #DCE8E5}
 .mzp-money>div{flex:1;min-width:0}
 .mzp-money b{display:block;font-size:22px;font-weight:800;color:#12211E;line-height:1.1;white-space:nowrap}
@@ -115,8 +117,12 @@ const CSS = `html:not(.mz-pre) #prerender{display:none}html.mz-pre #root{positio
 // hidden until PropertyPage hands over (or 15 s pass, whatever happened).
 const HEAD_SCRIPT = `<script>(function(){try{if(!matchMedia("(max-width: 767px)").matches)return;document.documentElement.classList.add("mz-pre");setTimeout(function(){document.documentElement.classList.remove("mz-pre");var p=document.getElementById("prerender");if(p)p.remove();},15000);}catch(e){}})();</script>`;
 
-/** The top of the flat's page, as the app draws it on a phone. */
-export function prepaint(row, now = Date.now()) {
+/**
+ * The top of the flat's page, as the app draws it on a phone. A curated list
+ * (api/_teamCuratedPrepaint.js) shows the same page full screen, with its own
+ * strip above (`bar`) and buttons below (`foot`).
+ */
+export function prepaint(row, now = Date.now(), { bar = "", foot = "", cls = "" } = {}) {
   const photos = photosOf(row);
   const lead = photos[0] ? thumbUrl(photos[0]) : "";
   const title = String(row.title || "").trim() || `${row.flat_type || "Home"} in ${row.area || "Bengaluru"}`;
@@ -133,16 +139,16 @@ export function prepaint(row, now = Date.now()) {
   const facts = [[BED, String(row.flat_type || "").trim() || "Home", "Apartment"], [USERS, occupants, "welcome"],
     [HOUSE, String(row.furnishing || "").trim() || "Unfurnished", "furnishing"], [DAYS, from, "available from"]]
     .map(([icon, main, sub]) => `<div>${icon}<div><b>${esc(main)}</b><small>${sub}</small></div></div>`).join("");
-  return `<div class="mzp"><div class="mzp-panel">
-<div class="mzp-head"><img src="/moveazy-logo-mint-dark.png" alt="MovEazy" width="95" height="24"><div class="mzp-x">×</div></div>
-${row.rent_flag === "potentially_rented" ? '<div class="mzp-flag">Potentially rented — we’re confirming with the broker.</div>' : ""}<div class="mzp-bar">Get personalised flats →</div>
+  return `<div class="mzp${cls ? ` ${cls}` : ""}"><div class="mzp-panel">
+<div class="mzp-head"><img src="/moveazy-logo-mint-dark.png" alt="MovEazy" width="95" height="24">${bar ? "" : '<div class="mzp-x">×</div>'}</div>
+${bar || `${row.rent_flag === "potentially_rented" ? '<div class="mzp-flag">Potentially rented — we’re confirming with the broker.</div>' : ""}<div class="mzp-bar">Get personalised flats →</div>`}
 <div class="mzp-scroll"><div class="mzp-card"><div class="mzp-photo">${lead ? `<img class="mzp-bg" src="${esc(lead)}" alt=""><img class="mzp-fg" src="${esc(lead)}" alt="${esc(title)}">` : ""}</div>
 <div class="mzp-strip">${"<span></span>".repeat(photos.length > 1 ? strip : 0)}</div></div>
 <div class="mzp-body"><h1>${esc(title)}</h1>${posted ? `<p class="mzp-posted">Posted ${esc(posted)}</p>` : ""}
-<p class="mzp-area">${PIN}<span>${esc(address)}</span></p>
+<p class="mzp-area">${PIN}<span>${esc(address)}</span></p>${row.code ? `<p class="mzp-code">Property code: <span>${esc(row.code)}</span></p>` : ""}
 <div class="mzp-money"><div><b>${esc(rent)}</b><small>/ month</small></div><i></i><div><b>${esc(depositText(row))}</b><small>deposit</small></div></div>
 <div class="mzp-facts">${facts}</div></div></div>
-<div class="mzp-cta"><div>${CAL}Schedule Visit</div></div>
+${foot || `<div class="mzp-cta"><div>${CAL}Schedule Visit</div></div>`}
 </div></div>`;
 }
 
@@ -167,7 +173,7 @@ export function withListing(shell, row, now = Date.now()) {
     lead ? `<link rel="preload" as="image" href="${esc(lead)}" fetchpriority="high">` : "",
     `<link rel="preload" as="image" href="/moveazy-logo-mint-dark.png">`,
     HEAD_SCRIPT,
-    `<style>${CSS}</style>`,
+    `<style>${FLAT_CSS}</style>`,
     `<script>window.__MZ_LISTING__=${data};</script>`,
   ].join("");
   return shell

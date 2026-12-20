@@ -69,6 +69,21 @@ export const supabasePublic = isSupabaseConfigured
   : null;
 
 /**
+ * Call a function anyone may call, so that it still arrives if the page is
+ * closed or another app opens right after (`keepalive`): an answer tapped just
+ * before leaving. No session on it. Throws on failure.
+ */
+export async function keepaliveRpc(fn, args) {
+  if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
+  const res = await sendOnce(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST", keepalive: true, body: JSON.stringify(args),
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error(`${fn}: ${res.status}`);
+  return res.json();
+}
+
+/**
  * Fetch which auth providers are enabled on this Supabase project.
  * Returns a cached promise so it's only called once.
  */

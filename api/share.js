@@ -19,7 +19,7 @@ import { withAdPrepaint } from "./_adPrepaint.js";
 import { withBuildingPrepaint } from "./_buildingPrepaint.js";
 import { withStorefrontPrepaint } from "./_storefrontPrepaint.js";
 import { withCuratedPrepaint } from "./_curatedPrepaint.js";
-import { teamCardPhoto, teamListRows, teamListStart, withTeamCuratedPrepaint } from "./_teamCuratedPrepaint.js";
+import { teamListRows, withTeamCuratedPrepaint } from "./_teamCuratedPrepaint.js";
 import { APP_LISTING_COLS } from "./_listing.js";
 
 export const config = { runtime: "edge" };
@@ -220,8 +220,7 @@ export default async function handler(req) {
         html = withPageData(html, `curated_share_open:${id}`, data, "");
         const rows = data.rows ? teamListRows(data.open, data.rows) : [];
         if (rows.length) {
-          const photo = teamCardPhoto(rows[teamListStart(data.open, rows)]);
-          html = withTeamCuratedPrepaint(html, data.open, rows, photo ? thumbUrl(photo) : "");
+          html = withTeamCuratedPrepaint(html, data.open, rows);
         }
       } catch { /* the plain shell */ }
     }

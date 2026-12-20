@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { coverPhoto, isVideoUrl, orderListingMediaViewer } from "../lib/listingMedia";
 import { formatPostedAgo } from "../lib/formatTime";
-import { propertyLink, shareVia } from "../lib/crmSettings";
+import { shareListing } from "../lib/shareListing";
 import { useAuth } from "../context/AuthContext";
 import { useBackClose } from "../hooks/useBackClose";
 import { useSnapTrack } from "../hooks/useSnapTrack";
@@ -12,7 +12,7 @@ import { canReadListingPrivatePhones } from "../lib/accessControl";
 import { isSupabaseConfigured } from "../lib/supabase";
 import {
   ArrowLeft, Share2, Heart, BedDouble, Users, Home as HomeIcon, CalendarDays,
-  MapPin, ChevronRight, CalendarCheck, Images, Maximize2,
+  MapPin, ChevronRight, CalendarCheck, Images, Maximize2, ThumbsDown,
 } from "lucide-react";
 // From public/, at a fixed address: a flat page opened from a link drew it
 // already (api/property-page.js), so this is the same file, not a second one.
@@ -187,6 +187,11 @@ function BlurredBackdrop({ src, blur, brightness, priority }) {
   );
 }
 
+const reviewBtn = {
+  flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 9, padding: "14px 10px", borderRadius: 12,
+  fontSize: 16, fontWeight: 700, lineHeight: "24px", cursor: "pointer", fontFamily: "inherit",
+};
+
 function MediaElement({ src, alt, style, firstImage, priority = false }) {
   if (!src) return null;
   if (isVideoUrl(src)) {
@@ -216,6 +221,11 @@ function MediaElement({ src, alt, style, firstImage, priority = false }) {
  * @param {React.ReactNode} banner A strip above the photos, for context the
  *   surface that opened this knows and the listing doesn't ("3 of 23 homes we
  *   shortlisted for you").
+ * @param {{ answer?: string, onAnswer?: (reaction: "like"|"dislike") => void,
+ *   onBack?: () => void, closeLabel?: string }} review The flat as a page of a
+ *   curated list (pages/CuratedProperties.jsx): the whole property, full
+ *   screen, with Like / Not for me pinned below and nothing about visits. With
+ *   `closeLabel` and no `onAnswer` it is only looked at, and that button closes it.
  */
 /**
  * Something a person can act on, never the database's own words.
@@ -235,8 +245,9 @@ function bookingErrorMessage(err, fallback) {
 
 export default function PropertyModal({
   property, onClose, listings = [], onSelectListing, onSavedChange, onVisitBooked,
-  initialShowVisitForm = false, banner = null, manageHistory = true, visitRequest = null,
+  initialShowVisitForm = false, banner = null, manageHistory = true, visitRequest = null, review = null,
 }) {
+  const inReview = Boolean(review);
   const { user } = useAuth();
   const { openLogin } = useLoginModal();
 
@@ -277,7 +288,7 @@ export default function PropertyModal({
   }, []);
 
   useEffect(() => {
-    if (!property?.id) return;
+    if (!property?.id || inReview) return undefined; // no visits in a curated list
     let alive = true;
     setSlotsLoading(true);
     setChosenSlot("");
@@ -287,17 +298,17 @@ export default function PropertyModal({
       .catch(() => { if (alive) setVisitSlots([]); })
       .finally(() => { if (alive) setSlotsLoading(false); });
     return () => { alive = false; };
-  }, [property?.id]);
+  }, [property?.id, inReview]);
 
   useEffect(() => {
-    if (!property?.id || !user?.uid) { setMyBooking(null); return; }
+    if (!property?.id || !user?.uid || inReview) { setMyBooking(null); return; }
     let alive = true;
     setMyBookingLoading(true);
     fetchBookingForProperty(user.uid, property.id)
       .then((row) => { if (alive) setMyBooking(row); })
       .finally(() => { if (alive) setMyBookingLoading(false); });
     return () => { alive = false; };
-  }, [property?.id, user?.uid]);
+  }, [property?.id, user?.uid, inReview]);
 
   /**
    * The next five days the lister has opened, each with its own times.
@@ -355,7 +366,9 @@ export default function PropertyModal({
   }, [isMobile]);
 
   const [isSaved, setIsSaved] = useState(false);
-  const [shareText, setShareText] = useState("↗ Share");
+  const [shareNote, setShareNote] = useState("");
+  const shareTimer = useRef(null);
+  useEffect(() => () => clearTimeout(shareTimer.current), []);
   // The photos swipe like a post (hooks/useSnapTrack.js); a tap opens them full screen.
   const photoTrack = useSnapTrack();
   const { index: activeMediaIndex, goTo: goToPhoto } = photoTrack;
@@ -410,38 +423,22 @@ export default function PropertyModal({
     };
   }, [property?.id, property, user]);
 
-  const handleShare = () => {
-    // Built by propertyLink like every other share: /p/:id so WhatsApp previews
-    // the flat, and attributed so the open isn't anonymous. This one used to
-    // hand out a bare /map?listingId= — no preview, no attribution.
-    const id = String(property?.code || property?.id || "");
-    const method = navigator.share ? "native" : "copy";
-    const url = propertyLink(id, shareVia("listing", method));
-    const title = property?.title ? `MovEazy · ${property.title}` : "MovEazy listing";
-
-    const done = () => {
-      setShareText("✓ Copied!");
-      setTimeout(() => setShareText("↗ Share"), 2000);
-    };
-
-    // Prefer native share on mobile (WhatsApp/Telegram etc.)
-    if (navigator.share) {
-      navigator
-        .share({
-          title,
-          text: property?.address ? `${property.address}` : "View this listing on MovEazy",
-          url,
-        })
-        .then(() => done())
-        .catch(() => {
-          // fall back to clipboard
-          navigator.clipboard?.writeText?.(url).finally(done);
-        });
-      return;
-    }
-
-    navigator.clipboard?.writeText?.(url).finally(done);
+  const handleShare = async () => {
+    if (await shareListing(property) !== "copied") return; // the share sheet, or WhatsApp, says it itself
+    setShareNote("Link copied. Paste it in any chat.");
+    clearTimeout(shareTimer.current);
+    shareTimer.current = setTimeout(() => setShareNote(""), 2600);
   };
+
+  // The Like bar stays put as the next flat comes in under the same thumb: a
+  // double tap must not answer for a flat nobody has seen yet.
+  const [answerReady, setAnswerReady] = useState(false);
+  useEffect(() => {
+    if (!inReview) return undefined;
+    setAnswerReady(false);
+    const t = setTimeout(() => setAnswerReady(true), 600);
+    return () => clearTimeout(t);
+  }, [property?.id, inReview]);
 
   const scrollRef = useRef(null);
 
@@ -452,8 +449,8 @@ export default function PropertyModal({
     // Opened on the booking panel? Then this would scroll away from the very
     // thing they asked for, and its smooth animation would win the race.
     if (initialShowVisitForm) return;
-    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  }, [property?.id, initialShowVisitForm, goToPhoto]);
+    scrollRef.current?.scrollTo({ top: 0, behavior: inReview ? "auto" : "smooth" });
+  }, [property?.id, initialShowVisitForm, goToPhoto, inReview]);
 
   useEffect(() => {
     if (!property?.id) return;
@@ -797,7 +794,7 @@ export default function PropertyModal({
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={inReview ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         style={{
@@ -812,18 +809,18 @@ export default function PropertyModal({
             ? `calc(${bottomInset}px + env(safe-area-inset-bottom, 0px))`
             : 0,
           zIndex: 99999, background: "rgba(4, 33, 29, 0.94)",
-          display: "flex", justifyContent: "center", alignItems: "center", padding: isMobile ? "8px" : "20px"
+          display: "flex", justifyContent: "center", alignItems: "center", padding: inReview ? 0 : isMobile ? "8px" : "20px"
         }}
-        onClick={onClose}
+        onClick={inReview ? undefined : onClose}
       >
         <motion.div
-          initial={{ y: 50, opacity: 0, scale: 0.98 }}
+          initial={inReview ? false : { y: 50, opacity: 0, scale: 0.98 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 20, opacity: 0, scale: 0.98 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           style={{
-            background: T.cream, width: "100%", maxWidth: "1100px", height: isMobile ? "95vh" : "90vh",
-            borderRadius: isMobile ? "14px" : "16px", overflow: "hidden", display: "flex", flexDirection: "column",
+            background: T.cream, width: "100%", maxWidth: "1100px", height: inReview ? "100%" : isMobile ? "95vh" : "90vh",
+            borderRadius: inReview ? 0 : isMobile ? "14px" : "16px", overflow: "hidden", display: "flex", flexDirection: "column",
             position: "relative", boxShadow: "0 25px 50px -12px rgba(0,0,0,0.5)"
           }}
           onClick={(e) => e.stopPropagation()}
@@ -844,8 +841,8 @@ export default function PropertyModal({
           >
             <div style={{ display: "flex", gap: isMobile ? "10px" : "16px", alignItems: "center", minWidth: 0, flex: "1 1 auto" }}>
               <div
-                onClick={() => onClose()}
-                style={{ cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }}
+                onClick={inReview ? undefined : () => onClose()}
+                style={{ cursor: inReview ? "default" : "pointer", display: "flex", alignItems: "center", flexShrink: 0 }}
               >
                 <img
                   src={logoMint}
@@ -868,7 +865,7 @@ export default function PropertyModal({
               <button
                 type="button"
                 onClick={toggleSave}
-                style={{ display: isMobile ? "none" : "block", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.inkSoft}`, borderRadius: "8px", padding: "6px 12px", fontWeight: 600, fontSize: "13px", cursor: "pointer", color: isSaved ? T.teal : T.lineSoft, transition: "all 0.2s" }}
+                style={{ display: isMobile || inReview ? "none" : "block", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.inkSoft}`, borderRadius: "8px", padding: "6px 12px", fontWeight: 600, fontSize: "13px", cursor: "pointer", color: isSaved ? T.teal : T.lineSoft, transition: "all 0.2s" }}
                 onMouseEnter={(e) => {
                   if (!isSaved) {
                     e.currentTarget.style.background = "rgba(255,255,255,0.1)";
@@ -885,8 +882,9 @@ export default function PropertyModal({
                 {isMobile ? (isSaved ? "♥" : "♡") : (isSaved ? "♥ Saved" : "♡ Save")}
               </button>
               <button type="button" onClick={handleShare} style={{ display: isMobile ? "none" : "block", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.inkSoft}`, borderRadius: "8px", padding: "6px 12px", fontWeight: 600, fontSize: "13px", cursor: "pointer", color: T.lineSoft, transition: "all 0.2s" }} onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; e.currentTarget.style.borderColor = T.textMute; }} onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.borderColor = T.textDim; }}>
-                {isMobile ? "↗" : shareText}
+                {shareNote ? "✓ Link copied" : "↗ Share"}
               </button>
+              {!inReview && (
               <button
                 type="button"
                 onClick={onClose}
@@ -907,6 +905,7 @@ export default function PropertyModal({
               >
                 ×
               </button>
+              )}
             </div>
           </div>
 
@@ -976,18 +975,21 @@ export default function PropertyModal({
                     is also what lets the header shrink to just the logo. */}
                 {isMobile && (
                   <>
-                    <button
-                      type="button"
-                      aria-label="Back"
-                      onClick={() => onClose()}
-                      style={{ ...photoBtnStyle, left: "12px" }}
-                    >
-                      <ArrowLeft size={20} strokeWidth={2.2} />
-                    </button>
+                    {(!inReview || review.onBack) && (
+                      <button
+                        type="button"
+                        aria-label={inReview ? "Previous flat" : "Back"}
+                        onClick={() => (inReview ? review.onBack() : onClose())}
+                        style={{ ...photoBtnStyle, left: "12px" }}
+                      >
+                        <ArrowLeft size={20} strokeWidth={2.2} />
+                      </button>
+                    )}
                     <div style={{ position: "absolute", top: "12px", right: "12px", zIndex: 3, display: "flex", gap: "8px" }}>
                       <button type="button" aria-label="Share" onClick={handleShare} style={{ ...photoBtnStyle, position: "static" }}>
                         <Share2 size={18} strokeWidth={2.2} />
                       </button>
+                      {!inReview && (
                       <button
                         type="button"
                         aria-label={isSaved ? "Saved" : "Save"}
@@ -996,6 +998,7 @@ export default function PropertyModal({
                       >
                         <Heart size={18} strokeWidth={2.2} fill={isSaved ? T.coral : "none"} />
                       </button>
+                      )}
                     </div>
                   </>
                 )}
@@ -1227,7 +1230,7 @@ export default function PropertyModal({
                 <div style={{ background: T.cream, padding: "24px", borderRadius: "12px", marginBottom: "32px", border: `1px solid ${T.line}` }}>
                   <h2 style={{ margin: "0 0 12px", fontSize: "18px", color: T.text }}>About this property</h2>
                   <p style={{ margin: 0, fontSize: "15px", color: T.textDim, lineHeight: "1.6", whiteSpace: "pre-wrap" }}>
-                    {property.description || "The owner hasn't written a description yet. Schedule a visit and we'll get you the details."}
+                    {property.description || (inReview ? "The owner hasn't written a description yet." : "The owner hasn't written a description yet. Schedule a visit and we'll get you the details.")}
                   </p>
                 </div>
 
@@ -1368,6 +1371,7 @@ export default function PropertyModal({
               </div>
 
               {/* Right Column (Sticky Action Card) */}
+              {!inReview && (
               <div style={{ flex: "1 1 320px", position: "relative" }}>
                 <div id="book" style={{ position: "sticky", top: "32px", background: T.card, padding: "24px", borderRadius: "16px", border: `1px solid ${T.line}`, boxShadow: "0 10px 25px -5px rgba(4,33,29,0.06)" }}>
                   <div style={{ fontSize: "26px", fontWeight: 800, color: T.teal, marginBottom: "4px" }}>
@@ -1605,13 +1609,14 @@ export default function PropertyModal({
                   ) : null}
                 </div>
               </div>
+              )}
 
             </div>
 
             {/* On a phone the action card sits far below the photos and the
                 description, so the two things a renter actually does are pinned
                 to the bottom instead — matching the app's own bottom bar. */}
-            {isMobile && (
+            {isMobile && !inReview && (
               <div
                 style={{
                   position: "sticky", bottom: 0, zIndex: 20,
@@ -1639,6 +1644,41 @@ export default function PropertyModal({
               </div>
             )}
           </div>
+
+          {inReview && (
+            <div style={{
+              flexShrink: 0, background: T.card, borderTop: `1px solid ${T.line}`, boxShadow: "0 -6px 20px rgba(4,33,29,0.08)",
+              padding: "10px 14px calc(10px + env(safe-area-inset-bottom))",
+            }}>
+              <div style={{ display: "flex", gap: 10, maxWidth: 560, margin: "0 auto" }}>
+                {review.onAnswer ? (
+                  <>
+                    <button type="button" aria-pressed={review.answer === "disliked"} onClick={() => answerReady && review.onAnswer("dislike")}
+                      style={{ ...reviewBtn, background: review.answer === "disliked" ? T.coralSoft : "#fff", color: T.coral, border: `1.5px solid ${T.coral}` }}>
+                      <ThumbsDown size={19} strokeWidth={2.2} /> Not for me
+                    </button>
+                    <button type="button" aria-pressed={review.answer === "liked"} onClick={() => answerReady && review.onAnswer("like")}
+                      style={{ ...reviewBtn, background: T.teal, color: "#fff", border: `1.5px solid ${T.teal}` }}>
+                      <Heart size={19} strokeWidth={2.2} fill={review.answer === "liked" ? "#fff" : "none"} /> Like
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => onClose()} style={{ ...reviewBtn, background: T.ink, color: "#fff", border: "none" }}>
+                    {review.closeLabel || "Back"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {shareNote && (
+            <div role="status" style={{
+              position: "absolute", left: "50%", bottom: 92, transform: "translateX(-50%)", zIndex: 30, pointerEvents: "none",
+              background: T.ink, color: T.mint, borderRadius: 999, padding: "11px 18px", fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap",
+              boxShadow: "0 10px 30px rgba(4,33,29,.35)",
+            }}>
+              {shareNote}
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </AnimatePresence>

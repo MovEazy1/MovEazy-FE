@@ -122,20 +122,28 @@ describe("our team's shortlist (/curated/<token>)", () => {
     { property_id: "MZ-1", rent: 25000, flat_type: "1 BHK" },
   ];
   it("opens on the first home not yet answered, in the list's order", async () => {
-    const { teamCuratedPrepaint, teamListRows, teamListStart, teamCardPhoto } = await import("./_teamCuratedPrepaint.js");
+    const { teamCuratedPrepaint, teamListRows, teamListStart } = await import("./_teamCuratedPrepaint.js");
     const list = teamListRows(open, rows);
     expect(list.map((r) => r.property_id)).toEqual(["MZ-1", "MZ-2", "MZ-3"]);
     expect(teamListStart(open, list)).toBe(1);
-    expect(teamCardPhoto(list[1])).toBe(`${B}a/1.jpg`);
-    const html = teamCuratedPrepaint(open, list, "p.jpg");
-    expect(html).toContain("3 homes shortlisted for you");
-    expect(html).toContain("Picked by Asha · MovEazy");
-    expect(html).toContain("Ravi, we found these for you");
-    expect(html).toContain("Viewing 2 out of 3 shortlisted properties");
-    expect(html).toContain("₹41,000");
-    expect(html).toContain("2 BHK · Semi-furnished");
-    expect(html).toContain("Floor 3");
-    expect(html).not.toMatch(/<input|<form|<button/);
+    const html = teamCuratedPrepaint(open, list);
+    expect(html).toContain("Flat 2 of 3 picked by Asha");
+    expect(html).toContain(`${B}thumbs/a/1.jpg`); // a photo, never the video
+    expect(html).toContain("₹ 41,000");
+    expect(html).toContain("Not for me");
+    // The whole list is about likes: nothing to schedule, no way off to other flats.
+    expect(html).not.toMatch(/Schedule|personalised|<input|<form|<button/);
+  });
+  it("opens on the liked flats once every one is answered", async () => {
+    const { teamCuratedPrepaint, teamListRows, teamListStart } = await import("./_teamCuratedPrepaint.js");
+    const list = teamListRows(open, rows);
+    const all = { ...open, reactions: { "MZ-1": "liked", "MZ-2": "disliked", "MZ-3": "visit_scheduled" }, visits: { "MZ-3": { slot_at: "2026-12-22T05:30:00Z", status: "booked" } } };
+    expect(teamListStart(all, list)).toBe(-1);
+    const html = teamCuratedPrepaint(all, list);
+    expect(html).toContain("Ravi, here are the 2 flats you liked");
+    expect(html.indexOf("₹30,000")).toBeLessThan(html.indexOf("₹25,000")); // the booked one first
+    expect(html).not.toContain("₹41,000");
+    expect(teamCuratedPrepaint({ ...open, reactions: { "MZ-1": "disliked", "MZ-2": "disliked", "MZ-3": "disliked" } }, list)).toContain("None of these felt right?");
   });
   it("opened once, for a person only — the open and the homes handed to the page", async () => {
     process.env.VITE_SUPABASE_URL = "https://x.supabase.co";
@@ -152,7 +160,7 @@ describe("our team's shortlist (/curated/<token>)", () => {
     expect(calls.filter((u) => u.endsWith("/rpc/curated_share_open"))).toHaveLength(1);
     expect(calls.find((u) => u.includes("/rest/v1/inventory"))).toContain(encodeURIComponent('"MZ-1","MZ-2","MZ-GONE","MZ-3"'));
     expect(person).toContain(`"key":"curated_share_open:${tok}"`);
-    expect(person).toContain("Ravi, we found these for you");
+    expect(person).toContain("Flat 2 of 3 picked by Asha");
     expect(person).toContain(`href="${thumbUrl(`${B}a/1.jpg`)}" fetchpriority="high"`);
     calls.length = 0;
     const robot = await (await handler(new Request(`https://www.moveazy.co.in/api/share?kind=curated&id=${tok}`, { headers: { "user-agent": "WhatsApp/2.23" } }))).text();

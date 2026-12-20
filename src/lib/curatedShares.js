@@ -13,10 +13,11 @@
  * path needs an account — booking a visit does, and that gate lives where it
  * always has.
  */
-import { supabase, isSupabaseConfigured } from "./supabase";
+import { supabase, isSupabaseConfigured, keepaliveRpc } from "./supabase";
 import { generateShareToken } from "./crmSettings";
 import { linkVisitor } from "./tenantViews";
 import { takePageData } from "./pageData";
+import { trackPixel } from "./metaPixel";
 
 
 /** Where a curated link points. Attributed like every other share we send. */
@@ -134,18 +135,24 @@ export async function fetchCuratedShares(clientId) {
   return data ?? [];
 }
 
-const EMPTY = { ok: false, propertyIds: [], reactions: {}, clientName: "", agentName: "", token: "" };
+const EMPTY = { ok: false, propertyIds: [], reactions: {}, visits: {}, clientName: "", agentName: "", token: "" };
+const asMap = (v) => (v && typeof v === "object" ? v : {});
 
 function shape(row, fallbackToken = "") {
   if (!row || row.ok !== true) return { ...EMPTY };
+  const token = row.token || fallbackToken;
   return {
     ok: true,
-    token: row.token || fallbackToken,
+    token,
     clientName: String(row.client_name || ""),
     agentName: String(row.agent_name || ""),
     sharedAt: row.shared_at || "",
     propertyIds: Array.isArray(row.property_ids) ? row.property_ids.map(String) : [],
-    reactions: row.reactions && typeof row.reactions === "object" ? row.reactions : {},
+    // An answer this phone hasn't managed to save yet is still their answer.
+    reactions: { ...asMap(row.reactions), ...Object.fromEntries(Object.entries(pendingFor(token)).map(([id, r]) => [id, STATUS_OF[r]])) },
+    visits: asMap(row.visits), // { property_id: { slot_at, status: requested | booked | partner | done } }
+    visitHelpAt: row.visit_help_at || "",
+    moreAskedAt: row.more_asked_at || "",
   };
 }
 
@@ -174,24 +181,113 @@ export async function openCuratedShare(token) {
   }
 }
 
-/** A swipe. Best-effort: a failed write must never stall the deck. */
-export async function reactToCuratedProperty(token, propertyId, reaction) {
-  if (!isSupabaseConfigured || !supabase || !token || !propertyId) return false;
-  try {
-    const { data, error } = await supabase.rpc("curated_share_react", {
-      token,
-      p_property_id: String(propertyId),
-      p_reaction: reaction,
-    });
-    if (error) {
-      console.warn(`[curated] react: ${error.message}`);
+/* ── Their answers, never lost ───────────────────────────────────────────────
+ * A like or dislike is kept on the phone until the server says it has it. It
+ * used to be sent once and forgotten: a bad signal, or the chat reopened right
+ * after the tap, and the CRM never heard. It is tried again a few times, when
+ * the phone is back online, and the next time the link is opened (the server
+ * treats the same answer twice as one).
+ */
+const PENDING_KEY = "mz_curated_pending";
+const STATUS_OF = { like: "liked", dislike: "disliked" };
+const RETRY_MS = [1500, 5000, 15000, 45000];
+let pendingMem = null; // where storage is blocked, for as long as the page is open
+
+function readPending() {
+  if (pendingMem) return pendingMem;
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) || "{}") || {}; } catch { return {}; }
+}
+function writePending(all) {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(all)); pendingMem = null; } catch { pendingMem = all; }
+}
+function pendingFor(token) { return asMap(readPending()[token]); }
+/** Saved (or refused for good) — unless they changed their mind while it was on its way. */
+function settle(token, id, reaction) {
+  const all = readPending();
+  if (all[token]?.[id] !== reaction) return;
+  delete all[token][id];
+  if (!Object.keys(all[token]).length) delete all[token];
+  writePending(all);
+}
+
+const sending = new Map(); // token → the run in progress
+const timers = new Map();
+
+async function sendPending(token) {
+  for (;;) {
+    const next = Object.entries(pendingFor(token))[0];
+    if (!next) return true;
+    const [id, reaction] = next;
+    try {
+      const r = await keepaliveRpc("curated_share_react", { token, p_property_id: id, p_reaction: reaction });
+      if (r?.ok !== true) console.warn(`[curated] ${id} refused`);
+      settle(token, id, reaction);
+    } catch (e) {
+      console.warn(`[curated] react: ${e?.message}`);
       return false;
     }
-    return data?.ok === true;
-  } catch (e) {
-    console.warn(`[curated] react threw: ${e?.message}`);
-    return false;
   }
+}
+
+/** Send what is waiting for this list. → true once nothing is. One run at a time, in order. */
+export function flushCuratedAnswers(token, attempt = 0) {
+  if (!token || !isSupabaseConfigured) return Promise.resolve(false);
+  if (sending.has(token)) return sending.get(token);
+  clearTimeout(timers.get(token));
+  const run = sendPending(token).then((ok) => {
+    sending.delete(token);
+    if (!ok && attempt < RETRY_MS.length) timers.set(token, setTimeout(() => flushCuratedAnswers(token, attempt + 1), RETRY_MS[attempt]));
+    return ok;
+  });
+  sending.set(token, run);
+  return run;
+}
+
+/** 'like' or 'dislike' on one flat. Kept first, then sent. → true when the server has it. */
+export function answerCurated(token, propertyId, reaction) {
+  const id = String(propertyId || "");
+  if (!token || !id || !STATUS_OF[reaction]) return Promise.resolve(false);
+  const all = readPending();
+  writePending({ ...all, [token]: { ...asMap(all[token]), [id]: reaction } });
+  return flushCuratedAnswers(token);
+}
+
+/* ── Visits ──────────────────────────────────────────────────────────────── */
+/** Book (or move) a visit at an offered time, signed in. → { slot_at, status }. Throws with words for the customer. */
+export async function bookCuratedVisit(token, propertyId, slotAt) {
+  if (!isSupabaseConfigured || !supabase) throw new Error("Not connected.");
+  const { data, error } = await supabase.rpc("curated_share_visit", { token, p_property_id: String(propertyId), p_slot: slotAt });
+  if (error) {
+    console.warn(`[curated] visit: ${error.message}`);
+    // 22023 and 42501 are written for the customer (crm_curated_shares.sql); anything else is ours.
+    throw new Error(["22023", "42501"].includes(error.code) ? error.message : "Couldn't book that visit. Please try again.");
+  }
+  trackPixel("Schedule", { content_ids: [String(propertyId)], content_type: "home_listing" });
+  return data;
+}
+
+/** "Ask MovEazy to arrange my visits" ('visits') or "Ask for more flats" ('more'): the team is alerted. → true when saved. */
+export async function askCurated(token, kind) {
+  for (const wait of [0, 1500, 4000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try { return (await keepaliveRpc("curated_share_ask", { token, p_kind: kind }))?.ok === true; } catch (e) { console.warn(`[curated] ask: ${e?.message}`); }
+  }
+  return false;
+}
+
+// The time they picked, kept across the sign-in page (Google takes the browser away and back).
+const SLOT_KEY = "mz_curated_slot";
+export function keepPickedSlot(token, propertyId, slotAt) {
+  try { sessionStorage.setItem(SLOT_KEY, JSON.stringify({ token, propertyId, slotAt, at: Date.now() })); } catch { /* they pick it again */ }
+}
+/** The kept time for this list, once; null when there is none or it is over half an hour old. */
+export function takePickedSlot(token) {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(SLOT_KEY) || "null");
+    if (p?.token !== token) return null;
+    sessionStorage.removeItem(SLOT_KEY);
+    return Date.now() - p.at < 30 * 60 * 1000 ? p : null;
+  } catch { return null; }
 }
 
 /**
