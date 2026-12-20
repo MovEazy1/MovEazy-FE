@@ -3,9 +3,9 @@
  * cards, mint), the phone gate every option sits behind, and the deal card
  * (Steal Deals of the Week, Deal of the Day).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarCheck, Heart, MapPin, Share2, Sparkles } from "lucide-react";
+import { CalendarCheck, ChevronDown, Heart, MapPin, Search, Share2, Sparkles } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import RequirePhoneFirst from "../../components/RequirePhoneFirst";
 import ThumbImg from "../../components/ThumbImg";
@@ -15,6 +15,7 @@ import { SITE_CSS, SiteFooter } from "../home/homeKit";
 import { hasLeadPhone } from "../../lib/leadIntake";
 import { dealFacts, dealShareUrl, dealTrack } from "../../lib/deals";
 import { CitySwitch } from "../../components/city/CityPicker";
+import { searchAreas } from "../../lib/areaSearch";
 import { cityBySlug, setSiteCity, useSiteCity } from "../../lib/cities";
 
 /** A shared deals link names its city (?city=mumbai): open that one, remembered. Returns the city shown. */
@@ -147,6 +148,59 @@ export function DealCard({ deal, label = "Steal Deal", badge = null, likes }) {
   );
 }
 
+/** Area chips shown before "More areas". */
+const TOP_AREAS = 6;
+
+/**
+ * Location chips (lib/deals.js dealAreas): tap as many areas as you like; "All
+ * areas" (or none picked) shows every one. Beyond the biggest few, the rest
+ * open under "More areas" with a search box; a picked one always stays in view.
+ */
+export function AreaChips({ areas, value = [], onChange }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const total = areas.reduce((n, a) => n + a.n, 0);
+  const toggle = (key) => onChange(value.includes(key) ? value.filter((x) => x !== key) : [...value, key]);
+  const front = areas.filter((a, i) => i < TOP_AREAS || value.includes(a.key));
+  const rest = useMemo(() => {
+    if (!q.trim()) return areas;
+    const byLabel = new Map(areas.map((a) => [a.label, a]));
+    return searchAreas(q, areas.map((a) => a.label), { limit: 30 }).map((l) => byLabel.get(l));
+  }, [areas, q]);
+  if (!areas.length) return null;
+  const chip = (a) => (
+    <button key={a.key} type="button" className={`fd-chip${value.includes(a.key) ? " is-on" : ""}`} aria-pressed={value.includes(a.key)}
+      disabled={!a.n && !value.includes(a.key)} onClick={() => toggle(a.key)}>
+      {a.label} · {a.n}
+    </button>
+  );
+  return (
+    <div className="fd-areas">
+      <p className="fd-filterhead"><MapPin size={15} /> Location</p>
+      <div className="fd-chips" role="group" aria-label="Location — pick one or more">
+        <button type="button" className={`fd-chip${!value.length ? " is-on" : ""}`} aria-pressed={!value.length} onClick={() => onChange([])}>All areas · {total}</button>
+        {front.map(chip)}
+        {areas.length > TOP_AREAS && (
+          <button type="button" className="fd-chip fd-chip--more" aria-expanded={open} onClick={() => { setOpen(!open); setQ(""); }}>
+            {open ? "Fewer areas" : "More areas"} <ChevronDown size={15} style={{ transform: open ? "rotate(180deg)" : undefined }} />
+          </button>
+        )}
+      </div>
+      {open && areas.length > TOP_AREAS && (
+        <div className="fd-morebox">
+          <label className="fd-areasearch">
+            <Search size={16} />
+            <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search an area" aria-label="Search an area" autoComplete="off" />
+          </label>
+          <div className="fd-chips" style={{ margin: 0 }}>
+            {rest.length ? rest.map(chip) : <span className="fd-sortnote" style={{ margin: 0 }}>No Steal Deals in an area like “{q.trim()}” this week.</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** BHK filter chips. */
 /** Flat-type chips: tap as many types as you like; "All" (or none picked) shows every type. */
 export function KindChips({ kinds, value = [], onChange, counts }) {
@@ -178,6 +232,13 @@ export const FIND_CSS = `
 
 .fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
 .fd-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.fd-filterhead { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.fd-areas { margin: 0 0 14px; padding: 0 0 4px; border-bottom: 1px solid var(--line); }
+.fd-chip--more { display: inline-flex; align-items: center; gap: 5px; color: var(--acc); }
+.fd-morebox { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin: 0 0 12px; display: grid; gap: 12px; }
+.fd-areasearch { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 14px; color: var(--dim); }
+.fd-areasearch:focus-within { border-color: #04211D; }
+.fd-areasearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; min-height: 44px; color: var(--ink); }
 .fd-sortnote { margin: 0 0 18px; font-size: 13px; font-weight: 600; color: var(--dim); }
 .fd-chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
 .fd-chip.is-on { background: #04211D; border-color: #04211D; color: #fff; }

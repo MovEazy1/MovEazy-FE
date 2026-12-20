@@ -4,7 +4,7 @@
  * quiet, greenery, schools), tags, nearby alternatives and notes — plus the
  * live count of societies on our map and OpenStreetMap's counts, for
  * reference. Saved one area at a time (rental_guide_areas.sql). Area rents
- * and maintenance live in Deals → Deal of the Day → Standard rents.
+ * and maintenance live in Deal of the Day → Standard rents.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Btn, C } from "./crmUi";
@@ -116,7 +116,7 @@ export default function CrmGuideAreas({ city, say }) {
     <div style={{ display: "grid", gap: 10 }}>
       <p style={{ margin: 0, fontSize: 12.5, color: C.textDim, maxWidth: "85ch", lineHeight: 1.55 }}>
         These scores (1 = poor, 5 = great for a renter), tags, notes and alternatives are what the guide shows for each area, and what it uses to rank areas
-        by what matters to each person. Rents and maintenance come from Deals → Deal of the Day → Standard rents.
+        by what matters to each person. Rents and maintenance come from Deal of the Day → Standard rents.
       </p>
       <input className="crm-input" style={{ maxWidth: 280 }} placeholder="Find an area" value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.map((a) => (

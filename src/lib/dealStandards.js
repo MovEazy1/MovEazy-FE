@@ -1,7 +1,7 @@
 /**
  * Standard rents behind the deals' "% lower" line (deal_standards.sql): one row
  * per area ('' = everywhere — seeded with HSR's), 1/2/3 BHK and premium society
- * 2/3 BHK. Set in CRM → Deals → Deal of the Day.
+ * 2/3 BHK. Set in CRM → Deal of the Day.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
 

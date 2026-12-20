@@ -6,7 +6,7 @@
  * `superOnly` is for the super admin alone.
  */
 import {
-  BarChart3, Bell, BookOpen, Briefcase, ClipboardList, PackageSearch, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
+  BarChart3, Bell, BookOpen, Briefcase, ClipboardList, PackageSearch, Flame, MessagesSquare, CalendarClock, Target, Building2, CalendarCheck, CalendarHeart, Columns3, CreditCard, Eye, FileSignature, House, Inbox, Landmark,
   Map as MapIcon, MapPin, MessageCircle, QrCode, ScanLine, Settings, ShieldCheck, Smartphone, Star, UserPlus, Users, Wallet, Wrench,
 } from "lucide-react";
 import { SCOPES } from "../../lib/adminScopes";
@@ -41,8 +41,9 @@ export const RAIL = [
   { to: "/crm/owner-qr", code: "QR", label: "Owner QR", icon: QrCode, group: "Flats" },
   { to: "/crm/societies", code: "SO", label: "Societies", icon: Landmark, scope: SCOPES.PROPERTIES_WRITE, group: "Flats" },
   // Gated societies around HSR the team is bringing on: the map, the people to call, the brochures.
-  // What /find shows tenants: Steal Deals of the Week and Deal of the Day.
-  { to: "/crm/deals", code: "DL", label: "Deals", icon: Flame, group: "Flats", head: true },
+  // What /find shows tenants: this week's Steal Deals (see, add, take out) and the Deal of the Day.
+  { to: "/crm/steal-deals", code: "SD", label: "Steal Deals", icon: Flame, group: "Flats", head: true },
+  { to: "/crm/deals", code: "DD", label: "Deal of the Day", icon: CalendarHeart, group: "Flats", head: true },
   // moveazy.co.in/rental-guide: choke points, jammed roads, metro dates, tip text (rental_guide.sql).
   { to: "/crm/rental-guide", code: "RG", label: "Rental guide", icon: BookOpen, group: "Flats" },
   // Rent-agreement requests, the local vendors, per-city price and renewals.
@@ -84,6 +85,7 @@ export const PHONE_TABS = [
 export const HEAD_PHONE_TABS = [
   { to: "/crm/priority", label: "Priority", icon: Target },
   { to: "/crm/properties", label: "Flats", icon: Building2 },
+  { to: "/crm/steal-deals", label: "Deals", icon: Flame },
   { to: "/crm/inventory-requests", label: "Requests", icon: PackageSearch },
   { to: "/crm/brokers", label: "Partners", icon: Briefcase },
   { to: "/crm/notifications", label: "Alerts", icon: Bell, badge: true },

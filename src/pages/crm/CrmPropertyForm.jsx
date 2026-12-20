@@ -1238,7 +1238,7 @@ export default function CrmPropertyForm() {
           </div>
         )}
 
-        {/* /find's deals: this week's Steal Deals, or a day's Deal of the Day (CRM → Deals). */}
+        {/* /find's deals: this week's Steal Deals, or a day's Deal of the Day (CRM → Steal Deals, Deal of the Day). */}
         {isEdit && (
           <div style={{ padding: "0 16px 24px", maxWidth: 980 }}>
             <span className="crm-label">Deals</span>

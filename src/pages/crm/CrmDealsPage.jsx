@@ -1,8 +1,8 @@
 /**
- * CRM → Deals (find_deals.sql): what /find shows tenants.
+ * CRM → Steal Deals and CRM → Deal of the Day (find_deals.sql): what /find shows tenants.
  *
  *   Steal Deals    pick a Monday–Sunday week; any number of live flats (one at
- *                  a time, or every live flat of a type), shown cheapest rent
+ *                  a time, or every live flat of a type; steal_deals_manage.sql), shown cheapest rent
  *                  first as tenants see them. A week with nothing picked keeps
  *                  showing the last week that had some.
  *   Deal of the Day  a calendar, one flat per type (1 RK, 1 BHK, 2 BHK, 3 BHK+)
@@ -26,7 +26,7 @@ import { logActivity } from "../../lib/crmClients";
 import { fetchNotifications, markNotificationRead } from "../../lib/crmPayments";
 import {
   DAY_KINDS, addDays, addStealDeal, addStealKind, dayKindLabel, dealKind, dealLink, dealMessage, fetchCrmDeals, fetchDealPeople,
-  fetchDealStats, setDayDeal, setStealDeals, weekLabel,
+  fetchDealStats, removeStealDeals, setDayDeal, setStealDeals, weekLabel,
 } from "../../lib/deals";
 import CitySelect from "../../components/city/CitySelect";
 
@@ -281,7 +281,7 @@ function StealTab({ canEdit, say, city }) {
     setBusy(true);
     try { setD(await fn()); if (ok) say(ok); } catch (e) { say(e?.message || "Couldn't save", "error"); } finally { setBusy(false); }
   };
-  const save = (next, ok) => run(() => setStealDeals(week, next, city), ok);
+  const remove = (out, ok) => run(() => removeStealDeals(week, out, city), ok);
   const plural = (n) => (n === 1 ? "" : "s");
   const addAll = (k) => {
     const n = addable[k] || 0;
@@ -290,12 +290,20 @@ function StealTab({ canEdit, say, city }) {
   };
   const removeShown = () => {
     if (!window.confirm(`Take all ${shown.length} ${dayKindLabel(kind)} flat${plural(shown.length)} out of this week's Steal Deals?`)) return;
-    const out = new Set(shown.map((x) => x.property_id));
-    save(ids.filter((x) => !out.has(x)), `Took out ${out.size} flat${plural(out.size)}`);
+    const out = shown.map((x) => x.property_id);
+    remove(out, `Took out ${out.length} flat${plural(out.length)}`);
   };
   const thisWeek = week === d.this_monday;
   const past = week < d.this_monday;
   const editable = canEdit && !past;
+  // A new week with nothing picked: the site still shows the last week that had deals, until the first flat is added here.
+  const last = thisWeek && !ids.length ? (d.weeks ?? []).find((w) => w.week_start < week) : null;
+  const carryOver = () => run(async () => {
+    const old = await fetchCrmDeals(last.week_start, null, null, city);
+    const live = (old?.steal ?? []).filter((x) => x.status === "published").map((x) => x.property_id);
+    if (!live.length) throw new Error("None of last week's flats is live any more — add new ones.");
+    return setStealDeals(week, live, city);
+  }, "Last week's live flats are in this week now");
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -320,12 +328,22 @@ function StealTab({ canEdit, say, city }) {
           ))}
         </div>
       )}
+      {last && (
+        <div style={{ ...card, padding: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", background: "#FFF8F6", borderColor: "#F2C9C0" }}>
+          <span style={{ flex: "1 1 320px", fontSize: 12.5, lineHeight: 1.5 }}>
+            <b>Nothing picked for this week yet.</b> Customers still see the {last.n} flat{plural(last.n)} from {weekLabel(last.week_start, addDays(last.week_start, 6))}.
+            The first flat you add here replaces that whole list.
+          </span>
+          <Btn sm disabled={busy} onClick={() => load(last.week_start)}>See those flats</Btn>
+          {editable && <Btn sm variant="primary" disabled={busy} onClick={carryOver}>Copy the live ones to this week</Btn>}
+        </div>
+      )}
       {!thisWeek && !ids.length && (
         <div className="crm-mute" style={{ fontSize: 12 }}>
           Nothing picked for this week{past ? "" : " yet — until you add some, the site keeps showing the last week that had deals"}.
         </div>
       )}
-      {picking && <FlatPicker city={city} exclude={ids} onClose={() => setPicking(false)} onPick={(id) => save([...ids, id])} />}
+      {picking && <FlatPicker city={city} exclude={ids} onClose={() => setPicking(false)} onPick={(id) => run(() => addStealDeal(week, id), "Added to the Steal Deals")} />}
       {ids.length > 0 && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <Chip on={!kind} onClick={() => setKind("")}>All · {ids.length}</Chip>
@@ -343,14 +361,15 @@ function StealTab({ canEdit, say, city }) {
               <Thumb src={x.cover} />
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 13.5 }}>{x.title || flatCode(x.property_id)}
-                  {x.status !== "published" && <span style={{ marginLeft: 8, color: "#B91C1C", fontSize: 11.5, fontWeight: 800 }}>{x.status === "rented" ? "RENTED" : x.status.toUpperCase()}</span>}
+                  {x.status !== "published" && <span style={{ marginLeft: 8, color: "#B91C1C", fontSize: 11.5, fontWeight: 800 }}>{x.status === "rented" ? "RENTED — customers see it marked rented" : `${x.status.toUpperCase()} — hidden from customers`}</span>}
                 </div>
                 <div className="crm-mute" style={{ fontSize: 11.5 }}>{[flatCode(x.property_id), x.flat_type, x.area, x.rent ? inr(x.rent) : ""].filter(Boolean).join(" · ")}</div>
+                {x.added_by && <div className="crm-mute" style={{ fontSize: 11 }}>Added by {x.added_by}</div>}
                 <div style={{ fontSize: 11.5, color: x.reason ? C.accent : C.textMute }}>{x.reason || "No below-average comparison — the card shows its best facts"}</div>
               </div>
               <FlatNumbers n={st.cell(week, x.property_id)} open={who === x.property_id} onWho={() => setWho(who === x.property_id ? "" : x.property_id)} />
               {editable && (
-                <Btn sm variant="danger" disabled={busy} onClick={() => save(ids.filter((y) => y !== x.property_id))} aria-label="Remove"><X size={13} /></Btn>
+                <Btn sm variant="danger" disabled={busy} onClick={() => remove([x.property_id], "Taken out of the Steal Deals")} aria-label="Remove" title="Take it out"><X size={13} /></Btn>
               )}
               {who === x.property_id && <DealPeople deal="steal" k={week} pid={x.property_id} />}
             </div>
@@ -448,42 +467,60 @@ function DayTab({ canEdit, say, city }) {
 const th = { padding: "8px", textAlign: "left", fontSize: 12, color: C.textMute, background: C.surface, borderBottom: `1px solid ${C.line}` };
 const td = { padding: "8px", borderBottom: `1px solid ${C.lineSoft}`, verticalAlign: "top" };
 
-export default function CrmDealsPage() {
-  const { access, city: crmCity, cityState } = useCrm();
-  // Each city has its own deals (multi_city.sql): the CRM's city, or the one picked here.
+/** Each city has its own deals (multi_city.sql): the CRM's city, or the one picked on the page. */
+function useDealCity() {
+  const { city: crmCity, cityState } = useCrm();
   const [city, setCity] = useState(() => (crmCity && crmCity !== "all" ? crmCity : cityState?.cities?.[0] || "Bengaluru"));
   useEffect(() => { if (crmCity && crmCity !== "all") setCity(crmCity); }, [crmCity]);
-  // Steal Deals: anyone in the CRM. Deal of the Day: those who edit properties.
-  const canEditSteal = Boolean(access.isStaff);
-  const canEdit = access.has(SCOPES.PROPERTIES_WRITE);
-  const [tab, setTab] = useState("steal");
-  const [toast, say] = useToast();
+  return [city, setCity, cityState?.cities];
+}
+
+function DealPage({ title, about, city, setCity, cities, toast, children }) {
   return (
     <div className="crm-scroll" style={{ flex: 1 }}>
       <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, maxWidth: 1100 }}>
         <div>
           <h1 style={{ fontSize: 21, fontWeight: 800, margin: "0 0 6px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            Deals in
+            {title} in
             <CitySelect className="crm-input" style={{ width: "auto", fontSize: 15, fontWeight: 700 }} value={city} onChange={setCity}
-              allowed={cityState?.cities} label="Which city's deals" />
+              allowed={cities} label="Which city's deals" />
           </h1>
-          <p style={{ color: C.textDim, fontSize: 13.5, margin: 0, maxWidth: "75ch", lineHeight: 1.6 }}>
-            What tenants see under Find my home: this week&apos;s Steal Deals (moveazy.co.in/find/steal-deals) and today&apos;s
-            Deal of the Day (/find/deal-of-the-day). Best-value picks at the flat&apos;s own rent; the “% lower” line on each is worked out
-            against the standard rents (Deal of the Day tab).{tab === "day" && !canEdit && " You can look; changing the Deal of the Day needs permission to edit properties."}
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <Chip on={tab === "steal"} onClick={() => setTab("steal")}>Steal Deals of the Week</Chip>
-          <Chip on={tab === "day"} onClick={() => setTab("day")}>Deal of the Day</Chip>
+          <p style={{ color: C.textDim, fontSize: 13.5, margin: 0, maxWidth: "75ch", lineHeight: 1.6 }}>{about}</p>
         </div>
         <DealAlerts />
-        {tab === "steal" ? <StealTab canEdit={canEditSteal} say={say} city={city} /> : <DayTab canEdit={canEdit} say={say} city={city} />}
-        {/* The standard rents every deal's "% lower" line uses (deal_standards.sql). */}
-        {tab === "day" && <CrmDealStandards canEdit={canEdit} say={say} />}
+        {children}
       </div>
       {toast && <Toast {...toast} />}
     </div>
+  );
+}
+
+/** CRM → Steal Deals: the week's flats, added and taken out by anyone in the CRM (a City Inventory Head: their cities). */
+export function CrmStealDealsPage() {
+  const { access } = useCrm();
+  const [city, setCity, cities] = useDealCity();
+  const [toast, say] = useToast();
+  return (
+    <DealPage title="Steal Deals" city={city} setCity={setCity} cities={cities} toast={toast}
+      about="The flats customers see on moveazy.co.in/find/steal-deals, Monday to Sunday. Add live flats, or take them out; changes show on the site at once. A flat rented during the week stays, marked rented, until you take it out.">
+      <StealTab canEdit={Boolean(access.isStaff)} say={say} city={city} />
+    </DealPage>
+  );
+}
+
+/** CRM → Deal of the Day: the calendar, and the standard rents every deal's "% lower" line uses (deal_standards.sql). */
+export default function CrmDealsPage() {
+  const { access } = useCrm();
+  const [city, setCity, cities] = useDealCity();
+  const canEdit = access.has(SCOPES.PROPERTIES_WRITE);
+  const [toast, say] = useToast();
+  return (
+    <DealPage title="Deal of the Day" city={city} setCity={setCity} cities={cities} toast={toast}
+      about={<>What customers see on moveazy.co.in/find/deal-of-the-day: one flat per type, each day. The “% lower” line on every deal
+        (Steal Deals too) is worked out against the standard rents below.{!canEdit && " You can look; changing it needs permission to edit properties."}</>}>
+      <DayTab canEdit={canEdit} say={say} city={city} />
+      <CrmDealStandards canEdit={canEdit} say={say} />
+    </DealPage>
   );
 }
 
@@ -512,9 +549,8 @@ export function useWeekSteal(onToast) {
     setBusy(propertyId);
     try {
       const inNow = week.ids.has(propertyId);
-      const mine = week.byCity?.[flatCity] ?? [];
       const d = inNow
-        ? await setStealDeals(week.week, mine.filter((x) => x !== propertyId), flatCity)
+        ? await removeStealDeals(week.week, [propertyId], flatCity)
         : await addStealDeal(week.week, propertyId);
       const byCity = { ...week.byCity, [d.city || flatCity]: (d.steal ?? []).map((x) => x.property_id) };
       setWeek({ week: d.week_start, ids: new Set(Object.values(byCity).flat()), byCity });

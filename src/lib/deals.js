@@ -1,6 +1,6 @@
 /**
  * Deals on /find: Steal Deals of the Week and Deal of the Day
- * (MovEazy-BE/supabase/find_deals.sql), for the site and for CRM → Deals.
+ * (MovEazy-BE/supabase/find_deals.sql), for the site and for the CRM.
  *
  * Deals are best-value picks at the flat's own rent; why each is a steal is
  * worked out by the database from our own listings. A deal flat rented
@@ -57,6 +57,33 @@ export function addDays(day, n) {
   return ymd(x);
 }
 
+/** An area's name for comparing: "HSR " and "hsr" are one place. */
+export const areaKey = (name) => String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * The areas the deals are in, for the location filter: [{ key, label, total, n }],
+ * most deals first (then A–Z). `n` counts only the picked flat types, so a
+ * chip says what a tap would show; the order never moves under the finger.
+ */
+export function dealAreas(deals, kinds = []) {
+  const by = new Map();
+  for (const d of deals ?? []) {
+    const label = String(d.listing?.location || "").trim().replace(/\s+/g, " ");
+    const key = areaKey(label);
+    if (!key) continue;
+    const a = by.get(key) ?? { key, label, total: 0, n: 0 };
+    a.total += 1;
+    if (!kinds.length || kinds.includes(d.kind)) a.n += 1;
+    by.set(key, a);
+  }
+  return [...by.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+}
+
+/** The deals in any of the picked areas (area keys) and of any picked type; nothing picked = all. */
+export function filterDeals(deals, { kinds = [], areas = [] } = {}) {
+  return (deals ?? []).filter((d) => (!kinds.length || kinds.includes(d.kind)) && (!areas.length || areas.includes(areaKey(d.listing?.location))));
+}
+
 /** Time left to midnight IST: "5h 12m". */
 export function untilMidnightIst(now = Date.now()) {
   const ist = new Date(now + (330 + new Date(now).getTimezoneOffset()) * 60000);
@@ -97,7 +124,7 @@ export async function fetchDealsFeed(city = siteCity()) {
   };
 }
 
-/* ── CRM → Deals ──────────────────────────────────────────────────────────── */
+/* ── CRM → Steal Deals and Deal of the Day ──────────────────────────────────────────────────────────── */
 
 async function rpc(fn, args) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Not connected.");
@@ -111,6 +138,8 @@ export const fetchCrmDeals = (week, from, to, city) =>
   rpc("crm_deals", { p_week: week || null, p_from: from || null, p_to: to || null, p_city: city || null });
 export const setStealDeals = (week, ids, city) => rpc("crm_deal_steal_set", { p_week: week, p_ids: ids, p_city: city || null });
 export const addStealDeal = (week, propertyId) => rpc("crm_deal_steal_add", { p_week: week || null, p_property: propertyId });
+/** Take flats out of a city's week; the rest of the week is untouched. */
+export const removeStealDeals = (week, ids, city) => rpc("crm_deal_steal_remove", { p_week: week || null, p_ids: ids, p_city: city || null });
 /** Every live flat of one type ("1rk" | "1bhk" | "2bhk" | "3bhk") into a week's Steal Deals. */
 export const addStealKind = (week, kind, city) => rpc("crm_deal_steal_add_kind", { p_week: week || null, p_kind: kind, p_city: city || null });
 export const setDayDeal = (day, kind, propertyId, city) =>

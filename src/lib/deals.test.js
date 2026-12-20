@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dealKind, dealShareUrl, mondayOf, untilMidnightIst, weekLabel } from "./deals";
+import { addDays, dealAreas, dealKind, dealShareUrl, filterDeals, mondayOf, untilMidnightIst, weekLabel } from "./deals";
 
 describe("deals", () => {
   it("puts each flat type in its Deal of the Day slot, like deal_kind() in SQL", () => {
@@ -11,6 +11,17 @@ describe("deals", () => {
     expect(dealKind("4 BHK")).toBe("3bhk");
     expect(dealKind("Room in Preoccupied flat")).toBe(null);
     expect(dealKind("")).toBe(null);
+  });
+  it("filters by location and flat type together", () => {
+    const d = (location, kind) => ({ kind, listing: { location } });
+    const all = [d("Kasavanahalli", "1bhk"), d("HSR", "2bhk"), d("hsr ", "1bhk"), d("HSR", "2bhk"), d("BTM", "1bhk"), d("", "2bhk")];
+    expect(dealAreas(all).map((a) => [a.label, a.n])).toEqual([["HSR", 3], ["BTM", 1], ["Kasavanahalli", 1]]);
+    // Counts follow the picked types; the order doesn't move.
+    expect(dealAreas(all, ["2bhk"]).map((a) => [a.label, a.n])).toEqual([["HSR", 2], ["BTM", 0], ["Kasavanahalli", 0]]);
+    expect(filterDeals(all)).toHaveLength(6);
+    expect(filterDeals(all, { areas: ["hsr"] })).toHaveLength(3);
+    expect(filterDeals(all, { areas: ["hsr", "btm"], kinds: ["1bhk"] })).toHaveLength(2);
+    expect(filterDeals(all, { areas: ["btm"], kinds: ["2bhk"] })).toHaveLength(0);
   });
   it("writes the week's dates", () => {
     expect(weekLabel("2026-11-09", "2026-11-15")).toBe("9–15 Nov");

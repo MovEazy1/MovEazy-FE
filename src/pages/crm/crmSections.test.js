@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXEC_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed, sectionFor } from "./crmSections";
+import { EXEC_PHONE_TABS, HEAD_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed, sectionFor } from "./crmSections";
 import { SCOPES, scopesForRole } from "../../lib/adminScopes";
 
 describe("CRM sections", () => {
@@ -23,11 +23,14 @@ describe("CRM sections", () => {
     const scopes = scopesForRole("city_inventory_head");
     const head = { role: "city_inventory_head", has: (x) => scopes.includes(x) };
     const shown = RAIL.filter((s) => sectionAllowed(s, head)).map((s) => s.to);
-    expect(shown).toEqual(expect.arrayContaining(["/crm/priority", "/crm/properties", "/crm/brokers", "/crm/inventory-requests", "/crm/deals", "/crm/settings"]));
+    expect(shown).toEqual(expect.arrayContaining(["/crm/priority", "/crm/properties", "/crm/brokers", "/crm/inventory-requests", "/crm/steal-deals", "/crm/deals", "/crm/settings"]));
     for (const no of ["/crm/clients", "/crm/follow-ups", "/crm/pipeline", "/crm/team", "/crm/payments", "/crm/staff", "/crm/app-analytics"]) {
       expect(shown).not.toContain(no);
       expect(headMayOpen(no)).toBe(no === "/crm/clients"); // a Priority client's Record opens in Clients
     }
+    expect(HEAD_PHONE_TABS.every((t) => headMayOpen(t.to))).toBe(true);
+    expect(HEAD_PHONE_TABS.map((t) => t.to)).toContain("/crm/steal-deals");
+    expect(sectionFor("/crm/steal-deals")?.label).toBe("Steal Deals");
     expect(headMayOpen("/crm/properties/new")).toBe(true);
     expect(headMayOpen("/crm/properties/MZ-1/edit")).toBe(true);
     expect(scopes).not.toContain(SCOPES.CLIENTS_READ_ALL);

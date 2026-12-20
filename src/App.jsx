@@ -94,6 +94,7 @@ const CrmSettingsPage = lazy(() => import("./pages/crm/CrmSettingsPage"));
 const CrmAreasPage = lazy(() => import("./pages/crm/CrmAreasPage"));
 const CrmSocietyProspectsPage = lazy(() => import("./pages/crm/CrmSocietyProspectsPage"));
 const CrmDealsPage = lazy(() => import("./pages/crm/CrmDealsPage"));
+const CrmStealDealsPage = lazy(() => import("./pages/crm/CrmDealsPage").then((m) => ({ default: m.CrmStealDealsPage })));
 const CrmSocietyLeadsPage = lazy(() => import("./pages/crm/CrmSocietyLeadsPage"));
 const CrmRentAgreementsPage = lazy(() => import("./pages/crm/CrmRentAgreementsPage"));
 const CrmRentalGuidePage = lazy(() => import("./pages/crm/CrmRentalGuidePage"));
@@ -171,6 +172,7 @@ function prefetchCrmPage(path) {
     areas: () => import("./pages/crm/CrmAreasPage"),
     "society-prospects": () => import("./pages/crm/CrmSocietyProspectsPage"),
     deals: () => import("./pages/crm/CrmDealsPage"),
+    "steal-deals": () => import("./pages/crm/CrmDealsPage"),
     "society-leads": () => import("./pages/crm/CrmSocietyLeadsPage"),
     "inventory-requests": () => import("./pages/crm/CrmInventoryRequestsPage"),
     staff: () => import("./pages/crm/CrmStaffPage"),
@@ -509,6 +511,7 @@ function AppRoutes() {
           <Route path="settings" element={<CrmSettingsPage />} />
           <Route path="areas" element={<CrmAreasPage />} />
           <Route path="society-prospects" element={<CrmSocietyProspectsPage />} />
+          <Route path="steal-deals" element={<CrmStealDealsPage />} />
           <Route path="deals" element={<CrmDealsPage />} />
           <Route path="rental-guide" element={<CrmRentalGuidePage />} />
           <Route path="rent-agreements" element={<CrmRentAgreementsPage />} />

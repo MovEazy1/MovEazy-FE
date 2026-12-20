@@ -86,7 +86,7 @@ export const ROLE_DEFINITIONS = {
   city_inventory_head: {
     id: "city_inventory_head",
     label: "City Inventory Head",
-    hint: "Their cities only: upload and edit flats, partners and inventory requests, Priority closures clients, Deals. No other client.",
+    hint: "Their cities only: upload and edit flats, partners and inventory requests, Priority closures clients, Steal Deals and Deal of the Day. No other client.",
     scopes: [
       SCOPES.CLIENTS_READ_PRIORITY, SCOPES.CLIENTS_WRITE, SCOPES.REQUIREMENTS_WRITE,
       SCOPES.PROPERTIES_READ, SCOPES.PROPERTIES_WRITE, SCOPES.PROPERTIES_VERIFY,

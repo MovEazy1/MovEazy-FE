@@ -1,5 +1,5 @@
 /**
- * CRM → Deals → Deal of the Day: the standard rents each deal is compared with
+ * CRM → Deal of the Day: the standard rents each deal is compared with
  * ("18% lower than the standard 2 BHK rent in HSR (₹59k)"; above that, "8%
  * lower than premium society 2 BHK flats (₹65k)"). One row for everywhere, and
  * any area its own (matched within the flat's area name). Editing needs
