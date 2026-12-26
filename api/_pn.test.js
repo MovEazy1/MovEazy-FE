@@ -101,6 +101,9 @@ describe("what a request may ask", () => {
     ok("status=eq.open&order=created_at.desc&limit=50");
     ok("select=id,name,phone&id=eq.123e4567-e89b-12d3-a456-426614174000");
     ok("city=in.(Bengaluru,Mumbai)");
+    ok("email=ilike.amansolanki262%40gmail.com");
+    ok("email=like.a1234@b.c");
+    no("email=ilike.*262*");
   });
   it("function searches: full numbers and words yes, part of a number no", () => {
     expect(() => checkRpcArgs({ p_q: "9880144556" })).not.toThrow();

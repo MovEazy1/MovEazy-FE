@@ -157,6 +157,8 @@ function checkCondition(col, opValue) {
     return;
   }
   if (CODE_COL.test(column.split(/->>?/).pop())) return;
+  // like / ilike with no wildcard is an exact match (an email, a name): same as eq.
+  if ((op === "like" || op === "ilike") && !/[*%]/.test(value)) return;
   if (SEARCH_OPS.has(op) || (anyAll && op !== "eq")) {
     const digits = digitsOf(value.replace(/[%*]/g, ""));
     if (digits && !(digits.length >= 10 && isFullMobile(value.replace(/[%*\s]/g, "")))) throw new GateError(PART_WORDS);
