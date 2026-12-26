@@ -29,6 +29,8 @@ import { fetchProfilesFor } from "../../lib/crmVisits";
 import CrmDailyTasks from "./CrmDailyTasks";
 import CrmPropertyFollowUp from "./CrmPropertyFollowUp";
 import CrmContactMessages from "./CrmContactMessages";
+import CrmOwnerConnects from "./CrmOwnerConnects";
+import { supabase } from "../../lib/supabase";
 import CrmSummaries, { SUMMARY_TYPES } from "./CrmSummaries";
 import { fetchNotifications } from "../../lib/crmPayments";
 import { crmContactMessages } from "../../lib/contactMessages";
@@ -206,6 +208,8 @@ const SECTIONS = [
   { id: "slots", label: "Flat slots required" },
   { id: "props", label: "Prop follow-up" },
   { id: "messages", label: "Messages" },
+  // Owners asking MovEazy to connect them with a tenant (number_lock.sql).
+  { id: "connect", label: "Owner connect" },
   // The 9:30 summary, and staff warnings for the super admin.
   { id: "summary", label: "Summary & alerts" },
 ];
@@ -226,6 +230,8 @@ export default function CrmNotificationsPage() {
   // Contact-page messages waiting, for the chip — counted here so it shows before the tab is opened.
   const [messages, setMessages] = useState(0);
   const [summaries, setSummaries] = useState(0);
+  const [connects, setConnects] = useState(0);
+  useEffect(() => { supabase?.rpc("pn_connect_list", {}).then(({ data }) => setConnects((data ?? []).length), () => {}); }, []);
   useEffect(() => { fetchNotifications({ unreadOnly: true, type: SUMMARY_TYPES, forEmail: access.email }).then((r) => setSummaries(r.length)); }, [access.email]);
   useEffect(() => { crmContactMessages("new").then((r) => setMessages(r.length), () => {}); }, []);
 
@@ -296,6 +302,7 @@ export default function CrmNotificationsPage() {
               {s.label}
               {s.id === "slots" && groups.length > 0 ? ` · ${groups.length}` : ""}
               {s.id === "messages" && messages > 0 ? ` · ${messages}` : ""}
+              {s.id === "connect" && connects > 0 ? ` · ${connects}` : ""}
               {s.id === "summary" && summaries > 0 ? ` · ${summaries}` : ""}
             </Chip>
           ))}
@@ -309,6 +316,8 @@ export default function CrmNotificationsPage() {
           <CrmSummaries email={access.email} onCount={setSummaries} />
         ) : section === "messages" ? (
           <CrmContactMessages onCount={setMessages} />
+        ) : section === "connect" ? (
+          <CrmOwnerConnects onCount={setConnects} />
         ) : (
         <>
         <div className="crm-colhead">

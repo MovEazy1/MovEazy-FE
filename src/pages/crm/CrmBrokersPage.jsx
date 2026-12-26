@@ -30,6 +30,7 @@ import {
 import { fetchBrokerLinks, fetchDealShares } from "../../lib/brokerChain";
 import { logNumber } from "../../lib/staffWatch";
 import { numbersHidden } from "../../lib/numberGuard";
+import { goContact } from "../../lib/numberLock";
 
 const isTouch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)")?.matches;
 
@@ -168,7 +169,7 @@ function BrokerDirectory() {
     if (!digits) return;
     if (numbersHidden()) logNumber(isTouch ? "call_number" : "show_number", digits);
     if (isTouch) {
-      window.location.assign(`tel:+91${digits}`);
+      goContact(`tel:+91${digits}`);
       return;
     }
     try {

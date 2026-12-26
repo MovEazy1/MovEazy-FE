@@ -14,7 +14,7 @@
  *     fresh copy loads. Dropped on sign-out and when access is taken away.
  */
 import { learnCodes } from "../../lib/flatCodes";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCrmAccess } from "../../hooks/useCrmAccess";
@@ -33,8 +33,7 @@ import { prefetchWhenIdle } from "../../lib/prefetch";
 import { EXEC_PHONE_TABS, HEAD_PHONE_TABS, PHONE_TABS, RAIL, execMayOpen, headMayOpen, sectionAllowed } from "./crmSections";
 import { CALLING_EXEC, INVENTORY_HEAD, isSuperAdminEmail } from "../../lib/adminScopes";
 import { setViewLogging } from "../../lib/inventoryHeads";
-import { countWarnings, fetchMyAccess, logNumber, logPage, openSession } from "../../lib/staffWatch";
-import { startNumberGuard } from "../../lib/numberGuard";
+import { countWarnings, fetchMyAccess, logPage, openSession } from "../../lib/staffWatch";
 import { isViewingAs } from "../../lib/viewAsState";
 import { forgetSavedRole } from "../../hooks/useCrmAccess";
 import { fetchPriority } from "../../lib/crmPriority";
@@ -333,11 +332,11 @@ export default function CrmShell() {
     if (!access.loading && !access.isStaff && user?.uid) dropCache(user.uid, CACHE_NAME);
   }, [access.loading, access.isStaff, user?.uid]);
 
-  // Everyone but the super admin: numbers hidden until tapped (numberGuard.js),
-  // and what they do is logged (crm_staff_watch.sql). Before the first paint.
+  // Everyone but the super admin: what they do is logged (crm_staff_watch.sql).
+  // Numbers never reach them: the database sends stand-ins (lib/numberLock.js,
+  // number_lock.sql), shown by the number guard, which starts on its own.
   const watched = !access.loading && access.isStaff && !isSuperAdminEmail(access.email);
   setViewLogging(watched && !isViewingAs());
-  useLayoutEffect(() => (watched ? startNumberGuard(logNumber) : undefined), [watched]);
   useEffect(() => { if (watched) openSession(); }, [watched]);
   useEffect(() => {
     if (watched) logPage(pathname, RAIL.find((r) => pathname.startsWith(r.to))?.label ?? pathname);

@@ -40,6 +40,7 @@ import RequirementFields from "./RequirementFields";
 import PropertyQuickView, { QuickSoldOut } from "./PropertyQuickView";
 import { Btn, C, ScoreRing, inr, relTime } from "./crmUi";
 import { fetchPartnerFlatIds, fetchPartnersWithFlats, rankBoosted } from "../../lib/websiteLeads";
+import { goContact } from "../../lib/numberLock";
 
 const PAGE = 20;
 
@@ -294,7 +295,7 @@ export default function CurateScreen({
         ?? (settings?.templates ?? []).find((t) => t.id === "share_matches");
       const vars = buildTemplateVars({ client, requirement, agentName, matches: picked, curatedLink: share.link });
       const url = whatsappUrl(client.phone, renderTemplate(template?.body ?? "", vars));
-      if (waTab) waTab.location.replace(url); else window.open(url, "_blank", "noopener");
+      if (waTab) goContact(url, waTab); else window.open(url, "_blank", "noopener");
       const now = new Date().toISOString();
       for (const m of picked) {
         await upsertShortlist(client.id, m.listing.property_id, {

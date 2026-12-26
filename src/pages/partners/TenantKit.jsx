@@ -16,6 +16,7 @@ import { useAreaCityTag } from "./useLocalities";
 import { friendlyError, inr, patchLead, pp, waLink } from "../../lib/partners";
 import { logReachOut } from "../../lib/partnerLeads";
 import { flatLine } from "../../lib/partnerMatcher";
+import { goContact } from "../../lib/numberLock";
 import {
   STAGE, addReminder, dueToday, inDaysLabel, movingSoon, newActions, reminderDone, reminderPresets, snoozeReminder, updateTenant, whenLabel,
 } from "../../lib/partnerTenants";
@@ -50,7 +51,7 @@ export function useReach() {
   return async (t, channel, text = "") => {
     if (!t?.phone) { toast("No number for them", "error"); return; }
     if (channel === "whatsapp") window.open(waLink(t.phone, text || `Hi ${String(t.name || "").split(" ")[0] || "there"}, `), "_blank", "noopener");
-    else window.location.href = `tel:+91${String(t.phone).replace(/\D/g, "").slice(-10)}`;
+    else goContact(`tel:+91${String(t.phone).replace(/\D/g, "").slice(-10)}`);
     try {
       if (t.assignment_id && !t.lead_id) await logReachOut(t.assignment_id, channel);
       else if (t.lead_id) {

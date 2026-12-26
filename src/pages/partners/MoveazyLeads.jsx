@@ -22,6 +22,7 @@ import { LeadFlatsViewed, LeadFollowUp } from "./LeadViews";
 import { fetchPartnerLeadViews } from "../../lib/tenantViews";
 import { freeLeadsTopup } from "../../lib/partnerTenants";
 import { friendlyError, pp, waLink } from "../../lib/partners";
+import { goContact } from "../../lib/numberLock";
 import {
   ASSIGNED_STATUS, BUDGET_BANDS, MOVEAZY_DESK, PACKS, REQUEST_STATUS, cleanUtr, closureDue, fetchLeadStats,
   fetchMyAssignedLeads, fetchMyLeadRequests, isUtr, leadNeedLine, logReachOut, moreLeadsMessage, moveInRows,
@@ -59,7 +60,7 @@ function AssignedLead({ lead, me, views, onChanged, onClose }) {
       const first = String(lead.name || "").split(" ")[0];
       window.open(waLink(lead.phone, `Hi ${first || "there"}, this is ${me?.name || "your broker"} from MovEazy Partners — you're looking for a flat${lead.localities?.length ? ` in ${lead.localities[0]}` : ""}? I have options for you.`), "_blank", "noopener");
     } else {
-      window.location.href = `tel:+91${String(lead.phone).replace(/\D/g, "").slice(-10)}`;
+      goContact(`tel:+91${String(lead.phone).replace(/\D/g, "").slice(-10)}`);
     }
     try { await logReachOut(lead.id, channel); onChanged(); } catch { /* the call matters more than the log */ }
   };

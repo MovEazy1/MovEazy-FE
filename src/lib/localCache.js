@@ -19,7 +19,9 @@
 
 const DB = "moveazy-cache";
 const STORE = "entries";
-export const CACHE_VERSION = 1;
+// 2: the number lock (number_lock.sql) — copies saved before it hold real
+// numbers, so none of them is read again, and they are wiped on first open.
+export const CACHE_VERSION = 2;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 // Set once anything is saved, so a device that never saved anything (every
 // signed-out visitor) never has to open the database just to find it empty.
@@ -62,9 +64,26 @@ export function isFresh(entry, maxAgeMs, now = Date.now()) {
     && now - entry.at >= 0 && now - entry.at <= maxAgeMs;
 }
 
+let swept = false;
+/** Once per page: delete every entry from an older release. */
+function sweepOld() {
+  if (swept) return Promise.resolve();
+  swept = true;
+  return tx("readwrite", (s) => {
+    const req = s.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return;
+      if (c.value?.v !== CACHE_VERSION) c.delete();
+      c.continue();
+    };
+  }).catch(() => {});
+}
+
 /** The saved copy, or null if there is none, it is too old, or it is from another release. */
 export async function readCache(uid, name, maxAgeMs) {
   if (!uid || !hasMarker()) return null;
+  await sweepOld();
   try {
     const entry = await tx("readonly", (s) => s.get(cacheKey(uid, name)));
     if (isFresh(entry, maxAgeMs)) return entry.data;

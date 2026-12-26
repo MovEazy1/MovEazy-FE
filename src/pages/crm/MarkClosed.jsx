@@ -23,6 +23,7 @@ import { BrokerChainEditor } from "./BrokerChain";
 import { useCrm } from "./CrmShell";
 import { Btn, C, Chip } from "./crmUi";
 import { SideSheet } from "./FollowUpControls";
+import { goContact } from "../../lib/numberLock";
 
 const inrPlain = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
@@ -150,7 +151,7 @@ export function useFeedbackLink(client, onToast) {
     try {
       const link = await fetchFeedbackLink(client.id);
       const url = feedbackWhatsApp({ ...link, phone: link.phone || client.phone }, { outside: client.status === "closed_outside" });
-      if (win) win.location.href = url; else window.location.href = url;
+      goContact(url, win);
     } catch (e) {
       win?.close();
       onToast?.(e?.message || "Could not make the link", "error");

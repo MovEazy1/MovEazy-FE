@@ -14,6 +14,7 @@ import { usePartner } from "./PartnerApp";
 import { Avatar, Empty, Loading, PropertyCard, Sheet, TopBar, WhatsAppIcon, formatPhone, toast } from "./partnerUi";
 import FlatActions from "./FlatActions";
 import AddMemberSheet from "./AddMemberSheet";
+import { goContact } from "../../lib/numberLock";
 import {
   addedMessage, cancelPendingMember, createInvite, customerMessage, fetchGroupMembers, fetchGroupPending, friendlyError, inviteLink, inviteMessage, pp,
   removeMember, setMemberRole, waLink,
@@ -65,7 +66,7 @@ export default function GroupDetail() {
         catch { window.prompt("Copy this invite link", inviteLink(token)); }
       } else {
         const url = waLink("", inviteMessage(group.name, token, me?.partner?.name));
-        if (win) win.location.href = url; else window.location.href = url;
+        goContact(url, win);
       }
     } catch (e) {
       win?.close();

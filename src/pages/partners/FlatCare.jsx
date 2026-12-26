@@ -20,6 +20,7 @@ import { KIND_LABEL, fetchFlatLeads } from "../../lib/websiteLeads";
 import { leadsForListing } from "../../lib/partnerMatch";
 import { keyToSlug, matcherTenants, sendCuratedTo } from "../../lib/partnerMatcher";
 import { fetchFlatInterest, flatDetailScore } from "../../lib/partnerTenants";
+import { goContact } from "../../lib/numberLock";
 
 const ACTION = { liked: ["♥ Liked", "#E11D48"], skipped: ["Disliked", "var(--dim)"], opened: ["Opened", "#4F46E5"], sent: ["Sent", "var(--dim)"] };
 
@@ -41,7 +42,7 @@ export default function FlatCare({ listing: l, mine, onAddDetails }) {
     if (channel === "whatsapp") {
       window.open(waLink(t.phone, `Hi ${String(t.name || "").split(" ")[0]}, this is ${me?.partner?.name || "your broker"} — you were looking at my ${flat || "flat"} on MovEazy. When would you like to see it?`), "_blank", "noopener");
     } else {
-      window.location.href = telLink(t.phone);
+      goContact(telLink(t.phone));
     }
     if (t.assignment_id) logReachOut(t.assignment_id, channel).catch(() => {});
   };

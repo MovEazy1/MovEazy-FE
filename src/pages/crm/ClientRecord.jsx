@@ -9,8 +9,6 @@ import CodeText from "../../components/CodeText";
 import { flatCode } from "../../lib/flatCodes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logView } from "../../lib/inventoryHeads";
-import { logNumber } from "../../lib/staffWatch";
-import { numbersHidden } from "../../lib/numberGuard";
 import {
   STATUSES, TEMPERATURES, CLOSED_STATUSES, fetchActivities, logActivity,
   setClientNote, setClientStatus, setClientTemperature, setLeadType, leadTypeOf, LEAD_TYPES, setClientCity,
@@ -32,6 +30,7 @@ import { SendDealsButtons } from "./CrmDealsPage";
 import CitySelect from "../../components/city/CitySelect";
 import ClientGuideAnswers from "./CrmGuideAnswers";
 import { BrokerMarkPanel, BrokerTag } from "./BrokerMark";
+import { contactUrl, goContact } from "../../lib/numberLock";
 
 /* ── Small pieces ─────────────────────────────────────────────────────────── */
 
@@ -558,11 +557,13 @@ export default function ClientRecord({
   const handleCall = async () => {
     if (!client.phone) return onToast("No phone number on this client", "error");
     if (isTouch) {
-      window.location.href = `tel:+${String(client.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`;
+      goContact(`tel:+${String(client.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`);
     } else {
       try {
-        await navigator.clipboard.writeText(client.phone);
-        if (numbersHidden()) logNumber("show_number", client.phone); // copied: they have it now
+        // Under the number lock the client holds a stand-in: ask for the real one first (logged, own clients only).
+        const tel = await contactUrl(`tel:+91${String(client.phone).replace(/\D/g, "").slice(-10)}`);
+        if (!tel) return;
+        await navigator.clipboard.writeText(tel.replace(/^tel:\+91/, ""));
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       } catch {

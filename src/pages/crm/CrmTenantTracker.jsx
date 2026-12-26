@@ -11,6 +11,7 @@ import { Plus, X } from "lucide-react";
 import { Btn, C, Chip } from "./crmUi";
 import { removeTenantReason, saveTenantTrack } from "../../lib/crmPropertyInternal";
 import { DISLIKE_REASONS, LIKED_STATUSES, trackSummary } from "../../lib/buildings";
+import { validLocal } from "../../lib/numberLock";
 
 const tone = (t) => (t.liked_status === "paid_token" ? C.accent : t.liked_status === "will_pay_token" ? C.gold : t.liked === "disliked" ? C.coral : C.textDim);
 
@@ -80,7 +81,7 @@ export function TenantTrackSheet({ buildingId, flats, track, reasons, onClose, o
   };
   const save = async () => {
     const digits = f.phone.replace(/\D/g, "").slice(-10);
-    if (!/^[6-9]\d{9}$/.test(digits)) { setErr("Enter the tenant's 10-digit mobile number."); return; }
+    if (!validLocal(digits)) { setErr("Enter the tenant's 10-digit mobile number."); return; }
     setBusy(true);
     setErr("");
     try {

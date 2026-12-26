@@ -10,6 +10,7 @@ import { supabase, isSupabaseConfigured } from "./supabase";
 import { PUBLIC_ORIGIN } from "./partners";
 import { visitorId } from "./storefront";
 import { takePageData } from "./pageData";
+import { validLocal } from "./numberLock";
 
 async function rpc(fn, args) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Not connected.");
@@ -281,4 +282,4 @@ export function shortInr(n) {
 }
 
 export const cleanMobile = (raw) => String(raw || "").replace(/\D/g, "").slice(-10);
-export const isMobile = (raw) => /^[6-9]\d{9}$/.test(cleanMobile(raw));
+export const isMobile = (raw) => validLocal(cleanMobile(raw));

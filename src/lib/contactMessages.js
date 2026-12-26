@@ -3,6 +3,7 @@
  * Anyone sends; CRM staff read and clear them under Notifications → Messages.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
+import { validLocal } from "./numberLock";
 
 async function rpc(name, args) {
   if (!isSupabaseConfigured || !supabase) throw new Error("Not connected — please WhatsApp us instead.");
@@ -30,5 +31,5 @@ export const crmSetContactMessage = (id, done) => rpc("crm_contact_message_set",
 export function cleanMobile(raw) {
   const d = String(raw ?? "").replace(/\D/g, "");
   const local = d.length > 10 && d.startsWith("91") ? d.slice(-10) : d;
-  return /^[6-9]\d{9}$/.test(local) ? local : "";
+  return validLocal(local) ? local : "";
 }

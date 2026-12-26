@@ -24,6 +24,7 @@ import { SCOPES } from "../../lib/adminScopes";
 import { filterMatches, turnedDown } from "../../lib/curation";
 import PropertyQuickView, { QuickSoldOut } from "./PropertyQuickView";
 import { Btn, C, Chip, Empty, ScoreRing, inr, relTime } from "./crmUi";
+import { goContact } from "../../lib/numberLock";
 
 /** How the client's own answer reads, and in what colour. */
 const ANSWER_PILL = {
@@ -332,7 +333,7 @@ export default function MatchesPane({
         client, requirement, agentName, matches: top, curatedLink: share.link,
       });
       const waUrl = whatsappUrl(client.phone, renderTemplate(template?.body ?? "", vars));
-      if (waTab) waTab.location.replace(waUrl);
+      if (waTab) goContact(waUrl, waTab);
       else window.open(waUrl, "_blank", "noopener");
 
       for (const m of top) {

@@ -1,49 +1,52 @@
 /**
- * Phone numbers in the CRM, hidden until tapped.
+ * Phone numbers on the page, for accounts under the number lock (numberLock.js).
  *
- * While it runs (every staff member but the super admin: CrmShell.jsx), every
- * number on the page shows as 98•••••210, whichever screen put it there:
+ * Their database answers carry stand-ins instead of numbers (598xxxx556: a 5,
+ * the number's first two digits, four random ones, its last three). This shows
+ * every stand-in as 98•••••556, whichever screen put it there:
  *
- *   text     tapping the number shows it, and logs whose number it was. Inside
- *            a button or a link the button or link does its own job instead.
- *   links    Call and WhatsApp links work as before, and are logged; the number
- *            isn't in the link until it is pressed, so hovering shows nothing.
- *   boxes    a saved number in a form shows as dots until the box is opened
- *            (that counts as showing it). What somebody types is never hidden.
+ *   text     a Show tag (Connect in the owner and society apps). Tapping asks
+ *            the server for the real number: it answers only when this person
+ *            may have it, and logs the ask. Otherwise it says why — not their
+ *            client; or offers to take an unassigned lead (staff); or to ask
+ *            MovEazy to connect them (owners).
+ *   links    Call and WhatsApp links ask the same way when pressed, and then
+ *            open with the real number.
+ *   boxes    a saved number in a form shows as dots; opening the box asks for
+ *            it. Saved unchanged, the stand-in goes back and the server keeps
+ *            the real number.
  *
- * It watches the page rather than changing 70 screens one by one, so a new
+ * It watches the page rather than changing 150 screens one by one, so a new
  * screen is covered from the day it is added. It works before anything is
- * painted, so a number never flashes. React keeps its own copy of the text, so
- * changing what the text node shows doesn't disturb it.
- *
- * This is what a person using the CRM sees. The number still travels to the
- * browser (Call and WhatsApp need it), so it isn't a wall against somebody who
- * opens the browser's developer tools.
+ * painted. React keeps its own copy of the text, so changing what the text
+ * node shows doesn't disturb it. A number once shown stays shown on this page.
  */
 
-// Indian mobiles as people write them: 9880144556, 98801 44556, +91-98801-44556,
-// 988-014-4556. Not inside a longer word, id or address.
-const NUMBER = /(^|[^\w@./-])((?:\+?91[\s-]?|0)?([6-9]\d{4}([\s-]?)\d{5}|[6-9]\d{3}[\s-]\d{3}[\s-]\d{3}|[6-9]\d{2}[\s-]\d{3}[\s-]\d{4}))(?![\w-])/g;
+// Stand-ins as screens may write them: 5980000556, 59800 00556, +91 5980000556, 915980000556.
+const STAND_IN = /(^|[^\w@./-])((?:\+?91[\s-]?)?(5\d{4}([\s-]?)\d{5}|5\d{3}[\s-]\d{3}[\s-]\d{3}|5\d{2}[\s-]\d{3}[\s-]\d{4}))(?![\w-])/g;
 const last10 = (s) => String(s ?? "").replace(/\D/g, "").slice(-10);
-/** "60000-80000" is a budget, not a number to call. */
-const isRange = (n, sep) => Boolean(sep) && n.length === 11 && Number(n.slice(0, 5)) % 500 === 0 && Number(n.slice(6)) % 500 === 0;
+const isAlias = (d) => /^5\d{9}$/.test(d);
 
-export const maskNumber = (n) => { const d = last10(n); return `${d.slice(0, 2)}•••••${d.slice(-3)}`; };
+/** 5980000556 → 98•••••556 (any 10-digit number: its first two and last three digits). */
+export const maskNumber = (n) => {
+  const d = last10(n);
+  return isAlias(d) ? `${d.slice(1, 3)}•••••${d.slice(-3)}` : `${d.slice(0, 2)}•••••${d.slice(-3)}`;
+};
 
-/** Every number in some text, masked unless `open` says it is already shown. */
-export function maskText(text, open = () => false) {
+/** Every stand-in in some text: masked, or the real number once shown (shown: alias → real). */
+export function maskText(text, shown = new Map()) {
   const found = [];
-  const out = String(text ?? "").replace(NUMBER, (all, before, whole, core, sep) => {
+  const out = String(text ?? "").replace(STAND_IN, (all, before, whole, core) => {
     const d = last10(core);
-    if (isRange(core, sep) || open(d)) return all;
+    if (shown.has(d)) return before + whole.slice(0, whole.length - core.length) + shown.get(d);
     found.push(d);
     return before + maskNumber(d);
   });
   return { text: out, found };
 }
 
-/** The whole value is one number. */
-const oneNumber = (v) => {
+/** The whole value is one stand-in. */
+const oneStandIn = (v) => {
   const { text, found } = maskText(String(v ?? "").trim());
   return found.length === 1 && text === maskNumber(found[0]) ? found[0] : "";
 };
@@ -53,24 +56,40 @@ export function linkNumber(href) {
   const tel = /^tel:(.+)$/i.exec(href || "");
   const wa = /^https?:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?phone=)\+?(\d{10,15})/i.exec(href || "");
   const phone = last10(tel?.[1] ?? wa?.[1]);
-  return phone.length === 10 ? { kind: tel ? "call_number" : "whatsapp_number", phone } : null;
+  return phone.length === 10 ? { kind: tel ? "call" : "whatsapp", phone } : null;
 }
 
 const CSS = `
 [data-nh="tap"] { cursor: pointer; }
-[data-nh="tap"]::after { content: "Show"; margin-left: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0; color: #0B6353;
+[data-nh="tap"]::after { content: attr(data-nh-label); margin-left: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0; color: #0B6353;
   border: 1px solid #BFD3CF; border-radius: 5px; padding: 0 4px; background: #fff; white-space: nowrap; }
-input[data-nh-in] { -webkit-text-security: disc; cursor: pointer; }`;
+input[data-nh-in] { -webkit-text-security: disc; cursor: pointer; }
+.nh-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483647; max-width: min(92vw, 420px);
+  background: #0E0D12; color: #fff; font: 600 13px/1.4 system-ui, sans-serif; padding: 10px 14px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }`;
+
+const WORDS = {
+  not_yours: "Not your client — only the person it's assigned to can see this number.",
+  signin: "Sign in again to see numbers.",
+  bad: "This number can't be read. Reload the page.",
+  busy: "Couldn't reach MovEazy. Try again in a moment.",
+  error: "Couldn't show this number. Try again.",
+  taken: "Someone else just took this lead.",
+};
 
 let running = null;
 export const numbersHidden = () => Boolean(running);
+/** The real number behind a stand-in, asked the same way as a tap ("" when not allowed). */
+export const requestNumber = (alias, kind = "show") => (running ? running.request(alias, kind) : Promise.resolve(""));
 /** For words that aren't on the page itself (a confirm box). */
-export const safeText = (text) => (running ? maskText(text, (d) => running.open.has(d)).text : String(text ?? ""));
+export const safeText = (text) => (running ? maskText(text, running.shown).text : String(text ?? ""));
 
-/** Start hiding. onNumber(kind, phone) hears every number shown, called or messaged. → stop() */
-export function startNumberGuard(onNumber, root = document.body) {
+/**
+ * Start hiding. ask(standIn, { kind, action }) → { ok, phone } | { ok: false, reason }
+ * (numberLock.askNumber). → stop()
+ */
+export function startNumberGuard(ask, root = document.body) {
   running?.stop();
-  const open = new Set();         // numbers shown since the page loaded
+  const shown = new Map();        // alias → real, once shown on this page
   const texts = new Map();        // text node → { was, now, found }
   const links = new Map();        // link → its real address
   const typed = new WeakSet();    // boxes somebody typed in
@@ -79,13 +98,24 @@ export function startNumberGuard(onNumber, root = document.body) {
   const style = doc.createElement("style");
   style.textContent = CSS;
   doc.head.appendChild(style);
+  const label = () => (/^\/(owners?|society)(\/|$)/.test(win.location?.pathname || "") || /^(owners?|society)\./.test(win.location?.hostname || "") ? "Connect" : "Show");
+
+  let toastTimer = 0;
+  const toast = (words) => {
+    let el = doc.querySelector(".nh-toast");
+    if (!el) { el = doc.createElement("div"); el.className = "nh-toast"; el.setAttribute("role", "status"); doc.body.appendChild(el); }
+    el.textContent = words;
+    win.clearTimeout(toastTimer);
+    toastTimer = win.setTimeout(() => el.remove(), 4200);
+  };
 
   const mark = (el) => {
     if (!el) return;
     const any = [...el.childNodes].some((n) => texts.has(n));
-    if (!any) { if (el.hasAttribute("data-nh")) el.removeAttribute("data-nh"); return; }
+    if (!any) { if (el.hasAttribute("data-nh")) { el.removeAttribute("data-nh"); el.removeAttribute("data-nh-label"); } return; }
     const how = el.closest("a, button, option, select, label, [role=button]") ? "in" : "tap";
     if (el.getAttribute("data-nh") !== how) el.setAttribute("data-nh", how);
+    if (how === "tap") el.setAttribute("data-nh-label", label());
   };
 
   const doText = (node) => {
@@ -95,9 +125,10 @@ export function startNumberGuard(onNumber, root = document.body) {
     if (el.tagName === "OPTION" && !el.hasAttribute("value")) return;
     const had = texts.get(node);
     if (had && node.data === had.now) return;
-    const { text, found } = maskText(node.data, (d) => open.has(d));
-    if (found.length) {
-      texts.set(node, { was: node.data, now: text, found });
+    const source = had && node.data === had.now ? had.was : node.data;
+    const { text, found } = maskText(source, shown);
+    if (text !== source) {
+      texts.set(node, { was: source, now: text, found });
       node.data = text;
     } else if (had) texts.delete(node);
     else return;
@@ -106,22 +137,24 @@ export function startNumberGuard(onNumber, root = document.body) {
 
   const doLink = (a) => {
     const href = a.getAttribute("href");
+    if (href === "#call" || href === "#whatsapp") return;
     const to = linkNumber(href);
-    if (!to) { if (href !== "#call" && href !== "#whatsapp") links.delete(a); return; }
+    if (!to || !isAlias(to.phone)) { links.delete(a); return; }
+    if (shown.has(to.phone)) { a.setAttribute("href", href.replace(to.phone, shown.get(to.phone))); links.delete(a); return; }
     links.set(a, href);
-    a.setAttribute("href", to.kind === "call_number" ? "#call" : "#whatsapp");
+    a.setAttribute("href", to.kind === "call" ? "#call" : "#whatsapp");
   };
 
   const doBox = (el) => {
-    const n = !typed.has(el) && el !== doc.activeElement && /^(text|tel|search|)$/.test(el.getAttribute("type") ?? "") ? oneNumber(el.value) : "";
-    if (n && !open.has(n)) el.setAttribute("data-nh-in", "");
+    const n = !typed.has(el) && el !== doc.activeElement && /^(text|tel|search|)$/.test(el.getAttribute("type") ?? "") ? oneStandIn(el.value) : "";
+    if (n && !shown.has(n)) el.setAttribute("data-nh-in", "");
     else if (el.hasAttribute("data-nh-in")) el.removeAttribute("data-nh-in");
   };
 
   const doTitle = (el) => {
     const t = el.getAttribute("title");
-    const { text, found } = maskText(t);
-    if (found.length) el.setAttribute("title", text);
+    const { text } = maskText(t, shown);
+    if (text !== t) el.setAttribute("title", text);
   };
 
   const doElement = (el) => {
@@ -153,25 +186,49 @@ export function startNumberGuard(onNumber, root = document.body) {
         for (const n of m.removedNodes) if (n.nodeType === 3 && texts.delete(n)) mark(m.target);
       }
     }
-    // Rows that left the page: forget them.
     if (texts.size > 2000) for (const n of texts.keys()) if (!n.isConnected) texts.delete(n);
     if (links.size > 2000) for (const a of links.keys()) if (!a.isConnected) links.delete(a);
   });
 
-  const show = (numbers) => {
-    for (const n of new Set(numbers)) {
-      if (open.has(n)) continue;
-      open.add(n);
-      onNumber("show_number", n);
-    }
+  /** Put a real number everywhere its stand-in is on the page. */
+  const reveal = (alias, real) => {
+    shown.set(alias, real);
     for (const [node, t] of [...texts]) {
-      if (!t.found.some((n) => open.has(n))) continue;
+      if (!t.found.includes(alias)) continue;
       texts.delete(node);
       node.data = t.was;
       doText(node);
       mark(node.parentElement);
     }
+    for (const [a, href] of [...links]) if (href.includes(alias)) { links.delete(a); a.setAttribute("href", href.replace(alias, real)); }
     for (const el of doc.querySelectorAll("input[data-nh-in]")) doBox(el);
+    watcher.takeRecords();
+  };
+
+  /** Ask for one stand-in; handles claim and connect offers. → the real number or "". */
+  const asking = new Set();
+  const request = async (alias, kind) => {
+    if (shown.has(alias)) return shown.get(alias);
+    if (asking.has(alias)) return "";
+    asking.add(alias);
+    try {
+      let r = await ask(alias, { kind });
+      if (!r?.ok && r?.reason === "claim") {
+        if (!win.confirm("This lead isn't anyone's yet. Take it? It becomes your client and you'll see the number.")) return "";
+        r = await ask(alias, { action: "claim" });
+      }
+      if (!r?.ok && r?.reason === "owner") {
+        if (!win.confirm("For privacy, MovEazy doesn't share tenants' and visitors' numbers. Ask MovEazy to connect you? Our team will call you both.")) return "";
+        const c = await ask(alias, { action: "connect" });
+        toast(c?.ok ? (c.already ? "Already asked — MovEazy will call you soon." : "Sent. MovEazy will call you both soon.") : WORDS[c?.reason] || WORDS.error);
+        return "";
+      }
+      if (r?.ok && r.phone) { reveal(alias, r.phone); return r.phone; }
+      toast(WORDS[r?.reason] || WORDS.error);
+      return "";
+    } finally {
+      asking.delete(alias);
+    }
   };
 
   const rectsOf = (node, from = 0) => {
@@ -182,15 +239,15 @@ export function startNumberGuard(onNumber, root = document.body) {
   };
   /** Was the tap on the number itself, not on the words beside it? (No layout to ask: yes.) */
   const onNumberItself = (node, e) => {
-    const rects = rectsOf(node, node.data.indexOf("•••••") - 2);
+    const rects = rectsOf(node, Math.max(0, node.data.indexOf("•••••") - 2));
     return !rects.length || rects.some((r) => e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6);
   };
-  /** Or on the Show tag, which follows everything in the element (on the next line when it doesn't fit)? */
+  /** Or on the tag, which follows everything in the element (on the next line when it doesn't fit)? */
   const onTag = (el, e) => {
     const last = rectsOf(el).pop();
     if (!last) return false;
-    const beside = e.clientX >= last.right && e.clientX <= last.right + 48 && e.clientY >= last.top - 6 && e.clientY <= last.bottom + 6;
-    const below = e.clientY > last.bottom && e.clientY <= last.bottom + 24 && e.clientX <= el.getBoundingClientRect().left + 56;
+    const beside = e.clientX >= last.right && e.clientX <= last.right + 72 && e.clientY >= last.top - 6 && e.clientY <= last.bottom + 6;
+    const below = e.clientY > last.bottom && e.clientY <= last.bottom + 24 && e.clientX <= el.getBoundingClientRect().left + 80;
     return beside || below;
   };
 
@@ -199,13 +256,16 @@ export function startNumberGuard(onNumber, root = document.body) {
     const real = a && links.get(a);
     if (real) {
       if (e.type === "auxclick" && e.button !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
       const to = linkNumber(real);
-      a.setAttribute("href", real);
-      links.delete(a);
-      watcher.takeRecords();
-      onNumber(to.kind, to.phone);
-      // Hidden again once the browser has followed it.
-      win.setTimeout(() => { if (running?.watcher === watcher) doLink(a); }, 400);
+      // WhatsApp opens a tab: open it now (allowed: it's the tap) and point it once the number is back.
+      const tab = to.kind === "whatsapp" ? win.open("about:blank", "_blank") : null;
+      request(to.phone, to.kind).then((phone) => {
+        if (!phone) { tab?.close(); return; }
+        const href = real.replace(to.phone, phone);
+        if (tab) tab.location.href = href; else win.location.href = href;
+      });
       return;
     }
     const el = e.type === "click" && e.target.closest?.('[data-nh="tap"]');
@@ -215,12 +275,39 @@ export function startNumberGuard(onNumber, root = document.body) {
     if (!hit.length) return;
     e.preventDefault();
     e.stopPropagation();
-    show(hit.flatMap((n) => texts.get(n).found));
+    for (const alias of new Set(hit.flatMap((n) => texts.get(n).found))) request(alias, "show");
   };
   const onFocus = (e) => {
-    if (e.target.hasAttribute?.("data-nh-in")) { const n = oneNumber(e.target.value); e.target.removeAttribute("data-nh-in"); if (n) show([n]); }
+    const el = e.target;
+    if (!el.hasAttribute?.("data-nh-in")) return;
+    const alias = oneStandIn(el.value);
+    if (!alias) return;
+    request(alias, "show").then((phone) => {
+      if (!phone || el.value.replace(/\D/g, "").slice(-10) !== alias) return;
+      // Into React's own state, as if typed: the form now holds the real number.
+      const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, "value")?.set;
+      setter ? setter.call(el, el.value.replace(/(\+?91[\s-]?)?5[\d\s-]{9,11}/, (m, p) => (p || "") + phone)) : (el.value = phone);
+      el.dispatchEvent(new win.Event("input", { bubbles: true }));
+      el.removeAttribute("data-nh-in");
+    });
   };
-  const onInput = (e) => { typed.add(e.target); };
+  const onInput = (e) => { if (e.isTrusted !== false) typed.add(e.target); };
+
+  // Screens that open WhatsApp from code (window.open(wa.me/…)): the tab opens
+  // at once, as the tap allows, and goes to the real number once it's back.
+  const realOpen = win.open;
+  win.open = function open(url, target, features) {
+    const to = typeof url === "string" ? linkNumber(url) : null;
+    if (!to || !isAlias(to.phone)) return realOpen.call(win, url, target, features);
+    if (shown.has(to.phone)) return realOpen.call(win, url.replace(to.phone, shown.get(to.phone)), target, features);
+    const tab = to.kind === "whatsapp" ? realOpen.call(win, "about:blank", target || "_blank") : null;
+    request(to.phone, to.kind).then((phone) => {
+      if (!phone) { tab?.close(); return; }
+      const href = url.replace(to.phone, phone);
+      if (tab) { try { tab.opener = null; } catch { /* ignore */ } tab.location.href = href; } else win.location.href = href;
+    });
+    return tab;
+  };
 
   doc.addEventListener("click", onClick, true);
   doc.addEventListener("auxclick", onClick, true);
@@ -231,16 +318,16 @@ export function startNumberGuard(onNumber, root = document.body) {
 
   const stop = () => {
     watcher.disconnect();
+    if (win.open !== realOpen) win.open = realOpen;
     doc.removeEventListener("click", onClick, true);
     doc.removeEventListener("auxclick", onClick, true);
     doc.removeEventListener("focusin", onFocus, true);
     doc.removeEventListener("input", onInput, true);
-    for (const [node, t] of texts) { if (node.data === t.now) node.data = t.was; node.parentElement?.removeAttribute("data-nh"); }
-    for (const [a, href] of links) if (/^#(call|whatsapp)$/.test(a.getAttribute("href"))) a.setAttribute("href", href);
+    for (const [node, t] of texts) { if (node.data === t.now) node.data = maskText(t.was).text; node.parentElement?.removeAttribute("data-nh"); }
     for (const el of doc.querySelectorAll("input[data-nh-in]")) el.removeAttribute("data-nh-in");
     style.remove();
     if (running?.watcher === watcher) running = null;
   };
-  running = { stop, open, watcher };
+  running = { stop, shown, watcher, request };
   return stop;
 }

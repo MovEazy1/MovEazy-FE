@@ -22,6 +22,7 @@ import { whatsappUrl } from "../../lib/crmSettings";
 import { fetchBrokerActivity } from "../../lib/tenantViews";
 import { expandAreas } from "../../data/preferenceOptions";
 import { CALLING_EXEC, SCOPES } from "../../lib/adminScopes";
+import { goContact } from "../../lib/numberLock";
 import {
   OUTCOMES, assignPartners, endsSearch, fetchFollowUpSettings, fetchPartnerPicker, partnerAssignMessage, quickPicks,
   saveFollowUp, suggestedNext, whenLabel,
@@ -217,7 +218,7 @@ export function AssignPartnerSheet({ client, areas = [], defaultReplace = false,
     try {
       const r = await assignPartners(client.id, [...picked], { replace, note: note.trim() });
       const msgs = (r.added ?? []).map((a) => ({ ...a, url: whatsappUrl(a.phone, partnerAssignMessage({ partner: a.name, client: r.client, need: r.client?.need, note: note.trim() })) }));
-      if (tab && msgs[0]?.url) tab.location.replace(msgs[0].url); else tab?.close();
+      if (tab && msgs[0]?.url) goContact(msgs[0].url, tab); else tab?.close();
       setDone({ ...r, msgs });
       onDone?.(r);
     } catch (e) {

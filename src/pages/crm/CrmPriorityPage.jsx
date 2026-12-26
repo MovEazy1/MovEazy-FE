@@ -43,6 +43,7 @@ import { addToPriority, fetchPriority, followUp, lastSignal, removeFromPriority 
 import { fetchVisitBookings } from "../../lib/crmVisits";
 import { fetchAdVisits } from "../../lib/visitAds";
 import { whenLabel } from "../../lib/followUps";
+import { goContact } from "../../lib/numberLock";
 import {
   BUDGETS, CAME_IN, NO_FILTERS, SHEET_STATUSES, addClient, anyFilter, assignClients, budgetText, byBudget, dayColumns, dayText, daysSince, fetchColumns,
   fetchDayRows, fetchExtraCells, fetchHotPicks, fetchPeople, flatsMessage, groupDays, helloMessage, isDone, parseAreas, parseBudget,
@@ -282,7 +283,7 @@ export default function CrmPriorityPage() {
       const token = generateShareToken();
       const res = await sendFlats(r.c.id, flats.map((l) => ({ id: l.property_id, score: scoreMatch(l, r.need).score })), token, agent);
       const url = whatsappUrl(r.c.phone, flatsMessage({ name: r.c.name, flats, link: curatedLink(token) }));
-      if (tab) tab.location.replace(url); else window.open(url, "_blank", "noopener");
+      if (tab) goContact(url, tab); else window.open(url, "_blank", "noopener");
       patchClient(res.client);
       setData((d) => {
         const went = new Set(ids);
@@ -322,7 +323,7 @@ export default function CrmPriorityPage() {
 
   const reach = useCallback((r, type) => {
     if (!r.c.phone) { say("No phone number on this client", "error"); return; }
-    if (type === "call") window.location.href = telLink(r.c.phone);
+    if (type === "call") goContact(telLink(r.c.phone));
     else window.open(whatsappUrl(r.c.phone, helloMessage({ name: r.c.name, agent, areas: r.areas, fresh: r.fresh })), "_blank", "noopener");
     if (!canWork) return;
     const logged = logActivity(r.c.id, { type, body: type === "call" ? "Called · Priority closures" : "Opened WhatsApp · Priority closures", actorEmail: me })

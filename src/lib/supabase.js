@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { viewAsFetch, viewAsState } from "./viewAsState";
+import { gatedFetch, setTokenSource } from "./numberLock";
 
 const url = String(import.meta.env.VITE_SUPABASE_URL || "").trim();
 /** Legacy anon JWT or new publishable key (sb_publishable_…). */
@@ -20,7 +21,9 @@ let refreshing = null;
 // While the super admin views the site as someone (lib/viewAsState.js), every
 // request goes through viewAsFetch; a file uploaded with actions allowed is
 // noted so Revert can remove it.
-const send = (input, init) => fetch(input, init);
+// Accounts that can see other people's numbers go through /api/gate
+// (lib/numberLock.js): the database sends them stand-ins, never the numbers.
+const send = (input, init) => gatedFetch(input, init, (i, o) => fetch(i, o));
 function noteUpload(bucket, path) {
   const st = viewAsState();
   if (st && supabase) {
@@ -56,6 +59,8 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null;
+
+if (supabase) setTokenSource(async () => (await supabase.auth.getSession())?.data?.session?.access_token || "");
 
 /**
  * For public reads only — the landing page's flats and settings. It carries

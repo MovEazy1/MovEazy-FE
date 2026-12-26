@@ -8,11 +8,17 @@
  * and rejected by the next.
  */
 
-/** 10 digits starting 6-9, tolerating spaces and a +91 prefix. '' if invalid. */
+import { validLocal } from "./numberLock";
+
+/**
+ * 10 digits starting 6-9, tolerating spaces and a +91 prefix. '' if invalid.
+ * Under the number lock a stand-in (5…, lib/numberLock.js) counts too: it is
+ * the number, as this person is allowed to hold it.
+ */
 export function normalizeIndianMobile(raw) {
   const digits = String(raw || "").replace(/\D/g, "");
   const local = digits.length > 10 && digits.startsWith("91") ? digits.slice(-10) : digits;
-  return /^[6-9]\d{9}$/.test(local) ? local : "";
+  return validLocal(local) ? local : "";
 }
 
 /** "98765 43210" — the spacing Indian numbers are normally read in. */
