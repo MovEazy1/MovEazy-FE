@@ -60,7 +60,7 @@ describe("Visit ad page", () => {
 
   it("photos, details and one button — no links away", async () => {
     const el = await mount();
-    expect(el.textContent).toContain("2 BHK · Semi-furnished");
+    expect(el.textContent).toContain("2 BHK in HSR Layout");
     expect(el.textContent).toContain("₹25,000");
     expect(el.textContent).toContain("HSR Layout · Near BDA Complex");
     expect(el.textContent).toContain("Maintenance");

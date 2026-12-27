@@ -3,6 +3,7 @@
  * every photo, the facts, amenities and rules, roughly where it is — and only
  * Dislike / Like at the bottom. No booking: visits are fixed with the partner.
  */
+import { flatHeading, flatHeadingWithArea } from "../../lib/flatHeading";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Heart, Landmark, MapPin, X } from "lucide-react";
 import { MediaItem, listingMedia } from "../partners/partnerMedia";
@@ -53,9 +54,9 @@ export default function CuratedDetails({ home: h, brokerName = "", onClose, onDe
 
         <div className="cd-body">
           {h.let_out && <p className="cd-flag">This one may already be let out — ask {partner}.</p>}
+          <h1 className="cd-title">{flatHeading(h)}</h1>
+          {h.area && flatHeadingWithArea(h) !== flatHeading(h) && <p className="cd-sub">{h.area}</p>}
           <div className="cd-rent">{inr(h.rent)} <small>/ month</small></div>
-          <h1 className="cd-title">{[h.flat_type, h.area].filter(Boolean).join(" in ") || h.title}</h1>
-          {h.title && h.title !== h.flat_type && <p className="cd-sub">{h.title}</p>}
 
           {facts.length > 0 && (
             <dl className="cd-facts">

@@ -9,9 +9,11 @@
  *
  * `raised`: the live-visit bubble is showing, so sit above it.
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, ChevronUp, Phone, Sparkles } from "lucide-react";
+import { usePartner } from "./PartnerApp";
 import { useTenants } from "./tenantData";
 import { useReach } from "./TenantKit";
 import { Sheet, WhatsAppIcon } from "./partnerUi";
@@ -24,6 +26,7 @@ export default function NewLeadCard({ raised = false }) {
   const fresh = useMemo(() => (board ?? []).filter((t) => t.pack === "website" && t.stage === "new"), [board]);
   const [interest, setInterest] = useState(() => new Map());
   const [open, setOpen] = useState(false);
+  const { byId } = usePartner() || {};
   const ids = fresh.map((t) => t.assignment_id).join(",");
   useEffect(() => { if (ids) fetchMyWebsiteInterest().then(setInterest); }, [ids]);
   // The last one followed up: close the sheet with it.
@@ -49,7 +52,7 @@ export default function NewLeadCard({ raised = false }) {
             {fresh.map((t) => {
               const flats = interest.get(t.assignment_id) ?? [];
               const f = flats[0];
-              const flat = f ? [f.flat_type, f.area].filter(Boolean).join(" in ") : "";
+              const flat = f ? flatHeadingWithArea({ ...f, title: byId?.get(f.property_id)?.title }) : "";
               const first = String(t.name || "").split(" ")[0] || "there";
               return (
                 <div key={t.key} className="nl-row">

@@ -17,6 +17,7 @@
  * shell goes out instead, exactly as before. Cached at the edge; the app
  * re-checks the flat once drawn.
  */
+import { coverFirst, flatHeading } from "./_flatHeading.js";
 import { esc, fetchAppListingRow } from "./_listing.js";
 
 export const config = { runtime: "edge" };
@@ -36,9 +37,9 @@ export function thumbUrl(src) {
   return `${s.slice(0, i + MARKER.length)}thumbs/${rest}`;
 }
 
-/** The flat's photos in the order the page shows them (no videos — they can't be drawn here). */
+/** The flat's photos in the order the page shows them — the cover's first (no videos — they can't be drawn here). */
 export function photosOf(row) {
-  const all = [...new Set((Array.isArray(row?.images) ? row.images : []).map((u) => String(u ?? "").trim()))]
+  const all = [...new Set(coverFirst(row?.cover_image_url, row?.images).map((u) => String(u ?? "").trim()))]
     .filter((u) => u && u !== "undefined" && u !== "null");
   const photos = all.filter((u) => !isVideo(u));
   const cover = String(row?.cover_image_url || "").trim();
@@ -125,7 +126,7 @@ const HEAD_SCRIPT = `<script>(function(){try{if(!matchMedia("(max-width: 767px)"
 export function prepaint(row, now = Date.now(), { bar = "", foot = "", cls = "" } = {}) {
   const photos = photosOf(row);
   const lead = photos[0] ? thumbUrl(photos[0]) : "";
-  const title = String(row.title || "").trim() || `${row.flat_type || "Home"} in ${row.area || "Bengaluru"}`;
+  const title = flatHeading(row);
   const address = String(row.full_address || "").trim() || [row.landmark, row.area].filter(Boolean).join(", ")
     || String(row.area || "").trim() || "Location not provided";
   const rent = Number(row.rent) > 0 ? money(row.rent) : "—";
@@ -167,7 +168,7 @@ const phoneStylesheet = (_, href) =>
 export function withListing(shell, row, now = Date.now()) {
   const photos = photosOf(row);
   const lead = photos[0] ? thumbUrl(photos[0]) : "";
-  const title = String(row.title || "").trim() || `${row.flat_type || "Home"} in ${row.area || "Bengaluru"}`;
+  const title = flatHeading(row);
   const data = JSON.stringify({ id: row.property_id, rows: [row] }).replace(/</g, "\\u003c");
   const head = [
     lead ? `<link rel="preload" as="image" href="${esc(lead)}" fetchpriority="high">` : "",

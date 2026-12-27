@@ -3,6 +3,7 @@
  * brokerage, and who to call. Contacts come from partner_property_contacts_for(),
  * which answers nothing for a listing the caller may not see or has not unlocked.
  */
+import { flatHeading } from "../../lib/flatHeading";
 import FlatCode from "../../components/FlatCode";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -19,7 +20,7 @@ import { useSnapTrack } from "../../hooks/useSnapTrack";
 import { usePhotoViewer } from "../../hooks/usePhotoViewer";
 import { Avatar, BrokeragePill, Empty, Loading, POOL_TAG, Sheet, TopBar, WhatsAppIcon, sourceLabel, toast } from "./partnerUi";
 import {
-  bhkLabel, customerMessage, fetchPropertyContacts, friendlyError, inr, partnerPropertyLink, pp,
+  customerMessage, fetchPropertyContacts, friendlyError, inr, partnerPropertyLink, pp,
   setListingStatus, telLink, waLink,
 } from "../../lib/partners";
 import {
@@ -222,6 +223,8 @@ export default function PropertyDetail() {
       </div>
 
       <div className="pz-pad">
+        {/* The flat's name, right under its photos. */}
+        <h2 style={{ fontSize: 21, margin: "4px 0 2px" }}>{flatHeading(l)}</h2>
         {l.rent_flag === "potentially_rented" && (
           <div className="pz-section" style={{ background: "#FFF7ED", borderColor: "#FED7AA", marginTop: 8 }}>
             <strong style={{ color: "#9A3412" }}>Potentially rented</strong>
@@ -236,10 +239,9 @@ export default function PropertyDetail() {
             )}
           </div>
         )}
-        <h2 style={{ fontSize: 21, margin: "4px 0 2px" }}>{bhkLabel(l)} in {l.area || "Bengaluru"}</h2>
         <div className="pz-rent">{inr(l.rent)} <small>/ month</small></div>
         <div className="pz-meta" style={{ margin: "2px 0 10px" }}>
-          {[l.furnishing, l.property_type, Number(l.deposit) > 0 ? `Deposit ${inr(l.deposit)}` : ""].filter(Boolean).join(" • ")}
+          {[l.area, l.furnishing, l.property_type, Number(l.deposit) > 0 ? `Deposit ${inr(l.deposit)}` : ""].filter(Boolean).join(" • ")}
         </div>
         <div className="pz-chips" style={{ marginBottom: 12 }}>
           {l.status === "published"

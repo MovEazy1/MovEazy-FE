@@ -14,6 +14,7 @@
  * the app's code arrives — /curated/<token> (our team's list for one person)
  * among them, its open made here once for the person.
  */
+import { coverFirst, flatHeading } from "./_flatHeading.js";
 import { isPreviewRobot } from "./_bots.js";
 import { withAdPrepaint } from "./_adPrepaint.js";
 import { withBuildingPrepaint } from "./_buildingPrepaint.js";
@@ -91,9 +92,8 @@ async function tagsFor(kind, id) {
   if (kind === "visit" && /^MZ-[A-Z0-9]{4,12}$/i.test(id)) {
     const d = await rpc("visit_ad_page", { p_kind: "flat", p_ref: id });
     if (!d) return null;
-    const what = [d.flat_type, d.furnishing].filter(Boolean).join(", ") || "Flat for rent";
     return {
-      title: `${what}${d.area ? ` in ${d.area}` : ""}${d.rent ? ` — ₹${Number(d.rent).toLocaleString("en-IN")}/month` : ""}`,
+      title: `${flatHeading(d)}${d.rent ? ` — ₹${Number(d.rent).toLocaleString("en-IN")}/month` : ""}`,
       description: "Verified by MovEazy. See the photos and schedule a free visit.",
       image: d.cover_image_url || (d.images || [])[0] || FALLBACK_IMAGE,
     };
@@ -137,7 +137,7 @@ export function thumbUrl(src) {
 
 /** A flat's gallery, first photo first (partnerMedia listingMedia: a typed cover leads, a made one is skipped). */
 function flatMedia(f) {
-  const list = (f?.images ?? []).filter(Boolean);
+  const list = coverFirst(f?.cover_image_url, f?.images);
   const cover = f?.cover_image_url;
   return [...new Set(!cover || isMadeCover(cover) ? list : [cover, ...list])];
 }

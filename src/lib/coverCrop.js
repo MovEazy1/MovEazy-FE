@@ -10,6 +10,8 @@
  * A crop is { cx, cy, zoom }: the frame's centre as fractions of the photo's
  * width and height, and how far in it is zoomed (1 = the largest frame).
  */
+import { coverFirst } from "./flatHeading";
+
 export const COVER_ASPECT = 4 / 3;
 export const MAX_ZOOM = 4;
 export const COVER_MAX_WIDTH = 1600;
@@ -44,11 +46,11 @@ export const isMadeCover = (url) => /\/cover-\d+\.jpe?g(\?|$)/i.test(String(url 
 
 /**
  * The gallery to show for a listing: its photos and videos. A made cover is a
- * framed copy of one of them, so it is left out rather than shown twice; an old
+ * framed copy of one of them, so that photo leads and the copy is left out; an old
  * listing whose cover is just a photo keeps it first, as before.
  */
 export function galleryOf(coverUrl, images = []) {
-  const list = (images ?? []).filter(Boolean);
+  const list = coverFirst(coverUrl, images);
   if (!coverUrl || isMadeCover(coverUrl)) return [...new Set(list)];
   return [...new Set([coverUrl, ...list])];
 }

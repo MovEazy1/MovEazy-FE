@@ -3,6 +3,7 @@
  * they liked, each with its visit (or the times to pick one), "Ask MovEazy to
  * arrange my visits", and the flats they skipped, folded away.
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarCheck, Check, ChevronDown, Heart, MessageCircle } from "lucide-react";
 import ThumbImg from "../../components/ThumbImg";
@@ -64,7 +65,7 @@ function LikedFlat({ listing, visit, slots, busy, error, onOpen, onBook, onRemov
         <Photo listing={listing} onOpen={onOpen} />
         <div className="cs-what">
           <b>{listing.monthlyRent ? `${inr(listing.monthlyRent)} / month` : "Rent on request"}</b>
-          <span>{[listing.bhk, listing.location].filter(Boolean).join(" in ") || listing.title}</span>
+          <span>{flatHeadingWithArea(listing)}</span>
           <div className="cs-links">
             <button type="button" className="cs-link" onClick={onOpen}>See flat</button>
             {!visit && onRemove && <button type="button" className="cs-link cs-link--dim" onClick={onRemove}>Remove</button>}
@@ -163,7 +164,7 @@ export default function CuratedSummary({
                       <Photo listing={l} onOpen={() => onOpen(l)} />
                       <div className="cs-what">
                         <b>{l.monthlyRent ? `${inr(l.monthlyRent)} / month` : "Rent on request"}</b>
-                        <span>{[l.bhk, l.location].filter(Boolean).join(" in ") || l.title}</span>
+                        <span>{flatHeadingWithArea(l)}</span>
                         <div className="cs-links">
                           <button type="button" className="cs-link" onClick={() => onOpen(l)}>See flat</button>
                           <button type="button" className="cs-link" onClick={() => onBringBack(l)}><Heart size={13} /> Like it after all</button>

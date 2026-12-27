@@ -10,6 +10,7 @@
  * Vite project, not Next, so nothing here is guaranteed to run a JSX transform
  * over /api. Satori accepts these plain element objects directly.
  */
+import { flatHeading } from "./_flatHeading.js";
 import { ImageResponse } from "@vercel/og";
 import { fetchListing, photosOf, inr } from "./_listing.js";
 
@@ -136,7 +137,7 @@ export default async function handler(req) {
   const photos = photosOf(listing, 4);
 
   const rent = inr(listing?.rent);
-  const line = [listing?.flat_type, listing?.area].filter(Boolean).join(" · ");
+  const line = listing ? flatHeading(listing) : "";
 
   const body = photos.length
     ? collage(photos, size)

@@ -14,6 +14,7 @@
  * here, which comes back with ?visit=<id>) asks the broker for a visit and
  * shows "you'll be contacted soon" with WhatsApp / Call / their other flats.
  */
+import { flatHeading, flatHeadingWithArea } from "../lib/flatHeading";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BadgeCheck, CalendarCheck, CheckCircle2, Heart, LocateFixed, MapPin, Phone, Star } from "lucide-react";
@@ -321,7 +322,7 @@ export default function Storefront() {
                 const on = liked.has(h.property_id);
                 return (
                   <article key={h.property_id} className="sf-card">
-                    <Link to={`/property/${h.property_id}?sf=${code}`} onClick={() => noteBrowse(code, "opened", h.property_id)} className="sf-img" aria-label={`${h.flat_type || "Home"} in ${h.area || "Bengaluru"}`}>
+                    <Link to={`/property/${h.property_id}?sf=${code}`} onClick={() => noteBrowse(code, "opened", h.property_id)} className="sf-img" aria-label={flatHeading(h)}>
                       <SmartListingImage listing={h} />
                     </Link>
                     <button type="button" className={`sf-heart${on ? " on" : ""}`} aria-pressed={on} aria-label={on ? "Unlike" : "Like"} onClick={() => toggleLike(h.property_id)}>
@@ -329,7 +330,7 @@ export default function Storefront() {
                     </button>
                     <Link to={`/property/${h.property_id}?sf=${code}`} onClick={() => noteBrowse(code, "opened", h.property_id)} className="sf-body">
                       <div className="sf-rent">{inr(h.rent)} <small>/ month</small></div>
-                      <div className="sf-line">{[h.flat_type, h.area].filter(Boolean).join(" · ")}</div>
+                      <div className="sf-line">{flatHeadingWithArea(h)}</div>
                       <div className="sf-meta">{[h.furnishing, h.property_type].filter(Boolean).join(" · ")}</div>
                     </Link>
                     {!data.is_mine && (
@@ -392,7 +393,7 @@ function VisitRequested({ result, fallbackPhone, onBack }) {
   const home = result?.home || {};
   const phone = broker.phone || fallbackPhone;
   const first = firstName(broker.name);
-  const flat = [home.flat_type, home.area].filter(Boolean).join(" in ");
+  const flat = home.flat_type || home.area ? flatHeadingWithArea(home) : "";
   return (
     <section className="sf-done" aria-live="polite">
       <span className="sf-done-icon" aria-hidden><CheckCircle2 size={34} /></span>

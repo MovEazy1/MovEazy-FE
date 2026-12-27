@@ -3,7 +3,8 @@
  *
  *   Photos       first: pick from the gallery and they upload in the background
  *                while the rest is filled in (a tick or a retry per photo).
- *   The flat     type, rent, security deposit (2x / 2.5x / 3x / 4x the rent,
+ *   The flat     its or its society's name (optional; the heading everywhere,
+ *                lib/flatHeading.js), type, rent, security deposit (2x / 2.5x / 3x / 4x the rent,
  *                rounded to ₹10k, one tap), maintenance (blank = none),
  *                furnishing, locality, Only Family | Only Bachelors (neither =
  *                both), floor and amenities (outside parking, pet friendly
@@ -15,7 +16,7 @@
  *   Done         "It's live!" with the next upload milestone (MilestoneBar) and
  *                any leads it just unlocked.
  *   More         the property's details pasted from WhatsApp (saved as
- *                written), move-in date, the owner's contact and a name —
+ *                written), move-in date, the owner's contact —
  *                all optional.
  *
  * Photos reorder by dragging (finger or mouse); the first is the cover.
@@ -30,6 +31,7 @@
  * owner — and Save changes. Any flat that is theirs, including the ones
  * MovEazy uploaded for them (partner_listing_edit.sql).
  */
+import { coverFirst, flatHeading, flatHeadingWithArea, flatNameOf } from "../../lib/flatHeading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { linkFlatToRequest } from "../../lib/inventoryHeads";
@@ -151,7 +153,7 @@ function PostFlat({ onAnother, edit = null }) {
   const popularAreas = useMemo(() => cityChips.slice(0, 5), [cityChips]);
   const [pid] = useState(() => ed?.property_id || generatePropertyId());
   // What was saved, to tell whether the photos changed.
-  const [savedSrcs] = useState(() => orderListingMedia(ed?.images ?? []));
+  const [savedSrcs] = useState(() => orderListingMedia(coverFirst(ed?.cover_image_url, ed?.images)));
 
   // { key, file, preview, status, url, why } — a saved photo has no file, only its url.
   const [photos, setPhotos] = useState(() => savedSrcs.map((url) => ({ key: url, url, preview: url, status: "done", file: null })));
@@ -183,8 +185,8 @@ function PostFlat({ onAnother, edit = null }) {
     availableFrom: ed.available_from || "",
     floor: ed.floor_number == null ? "" : String(ed.floor_number),
     ownerName: edit.owner.name, ownerPhone: edit.owner.phone,
-    description: ed.description || "", title: ed.title || "",
-  } : { deposit: "", availableFrom: "", floor: "", ownerName: "", ownerPhone: "", description: "", title: "" }));
+    description: ed.description || "", name: flatNameOf(ed),
+  } : { deposit: "", availableFrom: "", floor: "", ownerName: "", ownerPhone: "", description: "", name: "" }));
   const [maintenance, setMaintenance] = useState(ed && Number(ed.maintenance) > 0 ? String(Number(ed.maintenance)) : "");
   const [tenants, setTenants] = useState(ed ? tenantsOf(ed.occupants_allowed) : ""); // "" (both) | "Family" | "Bachelor"
   const [amenities, setAmenities] = useState(ed ? ed.amenities ?? [] : DEFAULT_PARTNER_AMENITIES);
@@ -233,6 +235,8 @@ function PostFlat({ onAnother, edit = null }) {
     setAreaQ("");
     setPin(null); setLink(""); setLinkState(""); setShowMap(false);
   };
+  // "2 BHK in Purva Skywood": what the flat is called everywhere; the area stands in for a name.
+  const heading = flatHeading({ flat_type: type, area, title: x.name });
   const ready = Number(rent) >= 1000 && Boolean(area) && Boolean(type);
 
   /* ── Photos ─────────────────────────────────────────────────────────────── */
@@ -255,10 +259,15 @@ function PostFlat({ onAnother, edit = null }) {
     setPhotos((cur) => [...cur, ...take]);
     take.forEach(upload);
   };
+  // Editing: the order and framed cover set with "Adjust cover & order", used on Save.
+  const [settled, setSettled] = useState(null);
   // Drag to reorder (hooks/useDragReorder): a mouse drags straight away; a finger
   // swipes to scroll past the photos and holds one for a moment to move it. The
   // × and ↻ on a photo stay simple taps.
-  const sort = useDragReorder((from, to) => setPhotos((cur) => moveByKey(cur, from, to, (p) => p.key)));
+  const sort = useDragReorder((from, to) => {
+    setPhotos((cur) => moveByKey(cur, from, to, (p) => p.key));
+    setSettled(null); // the first photo is the cover: a new order asks for its frame again
+  });
 
   const removePhoto = (k) => setPhotos((cur) => {
     const hit = cur.find((p) => p.key === k);
@@ -288,12 +297,15 @@ function PostFlat({ onAnother, edit = null }) {
   // The review screen (swipe, reorder, frame the cover) opens before the first
   // publish whenever there are photos; `rev` is what it settled.
   const [reviewing, setReviewing] = useState(""); // "" | "save" | "adjust"
-  // Editing: the order and framed cover set with "Adjust cover & order", used on Save.
-  const [settled, setSettled] = useState(null);
   const reviewItems = useMemo(
     () => photos.filter((p) => p.status === "done").map((p) => ({ key: p.key, src: p.preview || p.url, isVideo: isVid(p), file: p.file })),
     [photos],
   );
+  // The saved frame, while its photo is still the first one.
+  const savedFrame = useMemo(() => {
+    const c = ed ? initialCoverFor(reviewItems, ed.cover_image_url || "") : null;
+    return c && c.key === reviewItems.find((m) => !m.isVideo)?.key ? c : null;
+  }, [ed, reviewItems]);
   const publish = async (rev) => {
     if (ed) return saveEdit(rev);
     const need = [];
@@ -343,7 +355,7 @@ function PostFlat({ onAnother, edit = null }) {
         floorNumber: x.floor,
         area,
         latitude, longitude,
-        title: x.title.trim() || `${type} in ${area}`,
+        title: heading,
         description: cleanPasted(x.description),
         images,
         coverImageUrl,
@@ -415,7 +427,7 @@ function PostFlat({ onAnother, edit = null }) {
         amenities,
         available_from: x.availableFrom || null,
         floor_number: x.floor === "" ? null : Number(x.floor),
-        title: x.title.trim() || `${type} in ${area}`,
+        title: heading,
         description: cleanPasted(x.description),
         images,
         cover_image_url: coverImageUrl,
@@ -433,14 +445,14 @@ function PostFlat({ onAnother, edit = null }) {
 
   if (done) {
     const url = `${PUBLIC_ORIGIN}/property/${done.id}`;
-    const msg = `${typeLabel(type)} in ${area} — ${inr(rent)}/month${furnishing ? `, ${furnishing.toLowerCase()}` : ""}. Photos and details: ${url}`;
+    const msg = `${flatHeadingWithArea({ flat_type: type, area, title: x.name })} — ${inr(rent)}/month${furnishing ? `, ${furnishing.toLowerCase()}` : ""}. Photos and details: ${url}`;
     return (
       <div className="ap">
         <style>{CSS}</style>
         <div className="ap-done">
           <span className="ap-done-ic"><Check size={34} /></span>
           <h1>{done.photo ? "It's live!" : "Saved!"}</h1>
-          <p>{typeLabel(type)} in {area} · {inr(rent)}/month{done.images ? ` · ${done.images} photo${done.images === 1 ? "" : "s"}` : ""}</p>
+          <p>{heading} · {inr(rent)}/month{done.images ? ` · ${done.images} photo${done.images === 1 ? "" : "s"}` : ""}</p>
           <p className="ap-done-who"><Users size={14} /> {done.photo ? "Live on MovEazy Website · " : "Add a photo to go live on the MovEazy Website · "}{shareSummary(share, groups)}</p>
           {justAwarded(progress).map((m) => (
             <Link key={m.milestone} to={pp("/leads?tab=moveazy")} className="ap-reward">
@@ -523,6 +535,13 @@ function PostFlat({ onAnother, edit = null }) {
         </section>
 
         {/* The flat */}
+        <section className="ap-sec">
+          <h2><label htmlFor="pf-name">Flat or society name</label> <span>optional</span></h2>
+          <input id="pf-name" className="pz-input" placeholder="e.g. Purva Skywood" value={x.name} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
+            onChange={(e) => setMoreField({ name: e.target.value.slice(0, 120) })} />
+          {(x.name.trim() || area) && <p className="pz-hint" style={{ margin: "6px 0 0" }}>Shows as “{heading}”</p>}
+        </section>
+
         <section className="ap-sec">
           <h2>Type</h2>
           <div className="ap-chips">
@@ -733,8 +752,6 @@ function PostFlat({ onAnother, edit = null }) {
                   <input className="pz-input" placeholder="Name" value={x.ownerName} onChange={(e) => setMoreField({ ownerName: e.target.value })} />
                   <input className="pz-input" inputMode="tel" placeholder="Mobile" value={x.ownerPhone} onChange={(e) => setMoreField({ ownerPhone: e.target.value })} />
                 </div></label>
-              <label><span>Name <small>optional</small></span>
-                <input className="pz-input" placeholder={`${typeLabel(type)} in ${area}`} value={x.title} onChange={(e) => setMoreField({ title: e.target.value.slice(0, 160) })} /></label>
             </div>
           )}
         </section>
@@ -755,7 +772,7 @@ function PostFlat({ onAnother, edit = null }) {
       {reviewing && (
         <PhotoReview
           items={reviewItems}
-          initialCover={ed ? (settled?.cover ?? initialCoverFor(reviewItems, ed.cover_image_url || "")) : undefined}
+          initialCover={ed ? settled?.cover ?? savedFrame : undefined}
           confirmLabel={reviewing === "adjust" ? "Done" : ed ? "Save changes" : "Publish"}
           busy={saving}
           onCancel={() => setReviewing("")}

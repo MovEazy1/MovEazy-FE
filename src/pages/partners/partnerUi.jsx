@@ -6,15 +6,15 @@
  * Styles are one injected sheet scoped under .pz so nothing leaks into the
  * customer site or the CRM that share this bundle.
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronLeft, Heart, Lock, X, Building2, UserPlus,
 } from "lucide-react";
 import { SmartListingImage } from "./partnerMedia";
-import { bhkLabel, inr, pp } from "../../lib/partners";
+import { inr, pp } from "../../lib/partners";
 import { flatBhkIfMissing, flatName } from "../../lib/partnerMatcher";
-import { cityLabel } from "../../lib/cities";
 import { useCityTag } from "./partnerCities";
 
 export const G = "#15803D";
@@ -369,7 +369,7 @@ export function PropertyCard({ listing: l, saved, onToggleSave, onWhatsApp, extr
           )}
         </div>
         <div className="pz-prop-body">
-          <h3 className="pz-prop-title">{bhkLabel(l)} • {l.area || cityLabel(l.city) || "Bangalore"}{city ? <span className="pz-prop-city"> · {city}</span> : null}</h3>
+          <h3 className="pz-prop-title">{flatHeadingWithArea(l, " · ")}{city ? <span className="pz-prop-city"> · {city}</span> : null}</h3>
           <div className="pz-between" style={{ gap: 6 }}>
             <div className="pz-rent">{inr(l.rent)} <small>/ mo</small></div>
             <BrokeragePill listing={l} />

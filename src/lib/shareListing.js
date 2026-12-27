@@ -9,13 +9,13 @@
  *
  * → "shared" | "copied" | "whatsapp" | "cancelled" | "" (no flat)
  */
+import { flatHeading } from "./flatHeading";
 import { propertyLink, shareVia } from "./crmSettings";
 
-/** "2 BHK in HSR Layout · ₹45,000/month on MovEazy" and the flat's own link under it. */
+/** "2 BHK in Purva Skywood · ₹45,000/month on MovEazy" and the flat's own link under it. */
 export function shareMessage(listing, url) {
   const rent = Number(listing?.monthlyRent) || 0;
-  const what = [listing?.bhk || "Home", listing?.location].filter(Boolean).join(" in ");
-  return `${what}${rent ? ` · ₹${rent.toLocaleString("en-IN")}/month` : ""} on MovEazy\n${url}`;
+  return `${flatHeading(listing)}${rent ? ` · ₹${rent.toLocaleString("en-IN")}/month` : ""} on MovEazy\n${url}`;
 }
 
 export async function shareListing(listing) {

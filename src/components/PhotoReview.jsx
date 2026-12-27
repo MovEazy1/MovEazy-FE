@@ -110,13 +110,18 @@ function CropEditor({ src, natural, initial, onDone, onCancel }) {
   );
 }
 
+/** `key` moved to the front of the order. */
+const toFront = (keys, key) => (key == null ? keys : [key, ...keys.filter((k) => k !== key)]);
+
 export default function PhotoReview({ items, initialCover = null, onConfirm, onCancel, confirmLabel = "Publish", busy = false, title = "Arrange photos" }) {
-  const [order, setOrder] = useState(() => items.map((m) => m.key));
+  // The cover is always the first photo: picking one brings it to the front, and dragging one there makes it the cover.
+  const [order, setOrder] = useState(() => toFront(items.map((m) => m.key), items.find((m) => m.key === initialCover?.key && !m.isVideo)?.key));
   const byKey = useMemo(() => new Map(items.map((m) => [m.key, m])), [items]);
   const firstPhoto = order.find((k) => !byKey.get(k)?.isVideo);
-  const [cover, setCover] = useState(() =>
+  const [picked, setCover] = useState(() =>
     initialCover && byKey.has(initialCover.key) && !byKey.get(initialCover.key)?.isVideo
       ? initialCover : (firstPhoto ? { key: firstPhoto, crop: { ...DEFAULT_CROP } } : null));
+  const cover = !firstPhoto || picked?.key === firstPhoto ? picked : { key: firstPhoto, crop: { ...DEFAULT_CROP } };
   const [index, setIndex] = useState(0);
   const [cropping, setCropping] = useState(false);
   const [natural, setNatural] = useState({}); // key -> { w, h }
@@ -215,7 +220,7 @@ export default function PhotoReview({ items, initialCover = null, onConfirm, onC
               <button type="button" className="pr-btn" onClick={() => setCropping(true)} disabled={!natural[currentKey]}>Adjust cover frame</button>
             ) : (
               <button type="button" className="pr-btn" disabled={!natural[currentKey]}
-                onClick={() => { setCover({ key: currentKey, crop: { ...DEFAULT_CROP } }); setCropping(true); }}>
+                onClick={() => { setOrder((cur) => toFront(cur, currentKey)); setCover({ key: currentKey, crop: { ...DEFAULT_CROP } }); setIndex(0); setCropping(true); }}>
                 ★ Make this the cover
               </button>
             ))}

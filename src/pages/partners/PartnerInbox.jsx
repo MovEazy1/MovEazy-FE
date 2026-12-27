@@ -3,6 +3,7 @@
  * says a listing is rented; the answer to a sold-out flag) and each curated
  * list with what the tenant did on it.
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlarmClock, AlertCircle, Bell, Building2, CalendarCheck, CalendarClock, Crown, Gift, Heart, Home, MapPin, QrCode, Sparkles, ThumbsDown, Users } from "lucide-react";
@@ -11,7 +12,7 @@ import { usePartner } from "./PartnerApp";
 import { Empty, Loading, TopBar, WhatsAppIcon, toast } from "./partnerUi";
 import { SmartListingImage } from "./partnerMedia";
 import ShareOptions from "./ShareOptions";
-import { bhkLabel, friendlyError, inr, pp, waLink } from "../../lib/partners";
+import { friendlyError, inr, pp, waLink } from "../../lib/partners";
 import { curatedMessage, curatedUrl, fetchMyCuratedLists, fetchNotifications, markNotificationsRead } from "../../lib/partnerCurated";
 
 const ago = (iso) => {
@@ -145,7 +146,7 @@ export function CuratedListPage() {
               <Link key={pid} to={pp(`/property/${pid}`)} className="pz-row" style={{ padding: 12, borderTop: i ? "1px solid var(--line)" : 0, color: "inherit", textDecoration: "none" }}>
                 <div className="pz-prop-img" style={{ width: 64, height: 50, borderRadius: 8, overflow: "hidden", flex: "none", aspectRatio: "auto" }}>{l && <SmartListingImage listing={l} thumb />}</div>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: "block", fontSize: 14.5 }}>{l ? `${bhkLabel(l)} • ${l.area}` : pid}</strong>
+                  <strong style={{ display: "block", fontSize: 14.5 }}>{l ? flatHeadingWithArea(l, " · ") : pid}</strong>
                   <span className="pz-meta">{l ? `${inr(l.rent)} / month` : "No longer in your inventory"}</span>
                 </span>
                 {a === "liked" ? <span style={{ color: "#E11D48", fontWeight: 800, fontSize: 13 }}><Heart size={14} fill="#E11D48" /> Liked</span>

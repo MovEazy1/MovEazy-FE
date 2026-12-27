@@ -2,6 +2,7 @@
  * Words for a partner's list as the tenant sees it (/c/<token>): the facts on
  * a flat's details screen, and the WhatsApp message back to the partner.
  */
+import { flatHeadingWithArea, flatNameOf } from "../../lib/flatHeading";
 import { inr } from "../../lib/partners";
 
 export const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "";
@@ -9,8 +10,8 @@ export const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 const day = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const floorName = (n) => (n === 0 ? "Ground" : n < 0 ? "Basement" : `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]}`);
 
-/** "2 BHK · HSR Layout" */
-export const flatLine = (h) => [h?.flat_type, h?.area].filter(Boolean).join(" · ");
+/** "2 BHK in Purva Skywood · Harlur Road"; "2 BHK · HSR Layout" without a name. */
+export const flatLine = (h) => (flatNameOf(h) ? flatHeadingWithArea(h, " · ") : [h?.flat_type, h?.area].filter(Boolean).join(" · "));
 
 /** The facts grid: [label, value] for what the flat has filled in. */
 export function factsOf(h = {}) {
@@ -36,7 +37,7 @@ export function likedMessage({ brokerName = "", liked = [], url = "" } = {}) {
   if (!liked.length) {
     return `${hi}, I went through your list — none of these worked for me. Can you send me a few more options?${url ? `\n${url}` : ""}`;
   }
-  const lines = liked.map((h, i) => `${i + 1}) ${[h.flat_type, h.area].filter(Boolean).join(", ")}${h.rent > 0 ? ` — ${inr(h.rent)}/month` : ""}`);
+  const lines = liked.map((h, i) => `${i + 1}) ${flatNameOf(h) ? flatHeadingWithArea(h) : [h.flat_type, h.area].filter(Boolean).join(", ")}${h.rent > 0 ? ` — ${inr(h.rent)}/month` : ""}`);
   return `${hi}, I liked ${liked.length === 1 ? "this flat" : "these flats"} from your list:\n${lines.join("\n")}\n`
     + `When can I schedule the visit${liked.length === 1 ? "" : "s"}?${url ? `\n${url}` : ""}`;
 }

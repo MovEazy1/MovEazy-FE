@@ -7,6 +7,7 @@
  * class names as the page; the styles are a copy of the part of its CSS this
  * uses, so keep them in step with Storefront.jsx.
  */
+import { flatHeadingWithArea } from "./_flatHeading.js";
 import { esc } from "./_listing.js";
 import { ICON, PREPAINT_BASE_CSS, withPrepaint } from "./_adPrepaint.js";
 
@@ -75,7 +76,7 @@ export function storefrontPrepaint(d, cover) {
   const cards = homes.slice(0, 2).map((h, i) => {
     const src = cover(h);
     return `<article class="sf-card"><div class="sf-img">${src && i === 0 ? `<img src="${esc(src)}" alt="">` : ""}</div><span class="sf-heart">${HEART}</span>
-<div class="sf-body"><div class="sf-rent">${esc(inr(h.rent))} <small>/ month</small></div><div class="sf-line">${esc([h.flat_type, h.area].filter(Boolean).join(" · "))}</div><div class="sf-meta">${esc([h.furnishing, h.property_type].filter(Boolean).join(" · "))}</div></div>
+<div class="sf-body"><div class="sf-rent">${esc(inr(h.rent))} <small>/ month</small></div><div class="sf-line">${esc(flatHeadingWithArea(h))}</div><div class="sf-meta">${esc([h.furnishing, h.property_type].filter(Boolean).join(" · "))}</div></div>
 <div class="sf-visit">${CAL17} Schedule visit</div></article>`;
   }).join("");
   const list = homes.length

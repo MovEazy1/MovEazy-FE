@@ -8,6 +8,7 @@
  * check-in sends that (and their location, if they allow it) and they become
  * the broker's lead with a tentative requirement built from it.
  */
+import { flatHeadingWithArea } from "./flatHeading";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 async function rpc(fn, args) {
@@ -104,6 +105,6 @@ export function hotspotCells(points) {
 /** The WhatsApp text a tenant sends the broker about the flat they asked to see. */
 export function visitMessage(brokerName, home, inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`) {
   const first = String(brokerName || "").trim().split(/\s+/)[0] || "there";
-  const flat = [home?.flat_type, home?.area && `in ${home.area}`, Number(home?.rent) > 0 && `(${inr(home.rent)})`].filter(Boolean).join(" ");
+  const flat = [(home?.flat_type || home?.area) && flatHeadingWithArea(home), Number(home?.rent) > 0 && `(${inr(home.rent)})`].filter(Boolean).join(" ");
   return `Hi ${first}, I requested a visit for the ${flat || "flat"} on MovEazy. When can I come and see it?`;
 }

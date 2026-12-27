@@ -12,6 +12,7 @@
  * once they've downloaded a poster, the steps move to the bottom of the page
  * (partner_storefronts.poster_downloaded_at, partner_qr_leads.sql).
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, Bell, CalendarCheck, Camera, Download, ExternalLink, Heart, MapPin, Phone, Plus, QrCode, ScanLine, Search, Star, Trash2, UserRound, X } from "lucide-react";
@@ -67,7 +68,8 @@ function ago(iso) {
 
 export default function MyQrPage() {
   const { user } = useAuth();
-  const { me, reloadMe } = usePartner() || {};
+  const { me, reloadMe, byId } = usePartner() || {};
+  const named = (r) => flatHeadingWithArea({ ...r, title: byId?.get(r.property_id)?.title });
   const partner = me?.partner || {};
   const [sf, setSf] = useState(null);
   const [err, setErr] = useState("");
@@ -370,12 +372,12 @@ export default function MyQrPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ display: "block", fontSize: 15 }}>{l.name}</strong>
                   <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, color: "#E11D48", fontWeight: 700 }}>
-                    <Heart size={12} fill="#E11D48" color="#E11D48" style={{ flex: "none" }} /> {[l.flat_type, l.area].filter(Boolean).join(" · ")}{l.rent ? ` · ${inr(l.rent)}` : ""}
+                    <Heart size={12} fill="#E11D48" color="#E11D48" style={{ flex: "none" }} /> {named(l)}{l.rent ? ` · ${inr(l.rent)}` : ""}
                   </span>
                   <span className="pz-hint">{ago(l.at)}</span>
                   {l.phone && (
                     <div className="pz-row" style={{ gap: 8, marginTop: 8 }}>
-                      <a className="pz-btn pz-btn--sm pz-wa" href={waLink(l.phone, `Hi ${l.name.split(" ")[0]}, this is ${partner.name || "your broker"} from MovEazy — you liked the ${[l.flat_type, l.area].filter(Boolean).join(" in ")}. Shall I set up a visit?`)} target="_blank" rel="noreferrer"><WhatsAppIcon size={15} /> WhatsApp</a>
+                      <a className="pz-btn pz-btn--sm pz-wa" href={waLink(l.phone, `Hi ${l.name.split(" ")[0]}, this is ${partner.name || "your broker"} from MovEazy — you liked the ${named(l)}. Shall I set up a visit?`)} target="_blank" rel="noreferrer"><WhatsAppIcon size={15} /> WhatsApp</a>
                       <a className="pz-btn pz-btn--sm" href={telLink(l.phone)}><Phone size={15} /> Call</a>
                     </div>
                   )}

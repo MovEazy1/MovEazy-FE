@@ -6,6 +6,7 @@
  * And from the MovEazy website (lib/websiteLeads.js): how many opened it, and
  * the tenants who showed interest there — Call, WhatsApp, Fix a visit.
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, ClipboardList, Crown, Eye, Heart, Phone, Send, Sparkles, Users } from "lucide-react";
@@ -38,7 +39,7 @@ export default function FlatCare({ listing: l, mine, onAddDetails }) {
   const [web, setWeb] = useState(null);
   useEffect(() => { if (mine) fetchFlatLeads(l.property_id).then(setWeb, () => setWeb(null)); }, [l.property_id, mine]);
   const reachWeb = (t, channel) => {
-    const flat = [l.flat_type, l.area].filter(Boolean).join(" in ");
+    const flat = flatHeadingWithArea(l);
     if (channel === "whatsapp") {
       window.open(waLink(t.phone, `Hi ${String(t.name || "").split(" ")[0]}, this is ${me?.partner?.name || "your broker"} — you were looking at my ${flat || "flat"} on MovEazy. When would you like to see it?`), "_blank", "noopener");
     } else {

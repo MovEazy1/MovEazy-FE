@@ -11,6 +11,7 @@
  * action ends in a wa.me link carrying the public /p/:id page. Nothing here
  * stores a message.
  */
+import { flatHeadingWithArea } from "./flatHeading";
 import { flatCode, wantCodes } from "./flatCodes";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { buildInventoryRow, generatePropertyId, isMissingColumn, withoutOptionalColumns } from "./inventory";
@@ -74,13 +75,11 @@ export function bhkLabel(l) {
   return Number.isFinite(b) && b > 0 ? `${b} BHK` : "Home";
 }
 
-export const listingHeadline = (l) => `${bhkLabel(l)} • ${l?.area || "Bengaluru"}`;
-
 /** The message a customer receives. Short: WhatsApp previews the link itself. */
 export function customerMessage(l, { leadName = "" } = {}) {
   const hi = leadName ? `Hi ${leadName.split(" ")[0]}, ` : "Hi, ";
   const rent = Number(l?.rent) > 0 ? ` for ${inr(l.rent)}/month` : "";
-  return `${hi}sharing this ${bhkLabel(l)} in ${l?.area || "Bengaluru"}${rent}.\n\nYou can view the full property details here:\n${partnerPropertyLink(flatCode(l))}`;
+  return `${hi}sharing this ${flatHeadingWithArea(l)}${rent}.\n\nYou can view the full property details here:\n${partnerPropertyLink(flatCode(l))}`;
 }
 
 /**
@@ -88,7 +87,7 @@ export function customerMessage(l, { leadName = "" } = {}) {
  * available and where exactly it is. MovEazy's own stock goes to the team.
  */
 export function listerWhatsApp(l, fromName = "") {
-  const what = `${bhkLabel(l)} in ${l?.area || "Bengaluru"}${Number(l?.rent) > 0 ? ` (${inr(l.rent)}/month)` : ""}`;
+  const what = `${flatHeadingWithArea(l)}${Number(l?.rent) > 0 ? ` (${inr(l.rent)}/month)` : ""}`;
   const text = `Hi${l?.lister_name && l.source !== "moveazy" ? ` ${String(l.lister_name).split(" ")[0]}` : ""}, is this ${what} still available? `
     + `Please share the exact location.\n${partnerPropertyLink(flatCode(l))}${fromName ? `\n— ${fromName}, via MovEazy Partners` : ""}`;
   if (l?.source === "moveazy" || !l?.lister_phone) return `https://wa.me/919146969162?text=${encodeURIComponent(text)}`;

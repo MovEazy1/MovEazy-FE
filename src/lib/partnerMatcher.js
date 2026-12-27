@@ -7,6 +7,7 @@
  * A tenant's key is "lead:<id>" (the broker's own client) or "asg:<id>" (a
  * MovEazy assignment) — the same keys partner_matcher_seen() returns.
  */
+import { flatHeading, flatHeadingWithArea, flatNameOf } from "./flatHeading";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { hasRequirement, matchesForLead, scoreLeadMatch } from "./partnerMatch";
 
@@ -131,23 +132,19 @@ export function freshPicks(lead, listings = [], exclude = new Set(), n = FRESH_C
   return { picks, strong: strong.length, near: picks.length - strong.length, total: strong.length };
 }
 
-/** "2 BHK · HSR Layout · ₹40,000" */
+/** "2 BHK in Purva Skywood · Harlur Road · ₹40,000"; "2 BHK · HSR Layout · ₹40,000" without a name. */
 export function flatLine(l) {
   if (!l) return "";
   const rent = Number(l.rent) > 0 ? `₹${Number(l.rent).toLocaleString("en-IN")}` : "";
-  return [l.flat_type || (l.bedrooms ? `${l.bedrooms} BHK` : ""), l.area, rent].filter(Boolean).join(" · ");
+  const what = flatNameOf(l) ? flatHeadingWithArea(l, " · ") : [bhkOf(l), l.area].filter(Boolean).join(" · ");
+  return [what, rent].filter(Boolean).join(" · ");
 }
 
 const bhkOf = (l) => l?.flat_type || (Number(l?.bedrooms) > 0 ? `${l.bedrooms} BHK` : "");
 const squash = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** The flat's own name: its title, else "2 BHK in HSR Layout". */
-export function flatName(l) {
-  const t = String(l?.title || "").trim();
-  if (t) return t;
-  const bhk = bhkOf(l);
-  return [bhk || "Flat", l?.area].filter(Boolean).join(" in ");
-}
+/** The flat's heading: "2 BHK in Purva Skywood", else "2 BHK in HSR Layout". */
+export const flatName = flatHeading;
 
 /** BHK, when the name doesn't already say it (so it isn't lost under a custom name). */
 export function flatBhkIfMissing(l) {

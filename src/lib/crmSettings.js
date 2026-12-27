@@ -5,6 +5,7 @@
  * One row (id='default') read by every staff member, writable only with
  * crm.templates.write — so nobody quietly rewrites what the company sounds like.
  */
+import { flatHeading, flatHeadingWithArea } from "./flatHeading";
 import { supabase, isSupabaseConfigured } from "./supabase";
 
 export const DEFAULT_TEMPLATES = [
@@ -341,7 +342,7 @@ export function buildTemplateVars({
     match_list: matches
       .map((m) => {
         const id = m.listing?.property_id;
-        const head = `• ${m.listing?.flat_type || "Home"}, ${m.listing?.area || ""} — ${inr(m.listing?.rent)}`;
+        const head = `• ${flatHeadingWithArea(m.listing)} — ${inr(m.listing?.rent)}`;
         return id ? `${head}\n${propertyLink(id, shareTokens[id] || "")}` : head;
       })
       .join("\n\n"),
@@ -349,7 +350,7 @@ export function buildTemplateVars({
     // a message nobody opens; this is the same set as one place to go.
     curated_link: curatedLink,
     property_id: property?.property_id ?? "",
-    property_title: property?.title || property?.area || "",
+    property_title: property ? flatHeading(property) : "",
     flat_type: property?.flat_type ?? "",
     rent: inr(property?.rent),
     area: property?.area ?? "",

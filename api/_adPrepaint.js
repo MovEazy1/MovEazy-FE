@@ -6,6 +6,7 @@
  * page; the styles below are a copy of the part of its CSS this uses, so keep
  * them in step with VisitAdPage.jsx's CSS.
  */
+import { flatHeading } from "./_flatHeading.js";
 import { esc } from "./_listing.js";
 
 const ICON = {
@@ -66,7 +67,7 @@ const short = (n) => {
 /** The top of the ad page for `kind` ("flat" | "building"), its photos already ordered (`photos`). */
 export function adPrepaint(kind, d, photos, lead) {
   const building = kind === "building";
-  const title = building ? d.name : [d.flat_type, d.furnishing].filter(Boolean).join(" · ") || d.title || "Flat for rent";
+  const title = building ? d.name : flatHeading(d);
   const where = [d.area, d.landmark].filter(Boolean).join(" · ");
   const rent = building
     ? (d.rent_from ? `From <b>${esc(inr(d.rent_from))}</b><small> / month</small>` : "<b>Rent on request</b>")

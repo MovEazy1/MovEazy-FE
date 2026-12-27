@@ -1,3 +1,4 @@
+import { coverFirst, flatHeading } from "./flatHeading";
 import { learnCodes } from "./flatCodes";
 import { supabase, supabasePublic, isSupabaseConfigured } from "./supabase";
 import { coverMedia, coverPhoto, isVideoFile, isVideoUrl, orderListingMedia } from "./listingMedia";
@@ -518,7 +519,7 @@ export async function hasOwnerListing(uid) {
 export function mapInventoryToListing(row) {
   if (!row) return null;
   const rent = num(row.rent, 0);
-  const images = orderListingMedia(list(row.images));
+  const images = orderListingMedia(coverFirst(row.cover_image_url, list(row.images)));
   // Prefer a still, but a video-only listing still needs a thumbnail — the
   // card components render either.
   const storedCover = String(row.cover_image_url || "").trim();
@@ -537,7 +538,7 @@ export function mapInventoryToListing(row) {
     bhk: String(row.flat_type || "").trim(),
     monthlyRent: rent,
     price: rent ? `₹${rent.toLocaleString("en-IN")}/mo` : "",
-    title: String(row.title || "").trim() || `${row.flat_type || "Home"} in ${row.area || row.city || "Bengaluru"}`,
+    title: flatHeading(row),
     city: normalizeCity(row.city) || "",
     address,
     location: String(row.area || "").trim(),

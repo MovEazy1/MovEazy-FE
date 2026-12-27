@@ -13,6 +13,7 @@
  * leads to MovEazy's own pages. Separate from MovEazy's curated shortlists at
  * /curated/<token>.
  */
+import { flatHeading, flatHeadingWithArea } from "../lib/flatHeading";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Heart, Info, MapPin, Phone, RotateCcw, X } from "lucide-react";
@@ -214,7 +215,7 @@ export default function CuratedSwipe() {
               <div className="cs-img"><SmartListingImage listing={h} /></div>
               <div className="cs-body">
                 <div className="cs-rent">{inr(h.rent)} <small>/ month</small></div>
-                <div className="cs-line">{h.flat_type} · <MapPin size={14} /> {h.area}</div>
+                <div className="cs-line">{flatHeading(h)}{h.area && flatHeadingWithArea(h) !== flatHeading(h) && <> · <MapPin size={14} /> {h.area}</>}</div>
                 <div className="cs-meta">{[h.furnishing, h.deposit ? `Deposit ${inr(h.deposit)}` : "", h.available_from ? `From ${new Date(h.available_from).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ")}</div>
                 {h.let_out && <em className="cs-tag cs-tag--warn">May be let out</em>}
                 <button type="button" className="cs-more" onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen({ token, property_id: h.property_id })}>

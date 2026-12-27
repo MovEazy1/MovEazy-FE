@@ -10,6 +10,8 @@
  * already configured for the build are readable here too. No new setup.
  */
 
+import { flatHeading } from "./_flatHeading.js";
+
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_KEY =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
@@ -79,13 +81,11 @@ export function photosOf(listing, max = 4) {
 export const inr = (n) =>
   Number.isFinite(Number(n)) && Number(n) > 0 ? `₹${Number(n).toLocaleString("en-IN")}` : "";
 
-/** "2 BHK in Bellandur — ₹22,500" */
+/** "2 BHK in Purva Skywood — ₹22,500"; the area when the flat has no name. */
 export function listingTitle(listing) {
   if (!listing) return "MovEazy — find your next home";
-  const kind = listing.flat_type || "Home";
-  const where = listing.area || listing.city || "Bengaluru";
   const rent = inr(listing.rent);
-  return rent ? `${kind} in ${where} — ${rent}` : `${kind} in ${where}`;
+  return rent ? `${flatHeading(listing)} — ${rent}` : flatHeading(listing);
 }
 
 export function listingDescription(listing) {

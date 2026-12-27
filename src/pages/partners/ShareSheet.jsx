@@ -2,6 +2,7 @@
  * PRD 05 — the customer hand-off. Whatever is chosen, the customer receives
  * the public moveazy.co.in/p/:id page; nothing is stored here.
  */
+import { flatHeading, flatHeadingWithArea } from "../../lib/flatHeading";
 import { flatCode } from "../../lib/flatCodes";
 import { useState } from "react";
 import QRCode from "qrcode";
@@ -9,7 +10,7 @@ import { ChevronRight, QrCode } from "lucide-react";
 import { Sheet, toast } from "./partnerUi";
 import ShareOptions from "./ShareOptions";
 import { SmartListingImage } from "./partnerMedia";
-import { bhkLabel, customerMessage, displayLink, inr, partnerPropertyLink } from "../../lib/partners";
+import { customerMessage, displayLink, inr, partnerPropertyLink } from "../../lib/partners";
 
 export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", onClose, onSent }) {
   const [qr, setQr] = useState("");
@@ -45,7 +46,7 @@ export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", 
           <div style={{ width: 72, height: 56, borderRadius: 8, overflow: "hidden", flex: "none", background: "#E5E7EB" }}
             className="pz-prop-img"><SmartListingImage listing={l} /></div>
           <div style={{ minWidth: 0 }}>
-            <strong style={{ display: "block" }}>{bhkLabel(l)} in {l.area}</strong>
+            <strong style={{ display: "block" }}>{flatHeading(l)}</strong>
             <span style={{ fontSize: 14 }}>{inr(l.rent)} / month</span>
             <span style={{ display: "block", color: "#2563EB", fontSize: 13 }}>{displayLink(ref)}</span>
           </div>
@@ -62,8 +63,8 @@ export default function ShareSheet({ listing: l, leadPhone = "", leadName = "", 
         <>
           <div className="pz-pad" style={{ paddingTop: 0 }}>
             <ShareOptions url={partnerPropertyLink(ref, leadPhone ? "whatsapp" : "share")} phone={leadPhone} onShare={() => onSent?.()}
-              waLabel={leadName ? `WhatsApp ${leadName.split(" ")[0]}` : undefined} title={`${bhkLabel(l)} in ${l.area}`}
-              message={message} post={`🏠 ${bhkLabel(l)} for rent in ${l.area || "Bengaluru"} — ${inr(l.rent)}/month. Photos and details:`} />
+              waLabel={leadName ? `WhatsApp ${leadName.split(" ")[0]}` : undefined} title={flatHeading(l)}
+              message={message} post={`🏠 ${flatHeadingWithArea(l)} — for rent at ${inr(l.rent)}/month. Photos and details:`} />
           </div>
           <div className="pz-pad" style={{ paddingTop: 0 }}>
             <div className="pz-card">

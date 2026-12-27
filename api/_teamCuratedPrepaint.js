@@ -8,6 +8,7 @@
  * buttons and the summary's styles are copied from CuratedProperties.jsx,
  * PropertyModal.jsx and curated/CuratedSummary.jsx: keep them in step.
  */
+import { flatHeadingWithArea } from "./_flatHeading.js";
 import { esc } from "./_listing.js";
 import { FLAT_CSS, photosOf, prepaint, thumbUrl } from "./property-page.js";
 import { withPrepaint } from "./_adPrepaint.js";
@@ -70,7 +71,7 @@ function summary(open, rows) {
     + `<div class="mzs-col"><h1>${esc(head)}</h1><p>${esc(sub)}</p>${order.slice(0, 5).map((row) => {
       const img = thumb(row);
       const rent = Number(row.rent) || 0;
-      return `<div class="mzs-card">${img ? `<img src="${esc(img)}" alt="">` : "<i></i>"}<div><b>${rent ? `₹${rent.toLocaleString("en-IN")} / month` : "Rent on request"}</b><span>${esc([row.flat_type, row.area].filter(Boolean).join(" in "))}</span></div></div>`;
+      return `<div class="mzs-card">${img ? `<img src="${esc(img)}" alt="">` : "<i></i>"}<div><b>${rent ? `₹${rent.toLocaleString("en-IN")} / month` : "Rent on request"}</b><span>${esc(flatHeadingWithArea(row))}</span></div></div>`;
     }).join("")}</div></div>`;
 }
 

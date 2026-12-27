@@ -1,5 +1,7 @@
 /** Where a customer is in a curated list (pages/CuratedProperties.jsx; drawn first by api/_teamCuratedPrepaint.js). */
 
+import { flatHeadingWithArea } from "../../lib/flatHeading";
+
 /** Statuses that mean a flat has been answered for. */
 export const ANSWERED = new Set(["liked", "disliked", "okay", "visit_scheduled", "visited", "rejected"]);
 const LIKED = new Set(["liked", "okay", "visit_scheduled", "visited"]);
@@ -24,7 +26,7 @@ export function splitAnswers(listings, reactions, visits = {}) {
 }
 
 const flatLine = (l) =>
-  `${[l.bhk || "Home", l.location].filter(Boolean).join(" in ")}${l.monthlyRent ? `, ₹${Number(l.monthlyRent).toLocaleString("en-IN")}` : ""} (${l.code || l.id})`;
+  `${flatHeadingWithArea(l)}${l.monthlyRent ? `, ₹${Number(l.monthlyRent).toLocaleString("en-IN")}` : ""} (${l.code || l.id})`;
 
 /** The WhatsApp to MovEazy at the end of the list. */
 export function askMessage(kind, { name = "", liked = [] } = {}) {

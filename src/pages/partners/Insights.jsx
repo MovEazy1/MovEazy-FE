@@ -4,6 +4,7 @@
  * how lists perform, the homes tenants like most, and every like and skip as
  * it happens. Reads partner_insights() (partner_launch.sql § 10).
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, MapPin, QrCode, RefreshCw, Sparkles, ThumbsDown, TrendingUp, UserPlus } from "lucide-react";
@@ -22,7 +23,8 @@ const ago = (iso) => {
 
 export default function Insights() {
   const navigate = useNavigate();
-  const { demo, explain } = usePartner();
+  const { demo, explain, byId } = usePartner();
+  const named = (r) => flatHeadingWithArea({ ...r, title: byId?.get(r.property_id)?.title });
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const load = () => fetchInsights().then((x) => { setD(x); setErr(""); }, (e) => setErr(friendlyError(e, "Could not load your dashboard.")));
@@ -86,7 +88,7 @@ export default function Insights() {
               <Link key={h.property_id} to={pp(`/property/${h.property_id}`)} className="pz-row ins-home">
                 <div className="th"><SmartListingImage listing={h} thumb /></div>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: "block", fontSize: 14.5 }}>{[h.flat_type, h.area].filter(Boolean).join(" · ")}</strong>
+                  <strong style={{ display: "block", fontSize: 14.5 }}>{named(h)}</strong>
                   <span className="pz-meta">{inr(h.rent)} / month</span>
                 </span>
                 <span className="ins-lk"><Heart size={13} fill="#E11D48" color="#E11D48" /> {h.likes}{Number(h.skips) ? <em><ThumbsDown size={12} /> {h.skips}</em> : null}</span>
@@ -103,7 +105,7 @@ export default function Insights() {
                   {e.kind === "liked" ? <Heart size={15} fill="#E11D48" /> : <ThumbsDown size={15} />}
                 </span>
                 <span style={{ flex: 1, textAlign: "left" }}>
-                  <strong style={{ display: "block", fontSize: 14 }}>{e.who} {e.kind === "liked" ? "liked" : "disliked"} {[e.flat_type, e.area].filter(Boolean).join(" · ")}</strong>
+                  <strong style={{ display: "block", fontSize: 14 }}>{e.who} {e.kind === "liked" ? "liked" : "disliked"} {named(e)}</strong>
                   <span className="pz-meta">{e.via === "qr" ? "on your QR page" : "on your curated list"}</span>
                 </span>
                 <span className="pz-hint">{ago(e.at)}</span>

@@ -15,6 +15,7 @@
  * The card sits on top of the home screen and shrinks to a slim sticky bar
  * under the header once it scrolls away (InventoryHome).
  */
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, CalendarClock, Check, ChevronRight, Crown, Heart, MapPin, QrCode, RefreshCw, Sparkles, WandSparkles, X } from "lucide-react";
@@ -26,7 +27,7 @@ import { requirementLine } from "./leadBits";
 import { DEMO_COUNTS, DEMO_LEADS, DemoBanner, demoHomesFor, demoRows } from "./demoMode";
 import { useMatcherData } from "./matcherData";
 import logo from "../../assets/logo/moveazy-logo-mint-dark.png";
-import { bhkLabel, friendlyError, inr, pp } from "../../lib/partners";
+import { friendlyError, inr, pp } from "../../lib/partners";
 import { hasRequirement } from "../../lib/partnerMatch";
 import { curatedMessage, curatedUrl } from "../../lib/partnerCurated";
 import {
@@ -209,7 +210,7 @@ export function DemoListPreview({ lead, homes, onClose }) {
 
   const act = (kind) => {
     if (!h) return;
-    const what = `${bhkLabel(h)} · ${h.area || "Bengaluru"}`;
+    const what = flatHeadingWithArea(h);
     const next = [{ kind, text: `${first} ${kind === "liked" ? "liked" : "disliked"} ${what}`, sub: kind === "liked" ? `${inr(h.rent)}/month — call them now` : "" }, ...feed];
     if (i + 1 >= homes.length) {
       const l = next.filter((f) => f.kind === "liked").length;
@@ -234,7 +235,7 @@ export function DemoListPreview({ lead, homes, onClose }) {
               <div className="dlp-img"><SmartListingImage listing={h} /></div>
               <div className="dlp-body">
                 <b>{inr(h.rent)} <small>/ month</small></b>
-                <span><MapPin size={12} /> {bhkLabel(h)} · {h.area}</span>
+                <span><MapPin size={12} /> {flatHeadingWithArea(h, " · ")}</span>
               </div>
               <div className="dlp-acts">
                 <button type="button" className="no" aria-label="Dislike" onClick={() => act("skipped")}><X size={22} /></button>

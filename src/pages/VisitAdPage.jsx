@@ -25,6 +25,7 @@
  *   Lead                the first mobile from this browser (RequirePhoneFirst → saveLead)
  *   Schedule            a visit booked (bookAdVisit)
  */
+import { flatHeading } from "../lib/flatHeading";
 import { findFlatId, listingIdIn } from "../lib/flatCodes";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -111,8 +112,8 @@ function AdPage({ kind: asked = "flat" }) {
   useViewEngagement(kind === "flat" && page ? ref : null, 0);
 
   const title = !page ? "" : kind === "building" ? page.name
-    : [page.flat_type, page.furnishing].filter(Boolean).join(" · ") || page.title || "Flat for rent";
-  useEffect(() => { if (title) document.title = `${title} in ${page?.area || page?.city || "Bengaluru"} · Schedule a visit · MovEazy`; }, [title, page]);
+    : flatHeading(page);
+  useEffect(() => { if (title) document.title = `${kind === "building" ? `${title} in ${page?.area || page?.city || "Bengaluru"}` : title} · Schedule a visit · MovEazy`; }, [title, page, kind]);
 
   const px = { content_ids: [ref], content_type: kind === "building" ? "product_group" : "home_listing", content_category: kind };
   const exploreUrl = `/tenant${search || ""}`;

@@ -36,7 +36,7 @@ describe("the ad page drawn before the app", () => {
     const { adPrepaint } = await import("./_adPrepaint.js");
     const html = adPrepaint("flat", { flat_type: "1 BHK", furnishing: "Semi Furnished", area: "HSR", rent: 26000, deposit: 100000, bedrooms: 1, bathrooms: 1 },
       [`${B}1.jpg`, `${B}2.jpg`], thumbUrl(`${B}1.jpg`));
-    expect(html).toContain("<h1>1 BHK · Semi Furnished</h1>");
+    expect(html).toContain("<h1>1 BHK in HSR</h1>");
     expect(html).toContain("<b>₹26,000</b><small> / month</small>");
     expect(html).toContain("<small>Deposit</small><b>₹1L</b>");
     expect(html).toContain("1 bed</span>");

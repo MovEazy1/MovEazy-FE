@@ -5,9 +5,10 @@
  * and the day to follow up with a note. Everything here is kept on the
  * tenant's record for MovEazy.
  */
-import { flatCode } from "../../lib/flatCodes";
+import { flatHeadingWithArea } from "../../lib/flatHeading";
 import { useState } from "react";
 import { CalendarClock, Eye } from "lucide-react";
+import { usePartner } from "./PartnerApp";
 import { Chip, Sheet, toast } from "./partnerUi";
 import { friendlyError } from "../../lib/partners";
 import { DISLIKE_REASONS, LIKED_STATUSES, reasonLabel } from "../../lib/buildings";
@@ -19,6 +20,8 @@ const day = (d) => (d ? new Date(`${String(d).slice(0, 10)}T00:00`).toLocaleDate
 /** The partner's flats this lead viewed, and how each went. */
 export function LeadFlatsViewed({ lead, info, onChanged }) {
   const [open, setOpen] = useState(null);
+  const { byId } = usePartner() || {};
+  const named = (r) => flatHeadingWithArea({ ...r, title: byId?.get(r.property_id)?.title });
   const flats = info?.flats ?? [];
   if (!flats.length) return null;
   return (
@@ -28,7 +31,7 @@ export function LeadFlatsViewed({ lead, info, onChanged }) {
         <div key={f.property_id} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px", marginTop: 6 }}>
           <div className="pz-between" style={{ gap: 8, alignItems: "flex-start" }}>
             <span style={{ minWidth: 0, fontSize: 14 }}>
-              <strong>{[f.flat_type, f.area].filter(Boolean).join(" · ") || flatCode(f.property_id)}</strong>
+              <strong>{named(f)}</strong>
               <span className="pz-hint" style={{ display: "block" }}>
                 {[f.rent ? inr(f.rent) : "", f.opens > 0 ? `opened ${f.opens}×` : "", `last ${day(f.last_at)}`].filter(Boolean).join(" · ")}
               </span>
@@ -48,6 +51,8 @@ export function LeadFlatsViewed({ lead, info, onChanged }) {
 }
 
 function RespondSheet({ lead, flat, onClose, onSaved }) {
+  const { byId } = usePartner() || {};
+  const named = (r) => flatHeadingWithArea({ ...r, title: byId?.get(r.property_id)?.title });
   const start = flat.mine || {};
   const [f, setF] = useState({ visit: start.visit || "", liked: start.liked || "", liked_status: start.liked_status || "", reasons: start.reasons ?? [] });
   const [other, setOther] = useState("");
@@ -67,7 +72,7 @@ function RespondSheet({ lead, flat, onClose, onSaved }) {
     }
   };
   return (
-    <Sheet title={`${lead.name || "Tenant"} · ${[flat.flat_type, flat.area].filter(Boolean).join(", ") || flat.property_id}`} onClose={onClose}>
+    <Sheet title={`${lead.name || "Tenant"} · ${named(flat)}`} onClose={onClose}>
       <div className="pz-pad">
         <div className="pz-field">
           <span className="pz-label">Visit</span>
