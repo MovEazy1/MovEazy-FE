@@ -26,7 +26,9 @@ export const RENT_STATUS = {
   with_vendor:      { label: "With the vendor",    tone: "#1D4ED8", step: 2 },
   ready_to_sign:    { label: "Ready to sign",      tone: "#7C3AED", step: 3 },
   partially_signed: { label: "Partly signed",      tone: "#7C3AED", step: 3 },
-  completed:        { label: "Signed & saved",     tone: "#059669", step: 4 },
+  created:          { label: "Not shared yet",     tone: "#B45309", step: 2 },
+  shared:           { label: "Waiting for signatures", tone: "#7C3AED", step: 3 },
+  completed:        { label: "Completed",          tone: "#059669", step: 4 },
   cancelled:        { label: "Cancelled",          tone: "#6B7280", step: 0 },
 };
 export const statusInfo = (s) => RENT_STATUS[s] || { label: s || "—", tone: "#6B7280", step: 0 };
@@ -68,10 +70,45 @@ export const signAgreement = (token, type, data) =>
 export const fetchVendorMe = () => rpc("rent_vendor_me");
 export const fetchVendorQueue = (status = null) => rpc("rent_vendor_queue", { p_status: status }).then((r) => r ?? []);
 export const fetchVendorAgreement = (id) => rpc("rent_vendor_agreement", { p_id: id });
-export const vendorUpdateDetails = (id, patch) => rpc("rent_vendor_update", { p_id: id, p: patch });
+export const fetchShopCounts = () => rpc("rent_shop_counts").then((r) => r ?? {});
+/** Make or edit an agreement (agreementDoc.toShopPayload). */
+export const saveShopAgreement = (payload) => rpc("rent_shop_save", { p: payload });
+/** "share" (its link went out), "complete" (signed on paper) or "cancel". */
+export const shopStep = (id, step) => rpc("rent_shop_step", { p_id: id, p_step: step });
 export const vendorRecordUpload = (id, path, name) => rpc("rent_vendor_upload", { p_id: id, p_path: path, p_name: name });
 export const vendorFlag = (id, stamped, registered) =>
   rpc("rent_vendor_flag", { p_id: id, p_stamped: stamped ?? null, p_registered: registered ?? null });
+
+/* ── An agreement a shop made (rent_shop_agreements.sql) ────────────────────── */
+
+/** For whoever holds the link, signed in or not. */
+export const openShared = (token) => rpc("rent_shared", { p_token: token });
+/** Signed in, link in hand: puts it in this person's app. → { id, role } */
+export const claimShared = (token) => rpc("rent_share_claim", { p_token: token });
+export const fetchMyDocument = (id) => rpc("rent_my_document", { p_id: id });
+/** Ones this person hasn't opened yet, for their home screen. */
+export const fetchNewAgreements = () => rpc("rent_my_new").then((r) => r ?? []);
+
+/**
+ * The link to one person's copy. The token is after the #, which browsers keep
+ * to themselves: it never reaches server logs, analytics or the next site.
+ */
+export const shareUrl = (token) => `${appOrigin("tenant")}/agreement#${token}`;
+export const tokenFromHash = (hash) => /^#(?:t=)?([0-9a-f]{32})$/.exec(hash || "")?.[1] || "";
+
+/** The app for this person: partners, owners, or the tenant's (the site). */
+export function appOrigin(role, loc = window.location) {
+  if (loc.hostname === "localhost" || /^\d/.test(loc.hostname)) return loc.origin;
+  const base = loc.hostname.replace(/^(www|partners|owners?|society|tenants?|vendor)\./i, "");
+  return `${loc.protocol}//${role === "broker" ? "partners" : role === "owner" ? "owners" : "www"}.${base}`;
+}
+
+export function waShareAgreement(party, agreement) {
+  const msg = `Hi ${party.name || "there"}, your rent agreement for ${agreement?.details?.address || "the flat"} is ready.\n`
+    + `View your agreement: ${shareUrl(party.sign_token)}`;
+  const to = String(party.mobile || "").replace(/\D/g, "").slice(-10);
+  return `https://wa.me/${to ? `91${to}` : ""}?text=${encodeURIComponent(msg)}`;
+}
 
 /* ── CRM ────────────────────────────────────────────────────────────────────── */
 
@@ -85,6 +122,11 @@ export const crmRentCancel = (id) => rpc("crm_rent_cancel", { p_id: id });
 export const crmRentVendors = () => rpc("crm_rent_vendors").then((r) => r ?? []);
 export const crmRentVendorSave = (vendor) => rpc("crm_rent_vendor_save", { p: vendor });
 export const crmRentRenewals = (city = null) => rpc("crm_rent_renewals", { p_city: city }).then((r) => r ?? []);
+
+/** Super admin: flats, rents, owners and brokers from every shop's agreements. */
+export const crmRentFlats = (city, q, limit = 50, offset = 0) =>
+  rpc("crm_rent_flats", { p_city: city || null, p_q: q || null, p_limit: limit, p_offset: offset });
+export const crmRentVersions = (id) => rpc("crm_rent_versions", { p_id: id }).then((r) => r ?? []);
 
 /* ── Storage: the stamped PDF ───────────────────────────────────────────────── */
 

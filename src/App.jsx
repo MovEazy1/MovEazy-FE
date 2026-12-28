@@ -103,6 +103,7 @@ const CrmRentalGuidePage = lazy(() => import("./pages/crm/CrmRentalGuidePage"));
 const RentAgreements = lazy(() => import("./pages/RentAgreements"));
 const MovedInPage = lazy(() => import("./pages/movedIn/MovedInPage"));
 const ReferralLanding = lazy(() => import("./pages/movedIn/ReferralLanding"));
+const AgreementView = lazy(() => import("./pages/AgreementView"));
 const RentSign = lazy(() => import("./pages/RentSign"));
 const VendorApp = lazy(() => import("./pages/vendor/VendorApp"));
 // The broker app. Its own route tree: at /partners here, and at the root of
@@ -289,7 +290,7 @@ function SessionTrackerComponent() {
 function TenantVisitBubbleSlot() {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  if (!user || IS_OWNER_HOST || IS_SOCIETY_HOST || IS_PARTNER_HOST) return null;
+  if (!user || IS_OWNER_HOST || IS_SOCIETY_HOST || IS_PARTNER_HOST || IS_VENDOR_HOST) return null;
   if (/^\/(crm|partners|owners|society|admin)(\/|$)/.test(pathname)) return null;
   return <Suspense fallback={null}><TenantVisitBubble /></Suspense>;
 }
@@ -298,7 +299,7 @@ function TenantVisitBubbleSlot() {
 function CityPromptSlot() {
   const { pathname } = useLocation();
   const { chosen } = useSiteCity();
-  if (chosen || IS_OWNER_HOST || IS_SOCIETY_HOST || IS_PARTNER_HOST) return null;
+  if (chosen || IS_OWNER_HOST || IS_SOCIETY_HOST || IS_PARTNER_HOST || IS_VENDOR_HOST) return null;
   if (!/^\/(tenant|find(\/[^/]*)?|matches|map)?\/?$/.test(pathname)) return null;
   return <Suspense fallback={null}><CityPrompt /></Suspense>;
 }
@@ -326,6 +327,15 @@ function ViewAsBannerSlot() {
 }
 
 function AppRoutes() {
+  // The link a shop sends: one agreement, open to whoever holds it, on every host.
+  if (typeof window !== "undefined" && /^\/agreement\/?$/.test(window.location.pathname)) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <RouteHandOff />
+        <AgreementView />
+      </Suspense>
+    );
+  }
   // vendor.moveazy.co.in: the local agreement shop's app, nothing else.
   if (IS_VENDOR_HOST) {
     return (
@@ -348,6 +358,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/rent" element={<RentAgreements role={rentRole} />} />
           <Route path="/rent/sign/:token" element={<RentSign />} />
+          <Route path="/rent/a/:id" element={<AgreementView />} />
           <Route path="/rent/*" element={<Navigate to="/rent" replace />} />
         </Routes>
       </Suspense>

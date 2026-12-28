@@ -5,20 +5,40 @@
  * in. Parties sign through the link at /rent/sign/:token (siteOrigin()).
  */
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { siteCity } from "../../lib/cities";
 import { clearRentPrefill, rentFormFromPrefill, takeRentPrefill } from "../../lib/movedIn";
 import CitySelect from "../city/CitySelect";
+import logo from "../../assets/logo/moveazy-logo-mint-light.png";
 import { RentStyles, StatusBadge, Steps, Field } from "./rentUi";
 import {
   FURNISHING, PARKING, UTILITIES, ROLE_LABEL, emptyRequest, toRequestPayload, validateRequest,
   requestRentAgreement, fetchMyAgreements, renewAgreement, getCurrentLatLng,
-  signedDocUrl, signUrl, fmtINR, fmtDate,
+  signedDocUrl, signUrl, fmtINR, fmtDate, claimShared, tokenFromHash,
 } from "../../lib/rentAgreements";
+
+/**
+ * Arrived from a shop's shared agreement (/rent#t=<token>): the token leaves the
+ * address bar and waits in this tab until the person has signed in.
+ */
+const SHARED_KEY = "mz_shared_agreement";
+function takeShared() {
+  try {
+    const t = tokenFromHash(window.location.hash);
+    if (t) {
+      sessionStorage.setItem(SHARED_KEY, t);
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    return sessionStorage.getItem(SHARED_KEY) || "";
+  } catch { return ""; }
+}
 
 export default function RentAgreementsPanel({ role = "tenant", title = "Rent agreements", city }) {
   const { user, loginWithGoogle } = useAuth();
+  const navigate = useNavigate();
   const [items, setItems] = useState(null);
+  const [shared, setShared] = useState(takeShared);
   // Arrived from the moved-in page: open the request form with the flat filled in.
   const [prefill] = useState(() => takeRentPrefill());
   const [mode, setMode] = useState(prefill ? "new" : "list"); // list | new
@@ -29,12 +49,20 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
     try { setItems(await fetchMyAgreements()); } catch (e) { setErr(e.message || "Could not load."); setItems([]); }
   }, []);
   useEffect(() => { if (user) load(); }, [user, load]);
+  useEffect(() => {
+    if (!user || !shared) return;
+    const settle = () => { try { sessionStorage.removeItem(SHARED_KEY); } catch { /* private window */ } setShared(""); };
+    claimShared(shared).then((r) => { settle(); navigate(`/rent/a/${r.id}`); }, (e) => { settle(); setErr(e.message || "Could not open that agreement."); });
+  }, [user, shared, navigate]);
+
+  const home = <a href="/" aria-label="MovEazy home" style={{ display: "inline-block", padding: "4px 0 12px" }}><img src={logo} alt="MovEazy" style={{ height: 24, width: "auto", display: "block" }} /></a>;
 
   if (!user) {
     return (
       <div className="ra-wrap"><RentStyles />
+        {home}
         <div className="ra-h">{title}</div>
-        <div className="ra-sub">Sign in to request a rent agreement and see your agreements.</div>
+        <div className="ra-sub">{shared ? "Sign in to keep this agreement in your app." : "Sign in to request a rent agreement and see your agreements."}</div>
         <button className="ra-btn primary" onClick={loginWithGoogle}>Sign in with Google</button>
       </div>
     );
@@ -42,6 +70,7 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
 
   return (
     <div className="ra-wrap"><RentStyles />
+      {home}
       <div className="ra-row">
         <div>
           <div className="ra-h">{title}</div>
@@ -60,9 +89,28 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
       ) : items.length === 0 ? (
         <div className="ra-card ra-muted">No agreements yet. Tap <b>Request</b> to start one.</div>
       ) : (
-        items.map((a) => <AgreementCard key={a.id} a={a} onChanged={load} />)
+        items.map((a) => (a.source === "shop"
+          ? <ShopAgreementCard key={a.id} a={a} onOpen={() => navigate(`/rent/a/${a.id}`)} />
+          : <AgreementCard key={a.id} a={a} onChanged={load} />))
       )}
     </div>
+  );
+}
+
+/** One a shop made and printed: signed on paper, so there's only the agreement to read. */
+function ShopAgreementCard({ a, onOpen }) {
+  return (
+    <button type="button" className="ra-card" onClick={onOpen} style={{ display: "block", width: "100%", textAlign: "left", font: "inherit", color: "inherit", cursor: "pointer" }}>
+      <span className="ra-row">
+        <b>{a.details?.flat_type ? `${a.details.flat_type} · ` : ""}{a.details?.address || a.city}</b>
+        {a.my_party?.is_new && <span className="ra-badge" style={{ background: "#ECFDF5", color: "#065F46" }}>New</span>}
+      </span>
+      <span className="ra-muted" style={{ display: "block", margin: "4px 0 10px" }}>
+        {fmtINR(a.rent)}/mo · deposit {fmtINR(a.deposit)} · {fmtDate(a.start_date)} → {fmtDate(a.renewal_date)}
+        {a.vendor?.name ? ` · Made by ${a.vendor.name}` : ""}{a.edited_at ? ` · Updated ${fmtDate(a.edited_at)}` : ""}
+      </span>
+      <span className="ra-btn primary" style={{ display: "inline-block" }}>View your agreement</span>
+    </button>
   );
 }
 

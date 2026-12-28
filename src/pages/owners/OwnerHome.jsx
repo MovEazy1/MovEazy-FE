@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, CalendarClock, Camera, CheckCircle2, ChevronRight, Home as HomeIcon, IndianRupee, KeyRound, QrCode, TrendingUp, UserPlus, Wrench } from "lucide-react";
 import { useOwner } from "./OwnerApp";
+import NewAgreementCard from "../../components/rent/NewAgreementCard";
 import PropertyRow from "./PropertyRow";
 import { Avatar, Empty, Loading } from "./ownerUi";
 import { fetchActivity, inr, occupancyOf, op, propertyName } from "../../lib/owners";
@@ -101,6 +102,7 @@ export default function OwnerHome() {
       </header>
 
       <div className="oz-pad" style={{ paddingTop: 4 }}>
+        <NewAgreementCard />
         <section className="oz-hero" aria-label="Your portfolio">
           <div style={{ position: "relative", zIndex: 1 }}>
             <div style={{ fontSize: 14, opacity: 0.85 }}>{greeting()}, {me?.owner?.name?.split(" ")[0] || "there"}</div>

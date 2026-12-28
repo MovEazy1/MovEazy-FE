@@ -532,6 +532,7 @@ export default function MovEazyNav({ active = "", transparentAtTop = false, onFi
                   <button type="button" role="menuitem" className="mzn-acct-item" onClick={() => { setAcctOpen(false); getAgent(); }}>View My Preferences</button>
                   <button type="button" role="menuitem" className="mzn-acct-item" onClick={() => { setAcctOpen(false); listMyFlat(); }}>Post my Existing Flat</button>
                   <button type="button" role="menuitem" className="mzn-acct-item" onClick={() => { setAcctOpen(false); navigate("/profile"); }}>My Profile</button>
+                  <a href="/rent" role="menuitem" className="mzn-acct-item">Rent agreements</a>
                   <div className="mzn-acct-divider" />
                   <button type="button" role="menuitem" className="mzn-acct-item mzn-acct-item-danger" onClick={() => { setAcctOpen(false); logout(); }}>Sign Out</button>
                 </div>
@@ -610,6 +611,7 @@ export default function MovEazyNav({ active = "", transparentAtTop = false, onFi
               <>
                 <button type="button" className="mzn-sheet-link" onClick={closeThen(getAgent)}>Modify my Preferences</button>
                 <button type="button" className="mzn-sheet-link" onClick={closeThen(() => navigate("/profile"))}>My Profile</button>
+                <a href="/rent" className="mzn-sheet-link">Rent agreements</a>
                 <button type="button" className="mzn-sheet-signin" onClick={closeThen(() => logout())}>Sign Out</button>
               </>
             ) : (

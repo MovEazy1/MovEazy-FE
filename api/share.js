@@ -226,6 +226,19 @@ export default async function handler(req) {
     }
     return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
   }
+  if (kind === "agreement") {
+    // A shop's shared agreement: the same card for every link (its token is
+    // after the #, so it never comes here), and never in search.
+    const res = await fetch(`${url.origin}/app.html`);
+    const html = inject(await res.text(), {
+      title: "View your agreement",
+      description: "Your rent agreement is ready. Open it to read and download the PDF.",
+      image: FALLBACK_IMAGE,
+    }, "https://www.moveazy.co.in/agreement");
+    return new Response(html, { status: 200, headers: {
+      "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=300", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer",
+    } });
+  }
   const [page, data] = await Promise.all([
     // The app's shell (dist/app.html; "/" itself may be a pre-built landing page).
     fetch(`${url.origin}/app.html`),

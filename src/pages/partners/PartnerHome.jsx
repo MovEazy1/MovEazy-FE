@@ -18,6 +18,7 @@ import { InstallBanner } from "./InstallApp";
 import NewLeadCard from "./NewLeadCard";
 import SocietiesHomeCard from "./SocietiesHomeCard";
 import RequestsHomeCard from "./RequestsHomeCard";
+import NewAgreementCard from "../../components/rent/NewAgreementCard";
 import PartnerVisitCards, { usePartnerLiveVisits } from "./PartnerVisitCards";
 import { bubbleVisit } from "../../components/LiveVisitBubble";
 import { TodayPanel } from "./TenantKit";
@@ -124,6 +125,7 @@ export default function PartnerHome() {
         <PartnerVisitCards rows={visits} />
         {/* A slim floating pill; above the visit bubble when that shows. */}
         <NewLeadCard raised={Boolean(bubbleVisit(visits, "partner"))} />
+        <NewAgreementCard />
         <RequestsHomeCard />
         <SocietiesHomeCard />
         <InstallBanner />

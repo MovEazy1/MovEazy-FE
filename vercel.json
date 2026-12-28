@@ -35,6 +35,10 @@
       "destination": "/api/p?listingId=:listingId"
     },
     {
+      "source": "/agreement",
+      "destination": "/api/share?kind=agreement"
+    },
+    {
       "source": "/b/:code",
       "destination": "/api/share?kind=b&id=:code"
     },

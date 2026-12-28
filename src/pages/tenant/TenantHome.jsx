@@ -24,6 +24,7 @@ import { ScoreRing, TN_CSS, TenantCard } from "./tenantUi";
 import YourPartner from "./YourPartner";
 import ExploreSocietiesCard from "../societies/ExploreSocietiesCard";
 import MyVisitCard from "../../components/MyVisitCard";
+import NewAgreementCard from "../../components/rent/NewAgreementCard";
 
 
 function greeting() {
@@ -114,6 +115,7 @@ export default function TenantHome({ name = "", profile = {}, onFind, onList, on
         <div className="tn-col">
           {/* On top: a visit with a MovEazy partner, when there is one. */}
           <MyVisitCard />
+          <NewAgreementCard />
           <p className="tn-hello">{greeting()},</p>
           <h1 className="tn-name">{first}</h1>
           <div className="tn-profile">

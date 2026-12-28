@@ -29,7 +29,7 @@ export default function Terms() {
             Terms of Service
           </span>
         </h1>
-        <p className="text-slate-500 text-sm mb-10 font-medium">Last updated: September 2026</p>
+        <p className="text-slate-500 text-sm mb-10 font-medium">Last updated: December 2026</p>
 
         <div className="prose prose-gray max-w-none space-y-6 text-[15px] leading-relaxed text-gray-600">
           <section>
@@ -102,8 +102,32 @@ export default function Terms() {
             </p>
           </section>
 
+          <section id="rent-agreements" style={{ scrollMarginTop: 96 }}>
+            <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">8. Rent Agreements Made by Partner Shops</h2>
+            <p>
+              Local agreement shops use MovEazy to prepare rent agreements. The shop enters the details given to it by
+              the owner, tenant or broker, and is responsible for having their permission to enter them. MovEazy provides
+              the tool; it is not a party to the agreement, does not give legal advice, and does not check the details,
+              the wording, stamp duty or registration.
+            </p>
+            <p className="mt-3">
+              Please read the agreement fully before signing it. If something is wrong, ask the shop to correct it: the
+              same link then shows the updated agreement with its date.
+            </p>
+            <p className="mt-3">
+              <strong className="text-gray-900">Your link.</strong> Each person on an agreement gets their own link. Anyone
+              who has that link can open and download the whole agreement, including the Aadhaar number printed on it,
+              without signing in. Share it only with people you trust.
+            </p>
+            <p className="mt-3">
+              <strong className="text-gray-900">What we keep.</strong> The details entered are saved with MovEazy, including after
+              the agreement is completed. How we use them, including for our own records of rental homes, is explained in our{" "}
+              <a href="/privacy#rent-agreements" className="text-red-500 hover:underline">Privacy Policy</a>.
+            </p>
+          </section>
+
           <section>
-            <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">8. Contact</h2>
+            <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">9. Contact</h2>
             <p>
               For questions about these terms, contact us at{" "}
               <a href={`mailto:${sitePublic.supportEmail}`} className="text-red-500 hover:underline">

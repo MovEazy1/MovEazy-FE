@@ -26,7 +26,7 @@ const DEFAULT_PIXEL_ID = "1110062495269034";
 export const PIXEL_ID = String(import.meta.env?.VITE_META_PIXEL_ID || DEFAULT_PIXEL_ID).trim();
 
 const TRACKED_HOSTS = /^(www\.|tenants?\.|owners\.)?moveazy\.co\.in$/i;
-const UNTRACKED_PATHS = /^\/(crm|admin|superadmin|marketing|analytics|dashboard|partners|view-as|preview)(\/|$)/i;
+const UNTRACKED_PATHS = /^\/(crm|admin|superadmin|marketing|analytics|dashboard|partners|view-as|preview|agreement|rent)(\/|$)/i;
 
 let loaded = false;
 let lastPath = null;

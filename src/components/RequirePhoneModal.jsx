@@ -47,9 +47,11 @@ export default function RequirePhoneModal() {
   const partnerPending = (isPartnerHost() || pathname.startsWith("/partners")) && Boolean(pendingSignupPhone());
   // The same for MovEazy Society: the number typed on its login screen is saved by its gate.
   const societyPending = (isSocietyHost() || pathname.startsWith("/society")) && Boolean(pendingSocietyPhone());
+  // The agreement shop's app, and a shared agreement being read: not somebody looking for a flat.
+  const notRenting = /^vendor\./i.test(window.location.hostname) || pathname === "/agreement";
   // A profile that couldn't be read (AuthContext's profileUnread) says nothing about the number.
   const needsPhone =
-    !loading && !!user?.uid && !user.profileUnread && !String(user.phone || "").trim() && !pathname.startsWith("/auth") && !partnerPending && !societyPending;
+    !loading && !!user?.uid && !user.profileUnread && !String(user.phone || "").trim() && !pathname.startsWith("/auth") && !partnerPending && !societyPending && !notRenting;
 
   // The modal owns the scroll lock while it's up, so the page behind can't be
   // scrolled past a gate the visitor can't dismiss.
