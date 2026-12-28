@@ -184,7 +184,9 @@ export default async function handler(req) {
     overlay,
   );
 
-  const cache = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
+  // Kept long because the address changes with the flat (previewVersion); not
+  // when the flat couldn't be read, or the blank card would stick for a day.
+  const cache = listing ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" : "public, max-age=60";
   const debug = searchParams.get("debug") === "1";
 
   try {

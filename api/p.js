@@ -10,7 +10,7 @@
  * `mz_s` share token and the UTM parameters have to survive the hop or the open
  * never gets attributed.
  */
-import { fetchListing, listingTitle, listingDescription, esc } from "./_listing.js";
+import { fetchListing, listingTitle, listingDescription, previewVersion, esc } from "./_listing.js";
 import { isPreviewRobot } from "./_bots.js";
 
 export const config = { runtime: "edge" };
@@ -78,7 +78,7 @@ export default async function handler(req) {
   const dims = size === "lg" ? { w: 1200, h: 630 } : { w: 600, h: 315 };
 
   const image = listingId
-    ? `${origin}/api/og?listingId=${encodeURIComponent(listingId)}&size=${size}`
+    ? `${origin}/api/og?listingId=${encodeURIComponent(listingId)}&size=${size}&v=${previewVersion(listing)}`
     : `${origin}/og-share.jpg`;
 
   const html = `<!doctype html>
@@ -124,9 +124,10 @@ export default async function handler(req) {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      // Short cache: a crawler should pick up a re-listed price reasonably soon,
-      // and the redirect itself must not get pinned in anyone's browser.
-      "cache-control": "public, max-age=0, s-maxage=600, stale-while-revalidate=3600",
+      // Never kept: a flat named or repriced a minute ago was still shared under
+      // its old name from the edge's copy, and people were handed that copy too
+      // instead of the redirect above. Only preview robots cost a lookup.
+      "cache-control": "private, no-store",
     },
   });
 }

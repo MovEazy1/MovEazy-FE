@@ -88,6 +88,20 @@ export function listingTitle(listing) {
   return rent ? `${flatHeading(listing)} — ${rent}` : flatHeading(listing);
 }
 
+/**
+ * Changes whenever anything drawn on the share picture does (name, rent,
+ * photos). It goes in the picture's address, so a renamed flat gets a new
+ * picture at once while an unchanged one stays cached.
+ */
+export function previewVersion(listing) {
+  if (!listing) return "0";
+  let h = 2166136261;
+  for (const c of JSON.stringify([flatHeading(listing), inr(listing.rent), photosOf(listing)])) {
+    h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  }
+  return h.toString(36);
+}
+
 export function listingDescription(listing) {
   if (!listing) return "Real listings, verified owners, same-day visits.";
   const bits = [
