@@ -26,6 +26,7 @@ import { fetchStorefront, likeStorefrontHome, rateStorefront, recordStorefrontVi
 import { formatMobile } from "../lib/qrPoster";
 import { checkinStorefront, currentPosition, noteBrowse, readBrowse, requestStorefrontVisit, visitMessage } from "../lib/qrLeads";
 import { dropPrerender } from "../lib/prerender";
+import AgreeLine from "../components/AgreeLine";
 // From public/, at fixed addresses: the page drawn before the app (api/_storefrontPrepaint.js) shows the same files.
 const logoOnDark = "/moveazy-logo-mint-dark.png";
 const logoOnLight = "/moveazy-logo-mint-light.png";
@@ -367,7 +368,8 @@ export default function Storefront() {
 
         <footer className="sf-foot">
           <img src={logoOnLight} alt="MovEazy" height="22" className="sf-logo-light" />
-          <p>Verified rental homes in Bengaluru. <Link to="/">Find more homes</Link> · <a href="https://www.moveazy.co.in/terms">Terms</a></p>
+          <p>Verified rental homes in Bengaluru. <Link to="/">Find more homes</Link> · <a href="https://www.moveazy.co.in/terms">Terms &amp; Privacy</a></p>
+          {!uid && <AgreeLine />}
         </footer>
       </main>
 

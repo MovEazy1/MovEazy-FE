@@ -20,6 +20,7 @@ import { ServiceIcon } from "./serviceIcons";
 import { inr, ownerReturns } from "../../lib/landingCalc";
 import { useLandingSettings } from "../../lib/landingSettings";
 import { usePrerenderHandoff } from "../../lib/prerender";
+import AgreeLine from "../../components/AgreeLine";
 
 const StatusBar = () => <div style={{ height: 34 }} />;
 const flatName = (l) => (l ? `${l.flat_type || "2 BHK"} · ${l.area || "Bengaluru"}` : "2 BHK · HSR Layout");
@@ -264,6 +265,7 @@ export default function OwnerLanding() {
               <SignupButton className="lp-btn lp-btn--acc">Join free</SignupButton>
               <a href="#returns" className="lp-btn lp-btn--ghost" style={{ color: "var(--acc)" }}>My returns</a>
             </div>
+            <AgreeLine style={{ textAlign: "left" }} />
             <div style={{ marginTop: 16 }}><VideoButton url={s.videoOwner} /></div>
           </div>
           <div className="lp-phone-stage">
@@ -313,6 +315,7 @@ export default function OwnerLanding() {
         <div className="lp-wrap">
           <h2 className="lp-h2">Your home, handled. <span className="hl">Your returns, higher.</span></h2>
           <div className="lp-ctas" style={{ justifyContent: "center", marginTop: 24 }}><SignupButton>Join free <ArrowRight size={18} /></SignupButton></div>
+          <AgreeLine />
           <p style={{ marginTop: 14, fontSize: 14, opacity: 0.8 }}>No fees for owners</p>
         </div>
       </section>

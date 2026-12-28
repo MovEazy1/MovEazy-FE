@@ -12,6 +12,7 @@ import { previewInvite, pp } from "../../lib/partners";
 import { GoogleButton } from "./PartnerWelcome";
 import { captureSource, rememberGroupInvite } from "../../lib/partnerSignup";
 import logo from "../../assets/logo/moveazy-logo-light.png";
+import AgreeLine from "../../components/AgreeLine";
 
 export default function JoinPage({ redirectWhenReady = false }) {
   const { token } = useParams();
@@ -43,7 +44,7 @@ export default function JoinPage({ redirectWhenReady = false }) {
           <p className="pz-meta" style={{ margin: 0 }}>{preview.invited_by} invited you to join</p>
           <h1 style={{ fontSize: 26, margin: "6px 0 4px" }}>{preview.group_name}</h1>
           <p className="pz-meta">{preview.member_count} broker{preview.member_count === 1 ? "" : "s"} on MovEazy Partners</p>
-          <div style={{ margin: "28px 0 10px" }}><GoogleButton label="Join with Google" /></div>
+          <div style={{ margin: "28px 0 10px" }}><GoogleButton label="Join with Google" /><AgreeLine /></div>
           <p className="pz-hint">Next, verify your mobile number — then you're in.</p>
         </>
       ) : (
@@ -52,7 +53,7 @@ export default function JoinPage({ redirectWhenReady = false }) {
           <p className="pz-meta" style={{ lineHeight: 1.5 }}>
             Invite links work once and last 7 days. Ask the broker who sent it for a new one — or sign in to MovEazy Partners anyway.
           </p>
-          <div style={{ marginTop: 24 }}><GoogleButton /></div>
+          <div style={{ marginTop: 24 }}><GoogleButton /><AgreeLine /></div>
         </>
       )}
     </div>

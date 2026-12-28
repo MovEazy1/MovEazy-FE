@@ -32,6 +32,7 @@ import RequirePhoneFirst from "../components/RequirePhoneFirst";
 import { dropPrerender } from "../lib/prerender";
 import { isVideoUrl } from "../lib/listingMedia";
 import { thumbUrl } from "../lib/imageShrink";
+import AgreeLine from "../components/AgreeLine";
 // From public/, at a fixed address: the page drawn before the app (api/_buildingPrepaint.js) shows the same file.
 const logo = "/moveazy-logo-mint-light.png";
 
@@ -711,6 +712,7 @@ function VisitSheet({ code, building, flats, flatId, onClose }) {
               {busy ? "Please wait…" : otpOn === false && !signedIn ? <><GoogleMark /> Continue with Google</> : otpOn ? "Send OTP" : "Continue"}
             </button>
             <p className="bp-fine">Your number is only used to set up your visit.</p>
+            <AgreeLine className="bp-fine" />
           </form>
         )}
 
