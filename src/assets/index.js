@@ -17,7 +17,6 @@ export { default as socialPostCard }       from "./images/social-post-card.png";
 
 // ── Section Backgrounds ───────────────────────────────────────────────────────
 export { default as cityBg }       from "./images/city-bg.png";
-export { default as guaranteeBg }  from "./images/guarantee-bg.png";
 
 // ── Step Icons (How It Works) ─────────────────────────────────────────────────
 export { default as consultationIcon }    from "./icons/consultation.png";

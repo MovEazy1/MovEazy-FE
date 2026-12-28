@@ -8,6 +8,6 @@ export const BUSINESS = {
   phoneDisplay: "+91 80909 11024",
   phoneTel: "tel:+918090911024",
   whatsapp: "918090911024",
-  email: "yatharth200018@gmail.com",
+  email: "yatharth@moveazy.co.in",
   hours: "Mon–Sun · 9 am – 9 pm IST",
 };

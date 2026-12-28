@@ -2,7 +2,7 @@
  * CRM → Lead requests. Partner brokers asking for MovEazy leads
  * (partner_moveazy_leads.sql):
  *
- *   To do       ₹2,000 packs waiting for the UTR to be checked against the bank,
+ *   To do       old lead packs (ended 2026-12-28) whose UTR still needs checking,
  *               Premium brokers past 20 leads without a closure waiting for an
  *               OK, and approved requests waiting for leads to be picked.
  *   Assign      the clients that could go to that broker — fitting what they
@@ -145,21 +145,20 @@ function RequestRow({ r, onChanged, say }) {
   );
 }
 
-/** The UPI ID brokers pay, and the 30-lead pack's price. */
+/** The UPI ID brokers pay for Premium. */
 function PaySettings({ say }) {
   const [saved, setSaved] = useState(null);
   const [upi, setUpi] = useState("");
-  const [price, setPrice] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    crmLeadSettings().then((s) => { setSaved(s); setUpi(s?.upi_id || ""); setPrice(String(s?.pack_price ?? "")); }, () => {});
+    crmLeadSettings().then((s) => { setSaved(s); setUpi(s?.upi_id || ""); }, () => {});
   }, []);
   if (!saved) return null;
-  const dirty = upi !== saved.upi_id || String(price) !== String(saved.pack_price);
+  const dirty = upi !== saved.upi_id;
   const save = async () => {
     setBusy(true);
     try {
-      const s = await crmSetLeadSettings(upi.trim(), price);
+      const s = await crmSetLeadSettings(upi.trim(), saved.pack_price);
       setSaved(s);
       say("Saved — brokers pay this from now on");
     } catch (e) {
@@ -173,10 +172,6 @@ function PaySettings({ say }) {
       <label style={{ display: "flex", flexDirection: "column", gap: 4, flex: "1 1 200px" }}>
         <span className="crm-label">UPI ID brokers pay</span>
         <input className="crm-input" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@bank" />
-      </label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 4, width: 130 }}>
-        <span className="crm-label">30 leads (₹)</span>
-        <input className="crm-input crm-num" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} />
       </label>
       <Btn variant="primary" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save"}</Btn>
     </div>
@@ -242,8 +237,7 @@ export default function CrmLeadRequestsPage() {
       <div style={{ padding: "14px 16px", maxWidth: 900, width: "100%", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 18, margin: "0 0 4px" }}>Lead requests</h1>
         <p className="crm-mute" style={{ fontSize: 12, margin: "0 0 12px", lineHeight: 1.5 }}>
-          Partner brokers asking for MovEazy leads. Check a ₹2,000 UTR in the bank before approving; then pick clients for them —
-          each client goes to 3 brokers at most.
+          Partner brokers asking for MovEazy leads. Pick clients for them — each client goes to 3 brokers at most.
         </p>
         <PaySettings say={say} />
         <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>

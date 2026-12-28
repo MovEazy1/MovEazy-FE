@@ -26,13 +26,6 @@ const FEATURES = [
     gradient: "from-[#ec4899] to-[#8b5cf6]",
     glow: "rgba(236,72,153,0.40)",
   },
-  {
-    icon: userMaleIcon,
-    title: "Deposit Protection Guaranteed",
-    desc: "Avoid unfair deductions with our MovEazy Guarantee — legal support that ensures you get your money back.",
-    gradient: "from-[#8b5cf6] to-[#e85a4f]",
-    glow: "rgba(139,92,246,0.40)",
-  },
 ];
 
 function FeatureCard({ icon, title, desc, gradient, glow }) {
@@ -120,7 +113,7 @@ export default function Features() {
         <div className="flex justify-center mt-14 sm:mt-16 lg:mt-20" data-gsap-reveal>
           <button
             type="button"
-            onClick={() => navigate("/plan")}
+            onClick={() => navigate("/find")}
             className="px-9 py-4 text-[15px] sm:text-[16px] font-semibold text-white bg-primary rounded-xl btn-glow-pulse"
           >
             Personalized match

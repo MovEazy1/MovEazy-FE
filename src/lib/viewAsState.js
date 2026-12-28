@@ -106,7 +106,7 @@ export function blockPaymentsWhileViewingAs() {
   window.fetch = (input, init) => {
     const url = String(input?.url ?? input);
     const method = String(init?.method || input?.method || "GET").toUpperCase();
-    if (viewAsState() && method === "POST" && /\/api\/(lead-pay|partner-pay)\b/.test(url)) {
+    if (viewAsState() && method === "POST" && /\/api\/partner-pay\b/.test(url)) {
       viewAsNotice("payments");
       return Promise.resolve(blocked("Payments are off while viewing as a user."));
     }

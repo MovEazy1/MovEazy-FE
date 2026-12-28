@@ -14,7 +14,7 @@ const DEFAULT_WA_GREETING =
   "Hi — I'd like to book a free consultation with MovEazy. Please share next steps.";
 
 export const SALES_WA_GREETING =
-  "Hi — I'd like to speak with MovEazy sales about flat search or guarantee plans. Please share next steps.";
+  "Hi — I'd like to speak with MovEazy about finding a flat. Please share next steps.";
 
 /** Build a WhatsApp deep link (E.164 digits without +). */
 export function buildWhatsAppUrl(phoneRaw, message = DEFAULT_WA_GREETING) {

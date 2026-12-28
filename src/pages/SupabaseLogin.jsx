@@ -13,6 +13,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import MovEazyLogo from "../components/branding/MovEAZYLogo";
 import { useAuth } from "../context/AuthContext";
+import AgreeLine from "../components/AgreeLine";
 
 const INK     = "#1A2421";
 const PAPER   = "#F7F4ED";
@@ -215,11 +216,7 @@ export default function SupabaseLogin() {
 
             <GoogleBtn onClick={onGoogle} loading={busy} />
 
-            <p style={{ fontSize: 12, color: MUTED, textAlign: "center", marginTop: 16 }}>
-              By continuing you agree to our{" "}
-              <Link to="/terms" style={{ color: MUTED, textDecoration: "underline" }}>Terms</Link> &amp;{" "}
-              <Link to="/privacy" style={{ color: MUTED, textDecoration: "underline" }}>Privacy</Link>.
-            </p>
+            <AgreeLine style={{ color: MUTED }} />
 
           </>
         )}

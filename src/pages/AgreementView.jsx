@@ -14,6 +14,7 @@ import { RentStyles } from "../components/rent/rentUi";
 import AgreementPaper, { usePdf } from "../components/rent/AgreementPaper";
 import { appOrigin, fetchMyDocument, fmtDate, openShared, tokenFromHash } from "../lib/rentAgreements";
 import logo from "../assets/logo/moveazy-logo-mint-light.png";
+import AgreeLine from "../components/AgreeLine";
 
 const APP = { tenant: "Open in MovEazy", broker: "Open in MovEazy Partners", owner: "Open in MovEazy Owners" };
 
@@ -61,7 +62,8 @@ export default function AgreementView() {
         {(err || error) && <div className="ra-err" role="alert">{err || error}</div>}
         {id && !loading && !user ? (
           <div className="ra-card"><p style={{ margin: "0 0 12px" }}>Sign in to see your agreement.</p>
-            <button type="button" className="ra-btn primary" onClick={loginWithGoogle}>Sign in with Google</button></div>
+            <button type="button" className="ra-btn primary" onClick={loginWithGoogle}>Sign in with Google</button>
+            <AgreeLine style={{ textAlign: "left" }} /></div>
         ) : !doc ? !err && <div className="ra-muted" style={{ padding: 20 }}>Opening your agreement…</div> : (
           <>
             <h1 className="ra-h">Your rent agreement</h1>
@@ -72,7 +74,7 @@ export default function AgreementView() {
                 <span>{APP[doc.role]}<small>Keep this agreement in your app</small></span><ArrowRight size={18} />
               </a>
             )}
-            <p className="ra-muted av-foot"><a href="https://www.moveazy.co.in/terms#rent-agreements">Terms</a> · <a href="https://www.moveazy.co.in/privacy#rent-agreements">Privacy</a></p>
+            <p className="ra-muted av-foot"><a href="https://www.moveazy.co.in/terms#rent-agreements">Terms &amp; Privacy</a></p>
           </>
         )}
       </main>

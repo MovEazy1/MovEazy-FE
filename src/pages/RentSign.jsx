@@ -9,6 +9,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { RentStyles, StatusBadge, Steps, SignaturePad } from "../components/rent/rentUi";
 import { openSignLink, signAgreement, signedDocUrl, fmtINR, fmtDate, ROLE_LABEL } from "../lib/rentAgreements";
+import AgreeLine from "../components/AgreeLine";
 
 export default function RentSign() {
   const { token } = useParams();
@@ -38,6 +39,7 @@ export default function RentSign() {
         <div className="ra-h">Your rent agreement</div>
         <div className="ra-sub">Sign in with Google to review and e-sign. We use your account to verify who signed.</div>
         <button className="ra-btn primary" onClick={() => loginWithGoogle()}>Sign in with Google</button>
+        <AgreeLine style={{ textAlign: "left" }} />
       </Shell>
     );
   }

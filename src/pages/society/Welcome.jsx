@@ -9,6 +9,7 @@ import { normalizeIndianMobile, formatForDisplay } from "../../lib/mobile";
 import { BuildingArt, SocietyLogo } from "./societyUi";
 import { markSplashSeen, rememberSocietyPhone, splashSeen } from "./societySignup";
 import { usePrerenderHandoff } from "../../lib/prerender";
+import AgreeLine from "../../components/AgreeLine";
 
 const SLIDES = [
   { title: ["Add Flats.", "Earn Together."], body: "Help us maintain accurate society information and earn up to 70% of brokerage." },
@@ -85,9 +86,7 @@ function Login() {
             Continue with Google</>
         )}
       </button>
-      <p className="wl-fine">By continuing, you agree to our<br />
-        <a href="https://www.moveazy.co.in/terms" target="_blank" rel="noreferrer">Terms</a> &amp; <a href="https://www.moveazy.co.in/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
-      </p>
+      <AgreeLine className="wl-fine" />
     </form>
   );
 }

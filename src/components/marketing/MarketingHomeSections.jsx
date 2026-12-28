@@ -36,7 +36,7 @@ const TESTIMONIALS = [
     avatar: "https://randomuser.me/api/portraits/men/75.jpg",
   },
   {
-    quote: "Dedicated agent, verified homes, and zero ghosting. Worth every rupee of the flat plan.",
+    quote: "Dedicated agent, verified homes, and zero ghosting.",
     name: "Aditya Jain",
     date: "12 Dec, 2021",
     avatar: "https://randomuser.me/api/portraits/men/22.jpg",
@@ -110,7 +110,7 @@ export default function MarketingHomeSections() {
                 className="mt-6 text-base leading-7 text-white/95 max-w-[520px]"
                 style={{ fontFamily: "Inter, system-ui, sans-serif" }}
               >
-                Find verified homes, work with trusted brokers, and move in faster with end-to-end support for just Rs 1,499.
+                Find verified homes, work with trusted brokers, and move in faster.
               </motion.p>
             </div>
             <motion.div
@@ -119,11 +119,8 @@ export default function MarketingHomeSections() {
               transition={{ duration: 0.75, delay: 0.16, ease: EASE }}
               className="mkt-hero-ctas flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full max-w-2xl"
             >
-              <button type="button" className="mkt-btn-primary mkt-btn-white w-full sm:w-auto shrink-0" onClick={() => navigate("/plan")}>
+              <button type="button" className="mkt-btn-primary mkt-btn-white w-full sm:w-auto shrink-0" onClick={() => navigate("/find")}>
                 Find My Home
-              </button>
-              <button type="button" className="mkt-btn-primary mkt-btn-ghost w-full sm:w-auto shrink-0" onClick={() => navigate("/guarantee")}>
-                Guarantee
               </button>
               <button
                 type="button"
@@ -173,7 +170,7 @@ export default function MarketingHomeSections() {
         variant="chaos"
         bannerClassName="mkt-story__banner--chaos"
       >
-        <button type="button" className="mkt-btn-primary mkt-btn-red mt-8 !min-w-[200px]" onClick={() => navigate("/plan")}>
+        <button type="button" className="mkt-btn-primary mkt-btn-red mt-8 !min-w-[200px]" onClick={() => navigate("/find")}>
           Find My Home →
         </button>
       </MarketingStorySection>
@@ -267,7 +264,7 @@ export default function MarketingHomeSections() {
             {...fadeUp(0.14)}
             type="button"
             className="mkt-btn-primary mkt-btn-red mt-10"
-            onClick={() => navigate("/plan")}
+            onClick={() => navigate("/find")}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.98 }}
           >

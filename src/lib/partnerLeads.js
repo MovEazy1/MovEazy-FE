@@ -2,8 +2,7 @@
  * MovEazy leads for partner brokers (MovEazy-BE/supabase/partner_moveazy_leads.sql).
  *
  * Brokers see totals only, ask for a pack, and work the leads MovEazy assigns.
- * Paying for the 30-lead pack is UPI to MovEazy's ID with the UTR typed back
- * in — until Razorpay is switched on — and a CRM admin checks it.
+ * The paid 30-lead pack ended on 2026-12-28; its name stays for old leads.
  */
 import { supabase, isSupabaseConfigured } from "./supabase";
 
@@ -18,7 +17,7 @@ export const MOVEAZY_DESK = "918090911024";
 
 export const PACKS = {
   free10: { id: "free10", count: 10, title: "10 leads", sub: "Free · once · matched to your flats" },
-  paid30: { id: "paid30", count: 30, title: "30 leads", sub: "One payment" },
+  paid30: { id: "paid30", count: 30, title: "30 leads", sub: "Ended" },
   premium: { id: "premium", count: 10, title: "Unlimited", sub: "Premium · pay only on closures" },
   // Given, never asked for: upload milestones and interest on the website.
   milestone: { id: "milestone", count: 10, title: "Milestone leads", sub: "Unlocked by uploading flats" },
@@ -48,35 +47,8 @@ export const REQUEST_STATUS = {
 export const fetchLeadStats = () => rpc("partner_moveazy_lead_stats");
 export const fetchMyLeadRequests = () => rpc("partner_my_lead_requests").then((r) => r ?? []);
 export const fetchMyAssignedLeads = () => rpc("partner_my_assigned_leads").then((r) => r ?? []);
-export const requestLeads = (pack, prefs = {}, utr = "", online = false) =>
-  rpc("partner_lead_request", { p_pack: pack, p_prefs: prefs, p_utr: utr, p_online: online });
+export const requestLeads = (pack, prefs = {}) => rpc("partner_lead_request", { p_pack: pack, p_prefs: prefs });
 
-/** Whether Razorpay is set up (api/lead-pay.js). False on any doubt: the UPI QR always works. */
-export async function onlinePaymentReady() {
-  try {
-    const r = await fetch("/api/lead-pay", { method: "GET" });
-    return r.ok && (await r.json())?.online === true;
-  } catch {
-    return false;
-  }
-}
-
-/** Start a Razorpay payment for an online 30-lead request. → the URL to send them to, or "" to fall back to UPI. */
-export async function startLeadPayment(requestId) {
-  if (!isSupabaseConfigured || !supabase) return "";
-  const { data: { session } = {} } = await supabase.auth.getSession();
-  try {
-    const r = await fetch("/api/lead-pay", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token || ""}` },
-      body: JSON.stringify({ request: requestId }),
-    });
-    const body = await r.json().catch(() => ({}));
-    return body?.url || "";
-  } catch {
-    return "";
-  }
-}
 export const logReachOut = (assignmentId, channel) =>
   rpc("partner_lead_reach_out", { p_assignment: assignmentId, p_channel: channel });
 export const updateAssignedLead = (assignmentId, status, rent = null, deal = null) =>

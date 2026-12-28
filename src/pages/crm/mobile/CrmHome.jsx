@@ -78,7 +78,7 @@ export default function CrmHome() {
               to="/crm/tenant-views" tone={views.due ? C.coral : undefined} />
           )}
           <Metric label="Visit slots required" value={w.slots_required} to="/crm/notifications?tab=slots" />
-          <Metric label="Payments to check" value={w.payments_to_check} sub="Premium + lead pack UTRs" to="/crm/partner-payments?step=utr"
+          <Metric label="Payments to check" value={w.payments_to_check} sub="Premium UTRs" to="/crm/partner-payments?step=utr"
             tone={w.payments_to_check ? C.gold : undefined} />
           <Metric label="Tapped Pay, didn't pay" value={w.tapped_not_paid} sub="Partners, last 30 days" to="/crm/partner-payments?step=tapped" />
           <Metric label="Lead requests to give" value={w.lead_requests}

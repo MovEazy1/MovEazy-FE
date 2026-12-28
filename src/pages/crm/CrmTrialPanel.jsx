@@ -87,8 +87,7 @@ export default function CrmTrialPanel({ canManage, onToast, onChanged }) {
       <div>
         <span style={{ fontWeight: 800, fontSize: 14 }}>Trial Premium</span>
         <span className="crm-mute" style={{ display: "block", fontSize: 11.5, lineHeight: 1.5 }}>
-          30 days of every Premium feature, free — except unlimited MovEazy leads (they get the free 10 and the ₹2,000 pack like
-          any free partner). Not signed up yet? They start the day they sign in with that email. Any days you add pop up on their app.
+          30 days of every Premium feature, free — except unlimited MovEazy leads (they get the free 10 like any free partner). Not signed up yet? They start the day they sign in with that email. Any days you add pop up on their app.
         </span>
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>

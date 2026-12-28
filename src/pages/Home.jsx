@@ -9,7 +9,6 @@ import Features from "../components/sections/Features";
 import HowItWorks from "../components/sections/HowItWorks";
 import Comparison from "../components/sections/Comparison";
 import SmartMatch from "../components/sections/SmartMatch";
-import GuaranteePlan from "../components/sections/GuaranteePlan";
 import CityCTA from "../components/sections/CityCTA";
 
 const SHOW_LEGACY_HOME_SECTIONS = false;
@@ -30,7 +29,6 @@ export default function Home() {
             <SmartMatch />
             <HowItWorks />
             <Comparison />
-            <GuaranteePlan />
             <CityCTA />
           </>
         ) : (
@@ -41,7 +39,6 @@ export default function Home() {
             <SmartMatch />
             <HowItWorks />
             <Comparison />
-            <GuaranteePlan />
             <CityCTA />
           </div>
         )}

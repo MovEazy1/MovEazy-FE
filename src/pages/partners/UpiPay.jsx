@@ -1,7 +1,6 @@
 /**
  * Pay MovEazy by UPI: the QR (or "Open a UPI app"), the UPI ID to copy, and
- * the UTR box. Shared by the ₹2,000 lead pack (MoveazyLeads) and Premium
- * plans (PremiumPage), so both look and work the same. "Unable to pay?"
+ * the UTR box, for Premium plans (PremiumPage). "Unable to pay?"
  * opens WhatsApp to MovEazy (MOVEAZY_DESK) with what they were paying for.
  */
 import { Copy } from "lucide-react";

@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import AgreeLine from "./AgreeLine";
 
 const SESSION_KEY = "moveasy_login_email";
 const EASE = [0.22, 1, 0.36, 1];
@@ -131,6 +132,7 @@ function LoginPopup({ onClose, title, subtitle }) {
                   className="w-full h-12 rounded-xl border border-[#D9D3C4] bg-white text-[14px] font-medium text-[#1A2421] flex items-center justify-center gap-2.5 hover:bg-[#F7F4ED] transition disabled:opacity-60">
                   <GoogleIcon /> Continue with Google
                 </button>
+                <AgreeLine />
 
                 {/* Google is the only way in. Email and password, "remember me",
                     "forgot password" and the sign-up step were all removed: one

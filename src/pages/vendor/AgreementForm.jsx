@@ -112,7 +112,6 @@ export default function AgreementForm({ start, title, onBack, onSaved }) {
             </select>
           </Box>
         </Two>
-        <In c={c} k="map_link" label="Google Maps link" optional placeholder="Paste the flat's exact pin" type="url" />
       </Card>
 
       <Person c={c} role="owner" title="Owner" address="Owner's address" />

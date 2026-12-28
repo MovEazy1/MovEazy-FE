@@ -161,7 +161,7 @@ const newKey = () => crypto.randomUUID();
 
 export const emptyShopForm = (city = "Bengaluru") => ({
   id: "", client_key: newKey(), renewed_from: "", source: "shop", city,
-  flat_no: "", building: "", floor: "", street: "", area: "", pincode: "", flat_type: "1 BHK", rooms: ROOMS["1 BHK"], map_link: "",
+  flat_no: "", building: "", floor: "", street: "", area: "", pincode: "", flat_type: "1 BHK", rooms: ROOMS["1 BHK"],
   owner: person(), tenant: { ...person(), aadhaar: "" }, broker: { name: "", mobile: "", email: "" },
   rent: "", deposit: "", start_date: "", duration_months: "11", made_on: today(), made_at: "",
   increment_pct: "5", rent_due_day: "5", notice_months: "1", repaint_months: "1",
@@ -183,7 +183,7 @@ export function formFromAgreement(a) {
     ...base, id: a.id, client_key: "", source: a.source || "online",
     flat_no: str(parts.flat_no), building: str(parts.building), floor: str(parts.floor),
     street: [parts.street, parts.locality !== d.area && parts.locality].filter(Boolean).join(", "), area: str(d.area), pincode: str(parts.pincode),
-    flat_type: type, rooms: str(d.rooms) || ROOMS[type] || "", map_link: a.map_pinned ? str(a.map_url) : "",
+    flat_type: type, rooms: str(d.rooms) || ROOMS[type] || "",
     owner: { ...owner, address: owner.address || str(d.owner_address) },
     tenant: { ...one("tenant"), aadhaar: str(a.tenant_aadhaar) },
     broker: { name: str(party("broker").name), mobile: str(party("broker").mobile), email: str(party("broker").email) },
@@ -221,7 +221,7 @@ export function toShopPayload(f) {
   return {
     id: f.id || null, client_key: f.client_key || null, renewed_from: f.renewed_from || null, city: f.city,
     rent: f.rent, deposit: f.deposit || 0, start_date: f.start_date, duration_months: f.duration_months,
-    aadhaar: f.tenant.aadhaar, map_link: clean(f.map_link),
+    aadhaar: f.tenant.aadhaar,
     owner: contact(f.owner), tenant: contact(f.tenant), broker: contact(f.broker),
     details: {
       address: fullAddress(f), area: clean(f.area),
@@ -248,7 +248,6 @@ export function checkShopForm(f) {
   need("flat_no", f.flat_no || f.building || f.street, "Enter the flat or house number.");
   need("area", f.area, "Enter the area.");
   if (clean(f.pincode) && !/^\d{6}$/.test(clean(f.pincode))) e.pincode = "A pincode has 6 digits.";
-  if (clean(f.map_link) && !/^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.|(www\.)?google\.[a-z.]{2,6}\/maps)/i.test(clean(f.map_link))) e.map_link = "Paste a Google Maps link, or leave it empty.";
   need("owner.name", f.owner.name, "Enter the owner's name.");
   need("tenant.name", f.tenant.name, "Enter the tenant's name.");
   if (!okMobile(f.tenant.mobile)) e["tenant.mobile"] = "Enter the tenant's 10-digit mobile.";

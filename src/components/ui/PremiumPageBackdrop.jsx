@@ -230,9 +230,6 @@ export default function PremiumPageBackdrop({ variant = "subtle", overlayOnly = 
           <FrostChip className="left-[8%] top-[42%] md:left-[18%] md:top-[48%]" delay={0.3}>
             Secure UPI
           </FrostChip>
-          <FrostChip className="right-[6%] top-[52%] md:right-[20%] md:top-[56%]" delay={1.1}>
-            Flat ₹1,499 · Saver ₹1,999
-          </FrostChip>
         </>
       )}
 

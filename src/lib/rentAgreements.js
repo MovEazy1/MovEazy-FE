@@ -123,9 +123,9 @@ export const crmRentVendors = () => rpc("crm_rent_vendors").then((r) => r ?? [])
 export const crmRentVendorSave = (vendor) => rpc("crm_rent_vendor_save", { p: vendor });
 export const crmRentRenewals = (city = null) => rpc("crm_rent_renewals", { p_city: city }).then((r) => r ?? []);
 
-/** Super admin: flats, rents, owners and brokers from every shop's agreements. */
-export const crmRentFlats = (city, q, limit = 50, offset = 0) =>
-  rpc("crm_rent_flats", { p_city: city || null, p_q: q || null, p_limit: limit, p_offset: offset });
+/** Super admin: which shop made which agreement, for whom, and when it renews. */
+export const crmRentShopRecords = (city, vendorId, q, limit = 50, offset = 0) =>
+  rpc("crm_rent_shop_records", { p_city: city || null, p_vendor: vendorId || null, p_q: q || null, p_limit: limit, p_offset: offset });
 export const crmRentVersions = (id) => rpc("crm_rent_versions", { p_id: id }).then((r) => r ?? []);
 
 /* ── Storage: the stamped PDF ───────────────────────────────────────────────── */

@@ -23,7 +23,7 @@ function PolicyPage({ title, children }) {
           <h1 className="text-4xl font-extrabold tracking-tight mb-2">
             <span className="bg-gradient-to-r from-stone-900 via-rose-900 to-orange-800 bg-clip-text text-transparent">{title}</span>
           </h1>
-          <p className="text-slate-500 text-sm mb-10 font-medium">Last updated: October 2026</p>
+          <p className="text-slate-500 text-sm mb-10 font-medium">Last updated: December 2026</p>
           <div className="prose prose-gray max-w-none space-y-6 text-[15px] leading-relaxed text-gray-600">
             {children}
             <ContactSection />
@@ -66,21 +66,9 @@ export function RefundPolicy() {
       <section>
         <h2 className={H2}>1. MovEazy leads for broker partners</h2>
         <p>
-          A pack of 30 MovEazy leads costs ₹2,000 (or the price shown in the partner app when you buy). Leads are a
-          digital service: the names and numbers of people looking for a flat, delivered in the app.
-        </p>
-        <p className="mt-3">
-          <strong className="text-gray-900">No refunds once paid.</strong> Lead packs are not refundable after payment.
-          The only exceptions are a payment that failed but was still debited, and a payment made twice for the same
-          pack — the failed or extra amount is refunded in full.
-        </p>
-        <p className="mt-3">
-          <strong className="text-gray-900">Cancelling.</strong> You can drop a lead request any time before you pay,
-          at no cost. Once a payment is made, the request can't be cancelled.
-        </p>
-        <p className="mt-3">
           The 10 free leads a partner can ask for once, and leads given to Premium partners, cost nothing upfront, so
-          there is nothing to refund.
+          there is nothing to refund. MovEazy no longer sells lead packs. For a pack bought before 28 December 2026,
+          message us with your registered mobile number and the UPI reference (UTR).
         </p>
       </section>
 
@@ -98,15 +86,7 @@ export function RefundPolicy() {
       </section>
 
       <section>
-        <h2 className={H2}>3. Tenant services</h2>
-        <p>
-          Refunds on the MovEazy Guarantee and Flat Search are set out in <Link to="/terms" className={A}>our Terms</Link>:
-          they are issued when a deal falls through because of verified broker negligence.
-        </p>
-      </section>
-
-      <section>
-        <h2 className={H2}>4. How refunds are paid</h2>
+        <h2 className={H2}>3. How refunds are paid</h2>
         <p>
           Approved refunds go back to the original payment method within 7–14 business days. To ask for one, message
           us with your registered mobile number and the payment ID or UPI reference (UTR).
@@ -132,31 +112,19 @@ export function DeliveryPolicy() {
           Leads appear in the partner app under <strong className="text-gray-900">Leads → MovEazy leads</strong>, with
           each person's name, number and what they're looking for, and you get a notification.
         </p>
-        <ul className="list-disc pl-5 mt-3 space-y-1.5">
-          <li>Your first request is filled instantly.</li>
-          <li>Later requests are filled within 24 hours of the payment being confirmed.</li>
-          <li>
-            Online payments are confirmed the moment they go through. A UPI payment made by scanning our QR is confirmed
-            once our team matches the UPI reference (UTR) you enter.
-          </li>
-        </ul>
       </section>
 
       <section>
         <h2 className={H2}>2. MovEazy Partners Premium</h2>
-        <p>Premium starts as soon as the payment is confirmed, and lasts for the month you paid for.</p>
-      </section>
-
-      <section>
-        <h2 className={H2}>3. Tenant services</h2>
         <p>
-          The MovEazy Guarantee and Flat Search begin once the payment is confirmed; our team reaches out on WhatsApp
-          to get started.
+          Premium starts as soon as the payment is confirmed, and lasts for the period you paid for. Online payments are
+          confirmed the moment they go through. A UPI payment made by scanning our QR is confirmed once our team matches
+          the UPI reference (UTR) you enter.
         </p>
       </section>
 
       <section>
-        <h2 className={H2}>4. If something hasn't arrived</h2>
+        <h2 className={H2}>3. If something hasn't arrived</h2>
         <p>
           If leads or Premium haven't shown up within 24 hours of a confirmed payment, message us with your registered
           mobile number and the payment ID or UTR, and we'll sort it out the same day.

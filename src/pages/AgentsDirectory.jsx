@@ -10,7 +10,6 @@ import {
   BUDGET_OPTIONS,
 } from "../data/agentsDirectory";
 import { fetchDirectoryAgents } from "../lib/directoryAgentsSettings";
-import { FLAT_SEARCH_CTA } from "../config/navLinks";
 import { useAuth } from "../context/AuthContext";
 import { fetchCustomerSearchProfile, isSearchProfileComplete } from "../lib/customerSearchProfile";
 import { requestAgentWhatsAppConnect } from "../lib/agentWhatsAppConnect";
@@ -320,31 +319,6 @@ export default function AgentsDirectory() {
           ) : null}
 
           {/* Lead banner — Zillow-style help CTA */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, ease: EASE }}
-            className="mt-10 rounded-xl border border-sky-200 bg-sky-50 px-5 py-5 sm:flex sm:items-center sm:justify-between sm:gap-6"
-          >
-            <div className="flex gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-200 text-sky-900 text-xl" aria-hidden>
-                📞
-              </div>
-              <div>
-                <div className="font-bold text-sky-950 text-sm sm:text-base">Ready to start your flat search?</div>
-                <p className="mt-1 text-xs sm:text-sm text-sky-900/80 max-w-xl">
-                  MovEazy Flat Search — on-ground shortlisting, neighbourhood fit, and visit scheduling. One-time fee{" "}
-                  <strong>₹1,499</strong> with WhatsApp updates through your search.
-                </p>
-              </div>
-            </div>
-            <Link
-              to={FLAT_SEARCH_CTA.path}
-              className="mt-4 sm:mt-0 inline-flex shrink-0 items-center justify-center rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-sky-800 transition-colors"
-            >
-              {FLAT_SEARCH_CTA.label}
-            </Link>
-          </motion.div>
 
         </div>
       </main>

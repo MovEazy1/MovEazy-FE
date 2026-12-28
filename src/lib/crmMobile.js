@@ -38,14 +38,6 @@ export const PREMIUM_STEPS = [
   { id: "premium", label: "On Premium", hint: "Paid plan running" },
 ];
 
-/** The same for the ₹2,000 lead pack. */
-export const PACK_STEPS = [
-  { id: "never", label: "Never tapped", hint: "Never started buying the lead pack" },
-  { id: "tapped", label: "Tapped, didn't pay", hint: "Started buying, payment not completed" },
-  { id: "utr", label: "UTR waiting check", hint: "Sent a UTR for the lead pack" },
-  { id: "bought", label: "Bought", hint: "Lead pack paid" },
-];
-
 /** Days left on a plan, rounded up; 0 when it has run out. */
 export function daysLeft(until, now = Date.now()) {
   const ms = ts(until) - now;
@@ -68,15 +60,6 @@ export function premiumStep(b) {
   return "never";
 }
 
-/** Where a partner is with the lead pack. */
-export function packStep(b) {
-  const reqs = b?.lead_pack ?? [];
-  if (reqs.some((q) => q.status === "payment_check")) return "utr";
-  if (reqs.some((q) => ["needs_approval", "open", "fulfilled"].includes(q.status))) return "bought";
-  if (reqs.some((q) => q.status === "awaiting_payment")) return "tapped";
-  return "never";
-}
-
 /** The latest Pay tap that came to nothing, for "₹4,999 plan · 2d ago". */
 export function lastUnpaidTap(b) {
   return (b?.premium ?? []).filter((p) => p.status === "started").sort((x, y) => ts(y.created_at) - ts(x.created_at))[0] ?? null;
@@ -89,12 +72,8 @@ export function countSteps(rows, stepOf, steps) {
 }
 
 /** What to send a partner stuck at a step. */
-export function paymentNudge(b, step, pack = false) {
+export function paymentNudge(b, step) {
   const first = String(b?.name || "").trim().split(/\s+/)[0] || "there";
-  if (pack) {
-    if (step === "tapped") return `Hi ${first}, you started buying the MovEazy lead pack but the payment didn't go through. Need any help completing it?`;
-    return `Hi ${first}, want 30 fresh MovEazy tenant leads? The lead pack is in the app under Leads.`;
-  }
   if (step === "tapped") return `Hi ${first}, you were about to take MovEazy Premium but the payment didn't go through. Can I help you complete it?`;
   if (step === "trial") return `Hi ${first}, how is your MovEazy Premium trial going? Happy to help you get the most leads out of it.`;
   return `Hi ${first}, welcome to MovEazy Partners! Premium gets you unlimited tenant leads and flats from other partners — shall I tell you more?`;

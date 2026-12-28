@@ -595,7 +595,6 @@ export default function ListMyFlat() {
                       </div>
                     </div>
                   </div>
-                  <BrokerPlanCard />
                 </>
               )}
 
@@ -1406,40 +1405,5 @@ function PropertyLeadDashboard({ propertyId, listingTitle, leads = [], walletAmo
         Back to summary
       </button>
     </>
-  );
-}
-
-/**
- * Broker upsell — a ₹1,999/mo guaranteed-leads plan. No payment gateway is wired yet,
- * so the CTA registers interest; the team activates and collects payment on confirmation.
- */
-function BrokerPlanCard() {
-  const [requested, setRequested] = useState(false);
-  return (
-    <Card className="!mb-4" >
-      <div className="p-6">
-        <div className="flex items-center justify-between gap-3 mb-1 flex-wrap">
-          <p className="text-[15px] font-extrabold text-gray-900">Guaranteed Leads plan</p>
-          <span className="text-[20px] font-extrabold text-gray-900">₹1,999<span className="text-[12px] font-semibold text-gray-400">/month</span></span>
-        </div>
-        <ul className="text-[13px] text-gray-600 leading-relaxed mb-4 space-y-1.5 mt-2">
-          <li className="flex gap-2"><span style={{ color: "#16a34a" }}>✓</span> <span><span className="font-semibold text-gray-800">100 leads guaranteed</span> every month.</span></li>
-          <li className="flex gap-2"><span style={{ color: "#16a34a" }}>✓</span> <span>If we don't deliver 100 leads, your <span className="font-semibold text-gray-800">full amount is refunded</span>.</span></li>
-          <li className="flex gap-2"><span style={{ color: "#16a34a" }}>✓</span> <span>Priority matching across all your listed properties.</span></li>
-        </ul>
-        {requested ? (
-          <div className="p-3 rounded-xl text-[13px] font-semibold" style={{ background: "#ecfdf5", color: "#065f46", border: "1px solid #a7f3d0" }}>
-            Requested — our team will confirm your Guaranteed Leads plan and set up payment.
-          </div>
-        ) : (
-          <button type="button" onClick={() => setRequested(true)}
-            className="w-full py-3 rounded-xl text-[14px] font-bold text-white"
-            style={{ background: `linear-gradient(135deg,${BRAND_RED},#ef4444)` }}>
-            Get the ₹1,999 Guaranteed Leads plan
-          </button>
-        )}
-        <p className="text-[11px] text-gray-400 mt-2">Billed monthly · cancel anytime · 100-lead guarantee or full refund.</p>
-      </div>
-    </Card>
   );
 }

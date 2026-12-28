@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PREMIUM_STEPS, countSteps, daysLeft, duration, goneQuiet, lastUnpaidTap, moveazyLeadStage, ownLeadStage,
-  packStep, paymentNudge, premiumStep, usageSummary, waitingTotal,
+  paymentNudge, premiumStep, usageSummary, waitingTotal,
 } from "./crmMobile";
 
 const NOW = new Date("2026-10-15T06:00:00Z").getTime();
@@ -21,12 +21,6 @@ describe("which step of paying a partner is on", () => {
     expect(premiumStep({ premium: [{ status: "started", created_at: ago(5) }, { status: "approved", created_at: ago(1) }] })).toBe("never");
     expect(premiumStep({ premium: [] })).toBe("never");
   });
-  it("sorts the lead pack the same way", () => {
-    expect(packStep({ lead_pack: [] })).toBe("never");
-    expect(packStep({ lead_pack: [{ status: "awaiting_payment" }] })).toBe("tapped");
-    expect(packStep({ lead_pack: [{ status: "awaiting_payment" }, { status: "payment_check" }] })).toBe("utr");
-    expect(packStep({ lead_pack: [{ status: "fulfilled" }, { status: "awaiting_payment" }] })).toBe("bought");
-  });
   it("counts partners per step and finds the latest unpaid tap", () => {
     const rows = [{ premium: [] }, { plan_source: "trial" }, { plan_source: "trial" }];
     expect(countSteps(rows, premiumStep, PREMIUM_STEPS)).toEqual({ never: 1, tapped: 0, utr: 0, trial: 2, premium: 0 });
@@ -34,7 +28,7 @@ describe("which step of paying a partner is on", () => {
   });
   it("has a message for each stuck step", () => {
     expect(paymentNudge({ name: "Arjun S" }, "tapped")).toMatch(/^Hi Arjun, you were about to take MovEazy Premium/);
-    expect(paymentNudge({ name: "" }, "tapped", true)).toMatch(/^Hi there, you started buying the MovEazy lead pack/);
+    expect(paymentNudge({ name: "" }, "tapped")).toMatch(/^Hi there, /);
   });
   it("counts days left, rounding up", () => {
     expect(daysLeft(new Date(NOW + 1.2 * 86400000).toISOString(), NOW)).toBe(2);

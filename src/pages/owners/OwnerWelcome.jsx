@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Sparkles, Users, Wrench } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import logo from "../../assets/logo/moveazy-logo-light.png";
+import AgreeLine from "../../components/AgreeLine";
 
 export function GoogleButton({ label = "Continue with Google" }) {
   const { loginWithGoogle } = useAuth();
@@ -56,9 +57,7 @@ export default function OwnerWelcome() {
           </div>
         ))}
         <div style={{ marginTop: 22 }}><GoogleButton /></div>
-        <p className="oz-hint" style={{ textAlign: "center", marginTop: 12 }}>
-          By continuing you agree to MovEazy's <a href="https://www.moveazy.co.in/terms" style={{ color: "var(--em)" }}>terms</a>.
-        </p>
+        <AgreeLine />
       </div>
     </div>
   );

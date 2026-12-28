@@ -24,7 +24,7 @@ import {
 import { ingestBrokerListings, ingestPartnerListings, normalizeBrokerListings, normalizePartnerListings } from "../lib/externalFeeds";
 import { isFirebaseConfigured, db, functions } from "../lib/firebase";
 import { httpsCallable } from "firebase/functions";
-import { doc, onSnapshot, collection, getDocs, orderBy, query } from "firebase/firestore";
+import { doc, onSnapshot, collection, getDocs } from "firebase/firestore";
 import {
   addUserProfileData,
   getAllUsersData,
@@ -335,105 +335,6 @@ function AdminListingDashboardTab({ listings, contactClicks, contactLeads }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function PlanAnalyticsSection({ db, isFirebaseConfigured, isMobile }) {
-  const [clicks, setClicks] = useState(null);
-  const [submissions, setSubmissions] = useState(null);
-  const [recentLeads, setRecentLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) { setLoading(false); return; }
-    async function load() {
-      try {
-        const [clicksSnap, subSnap] = await Promise.all([
-          getDocs(query(collection(db, "planPageEvents"), orderBy("createdAt", "desc"))),
-          getDocs(query(collection(db, "planSubInterest"), orderBy("createdAt", "desc"))),
-        ]);
-        setClicks(clicksSnap.size);
-        setSubmissions(subSnap.size);
-        setRecentLeads(subSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
-    }
-    load();
-  }, [db, isFirebaseConfigured]);
-
-  const conversion = clicks && submissions ? ((submissions / clicks) * 100).toFixed(1) : null;
-
-  return (
-    <div style={{ marginBottom: 32 }}>
-      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>Flat Search Plan — /plan</div>
-      <div style={{ fontSize: 12, color: "#64748b", marginBottom: 16 }}>Tracks "Start My Flat Search" clicks and form submissions.</div>
-      {loading ? <div style={{ fontSize: 13, color: "#94a3b8" }}>Loading…</div> : (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
-            <StatCard value={clicks} label="Button Clicks" />
-            <StatCard value={submissions} label="Form Submissions" color="#16a34a" />
-            <StatCard value={conversion ? `${conversion}%` : "—"} label="Conversion" color="#7c3aed" />
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a", marginBottom: 10 }}>Recent Leads ({recentLeads.length})</div>
-          <AnalyticsTable leads={recentLeads} cols={["Name", "Phone", "Email", "Area", "Status", "Date"]} />
-        </>
-      )}
-    </div>
-  );
-}
-
-function GuaranteeAnalyticsSection({ db, isFirebaseConfigured, isMobile }) {
-  const [clicks, setClicks] = useState(null);
-  const [submissions, setSubmissions] = useState(null);
-  const [recentLeads, setRecentLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) { setLoading(false); return; }
-    async function load() {
-      try {
-        const [clicksSnap, subSnap] = await Promise.all([
-          getDocs(query(collection(db, "guaranteePageEvents"), orderBy("createdAt", "desc"))),
-          getDocs(query(collection(db, "guaranteeSubInterest"), orderBy("createdAt", "desc"))),
-        ]);
-        setClicks(clicksSnap.size);
-        setSubmissions(subSnap.size);
-        setRecentLeads(subSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
-    }
-    load();
-  }, [db, isFirebaseConfigured]);
-
-  const conversion = clicks && submissions ? ((submissions / clicks) * 100).toFixed(1) : null;
-
-  return (
-    <div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>Deposit Guarantee — /guarantee</div>
-      <div style={{ fontSize: 12, color: "#64748b", marginBottom: 16 }}>Tracks "Get Protected Now" / "Enroll" clicks and form submissions.</div>
-      {loading ? <div style={{ fontSize: 13, color: "#94a3b8" }}>Loading…</div> : (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
-            <StatCard value={clicks} label="Button Clicks" />
-            <StatCard value={submissions} label="Form Submissions" color="#16a34a" />
-            <StatCard value={conversion ? `${conversion}%` : "—"} label="Conversion" color="#7c3aed" />
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a", marginBottom: 10 }}>Recent Leads ({recentLeads.length})</div>
-          <AnalyticsTable leads={recentLeads} cols={["Name", "Phone", "Email", "Status", "Date"]} />
-        </>
-      )}
-    </div>
-  );
-}
-
-function PlanAnalyticsSectionWrapper({ db, isFirebaseConfigured, isMobile }) {
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", marginBottom: 20 }}>Page Analytics</div>
-      <PlanAnalyticsSection db={db} isFirebaseConfigured={isFirebaseConfigured} isMobile={isMobile} />
-      <div style={{ borderTop: "1px solid #e2e8f0", marginBottom: 24 }} />
-      <GuaranteeAnalyticsSection db={db} isFirebaseConfigured={isFirebaseConfigured} isMobile={isMobile} />
     </div>
   );
 }
@@ -1188,9 +1089,6 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
-        )}
-        {adminSection === "plan_analytics" && (
-          <PlanAnalyticsSectionWrapper db={db} isFirebaseConfigured={isFirebaseConfigured} isMobile={isMobile} />
         )}
         {adminSection === "listing_dashboard" && (
           <AdminListingDashboardTab listings={listingsState} contactClicks={allContactClicks} contactLeads={allContactLeads} isMobile={isMobile} navigate={navigate} onWithdraw={async (id) => { await withdrawListingBySeller(id); setListingsState(p => p.map(l => l.id === id ? { ...l, marketStatus: "withdrawn" } : l)); }} onRepublish={async (id) => { await republishListingBySeller(id); setListingsState(p => p.map(l => l.id === id ? { ...l, marketStatus: "published" } : l)); }} />

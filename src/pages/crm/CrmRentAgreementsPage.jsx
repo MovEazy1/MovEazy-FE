@@ -1,8 +1,8 @@
 /**
  * CRM → Rent agreements. Requests (city-filtered, by status) with mark-paid,
  * vendor assignment and cancel; upcoming renewals; the local vendors; and the
- * per-city price. "Flats database" is super admin only: every flat the shops wrote
- * an agreement for, with its rent, owner, broker and map link. Super-admin-only actions are gated here and again in Postgres.
+ * per-city price. "Shop records" is super admin only: which shop made which
+ * agreement, for whom, and when it renews. Super-admin-only actions are gated here and again in Postgres.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -14,7 +14,7 @@ import { RentStyles, StatusBadge, Field } from "../../components/rent/rentUi";
 import {
   crmRentList, crmRentDetail, crmRentMarkPaid, crmRentAssignVendor, crmRentCancel,
   crmRentVendors, crmRentVendorSave, crmRentPrices, crmRentSetPrice, crmRentRenewals,
-  crmRentFlats, crmRentVersions, waShareSign, signUrl, fmtINR, fmtDate, ROLE_LABEL,
+  crmRentShopRecords, crmRentVersions, waShareSign, signUrl, fmtINR, fmtDate, ROLE_LABEL,
 } from "../../lib/rentAgreements";
 
 const TABS = ["Requests", "Renewals", "Vendors", "Pricing"];
@@ -32,13 +32,13 @@ export default function CrmRentAgreementsPage() {
       <RentStyles />
       <div className="ra-h">Rent agreements</div>
       <div className="ra-row" style={{ justifyContent: "flex-start", gap: 6, margin: "8px 0 4px", flexWrap: "wrap" }}>
-        {[...TABS, ...(isSuper ? ["Flats database"] : [])].map((t) => <span key={t} className={`ra-chip ${tab === t ? "on" : ""}`} onClick={() => setTab(t)}>{t}</span>)}
+        {[...TABS, ...(isSuper ? ["Shop records"] : [])].map((t) => <span key={t} className={`ra-chip ${tab === t ? "on" : ""}`} onClick={() => setTab(t)}>{t}</span>)}
       </div>
       {tab === "Requests" && <Requests city={city} isSuper={isSuper} />}
       {tab === "Renewals" && <Renewals city={city} />}
       {tab === "Vendors" && <Vendors isSuper={isSuper} />}
       {tab === "Pricing" && <Pricing isSuper={isSuper} />}
-      {tab === "Flats database" && isSuper && <Flats city={city} />}
+      {tab === "Shop records" && isSuper && <ShopRecords city={city} />}
     </div>
   );
 }
@@ -158,40 +158,48 @@ function Detail({ id, isSuper, onBack }) {
   );
 }
 
-/* ── Flats database (super admin) ───────────────────────────────────────────── */
+/* ── Shop records (super admin) ─────────────────────────────────────────────── */
 
 const PAGE = 50;
 
-function Flats({ city }) {
+function ShopRecords({ city }) {
+  const [shops, setShops] = useState([]);
+  const [shop, setShop] = useState("");
   const [q, setQ] = useState("");
   const [find, setFind] = useState("");
   const [got, setGot] = useState(null); // { total, rows }
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { crmRentVendors().then(setShops, () => {}); }, []);
   useEffect(() => { const t = setTimeout(() => setFind(q.trim()), 350); return () => clearTimeout(t); }, [q]);
   useEffect(() => {
     let alive = true;
     setErr(""); setGot(null);
-    crmRentFlats(city, find, PAGE, 0).then((r) => alive && setGot(r), (e) => { if (alive) { setErr(e.message); setGot({ total: 0, rows: [] }); } });
+    crmRentShopRecords(city, shop, find, PAGE, 0).then((r) => alive && setGot(r), (e) => { if (alive) { setErr(e.message); setGot({ total: 0, rows: [] }); } });
     return () => { alive = false; };
-  }, [city, find]);
+  }, [city, shop, find]);
 
   const more = async () => {
     setBusy(true);
-    try { const r = await crmRentFlats(city, find, PAGE, got.rows.length); setGot((g) => ({ total: r.total, rows: [...g.rows, ...r.rows] })); }
+    try { const r = await crmRentShopRecords(city, shop, find, PAGE, got.rows.length); setGot((g) => ({ total: r.total, rows: [...g.rows, ...r.rows] })); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
   return (
     <div>
-      <div className="ra-muted" style={{ margin: "6px 0" }}>Every flat the agreement shops have written an agreement for. Only super admins see this.</div>
-      <input className="ra-input" type="search" aria-label="Search flats" placeholder="Search address, flat type, name, mobile or email" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="ra-row" style={{ gap: 8, margin: "8px 0 0" }}>
+        <select className="ra-select" aria-label="Shop" style={{ flex: "0 1 200px" }} value={shop} onChange={(e) => setShop(e.target.value)}>
+          <option value="">All shops</option>
+          {shops.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        </select>
+        <input className="ra-input" type="search" aria-label="Search agreements" placeholder="Search address, name, mobile or email" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       {err && <div className="ra-err">{err}</div>}
       {got === null ? <div className="ra-muted" style={{ marginTop: 10 }}>Loading…</div> : (
         <>
-          <div className="ra-muted" style={{ marginTop: 10 }}>{got.total} flat{got.total === 1 ? "" : "s"}</div>
-          {got.rows.map((r) => <FlatRow key={r.id} r={r} />)}
+          <div className="ra-muted" style={{ marginTop: 10 }}>{got.total} agreement{got.total === 1 ? "" : "s"}</div>
+          {got.rows.map((r) => <RecordRow key={r.id} r={r} />)}
           {got.rows.length < got.total && <button type="button" className="ra-btn ghost" disabled={busy} onClick={more}>{busy ? "Loading…" : "Show more"}</button>}
         </>
       )}
@@ -199,7 +207,7 @@ function Flats({ city }) {
   );
 }
 
-function FlatRow({ r }) {
+function RecordRow({ r }) {
   const [old, setOld] = useState(null);
   const [err, setErr] = useState("");
   return (
@@ -209,13 +217,12 @@ function FlatRow({ r }) {
         <StatusBadge status={r.status} />
       </div>
       <div className="ra-muted" style={{ margin: "4px 0 6px" }}>
-        {fmtINR(r.rent)}/mo · deposit {fmtINR(r.deposit)} · {fmtDate(r.start_date)} → {fmtDate(r.renewal_date)} · {r.shop || "Shop"}, {fmtDate(r.created_at)}
+        Made by <b>{r.shop || "a shop"}</b>, {fmtDate(r.created_at)} · {fmtINR(r.rent)}/mo · deposit {fmtINR(r.deposit)} · from {fmtDate(r.start_date)} · {r.renewed ? "renewed" : `renews ${fmtDate(r.renewal_date)}`}
       </div>
       {["owner", "broker", "tenant"].map((role) => (r.parties || []).find((p) => p.role === role)).filter(Boolean).map((p) => (
         <Row key={p.role} k={ROLE_LABEL[p.role]} v={[p.name, p.mobile, p.email].filter(Boolean).join(" · ") || "—"} />
       ))}
       <div className="ra-row" style={{ justifyContent: "flex-start", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-        {r.map_url && <a className="ra-btn ghost" href={r.map_url} target="_blank" rel="noreferrer">{r.map_pinned ? "Exact pin on Google Maps" : "Find on Google Maps"}</a>}
         {r.version > 1 && !old && <button type="button" className="ra-btn ghost" onClick={() => crmRentVersions(r.id).then(setOld, (e) => setErr(e.message))}>Older versions ({r.version - 1})</button>}
       </div>
       {err && <div className="ra-err">{err}</div>}

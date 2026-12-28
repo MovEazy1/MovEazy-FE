@@ -13,6 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 import { formatForDisplay, normalizeIndianMobile } from "../../lib/mobile";
 import { startPartnerSignup, startReferralJoin } from "../../lib/partnerSignup";
 import { WhatsAppIcon } from "./partnerUi";
+import AgreeLine from "../../components/AgreeLine";
 
 const GoogleG = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden style={{ background: "#fff", borderRadius: 999, padding: 1, flex: "none" }}>
@@ -107,10 +108,7 @@ export default function BecomePartnerSheet({ open, onClose, referral = false }) 
             <GoogleG /> {busy ? "Opening Google…" : "Verify & continue with Google"}
           </button>
         )}
-        <p className="bp-terms">
-          {referral ? "Opens WhatsApp with your message to MovEazy. " : "Next you’ll sign in with Google. "}
-          By continuing you agree to MovEazy’s <a href="https://www.moveazy.co.in/terms" target="_blank" rel="noreferrer">terms</a>.
-        </p>
+        <AgreeLine className="bp-terms" />
       </form>
     </div>
   );

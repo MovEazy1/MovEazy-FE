@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Building2, IndianRupee, Users } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import logo from "../../assets/logo/moveazy-logo-light.png";
+import AgreeLine from "../../components/AgreeLine";
 
 export function GoogleButton({ label = "Continue with Google" }) {
   const { loginWithGoogle } = useAuth();
@@ -59,9 +60,7 @@ export default function PartnerWelcome() {
           </div>
         ))}
         <div style={{ marginTop: 24 }}><GoogleButton /></div>
-        <p className="pz-hint" style={{ textAlign: "center", marginTop: 12 }}>
-          By continuing you agree to MovEazy's <a href="https://www.moveazy.co.in/terms" style={{ color: "var(--g)" }}>terms</a>.
-        </p>
+        <AgreeLine />
       </div>
     </div>
   );

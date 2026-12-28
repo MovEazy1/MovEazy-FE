@@ -97,7 +97,7 @@ export default function ServicesCTA() {
             {/* Buttons — spring stagger */}
             <div className="mt-10 flex flex-wrap justify-center gap-4">
               {[
-                { label: "Find My Home", path: "/plan", primary: true },
+                { label: "Find My Home", path: "/find", primary: true },
                 { label: "Explore listings", path: "/new-listings", primary: false },
               ].map(({ label, path, primary }, i) => (
                 <motion.button

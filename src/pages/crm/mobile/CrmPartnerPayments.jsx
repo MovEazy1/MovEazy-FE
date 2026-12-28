@@ -1,22 +1,21 @@
 /**
  * CRM → Partner payments (the phone's Payments tab): every partner who signed
  * up, by how far they got with paying — never tapped Pay, tapped and didn't
- * pay, UTR waiting, on trial, on Premium — and the same for the ₹2,000 lead
- * pack. Call or WhatsApp whoever is stuck; approve or reject a Premium UTR
+ * pay, UTR waiting, on trial, on Premium. Call or WhatsApp whoever is stuck; approve or reject a Premium UTR
  * here (partners.manage, as on Brokers). ?step= opens one step.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCityFilter } from "../crmCityFilter";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useCrm } from "../CrmShell";
 import { C, Empty, Loading, Toast, inr, relTime, shortDate } from "../crmUi";
 import { SCOPES } from "../../../lib/adminScopes";
 import { friendlyError } from "../../../lib/partners";
 import { crmDecidePremiumPayment } from "../../../lib/partnerPlans";
 import {
-  PACK_STEPS, PREMIUM_STEPS, countSteps, daysLeft, fetchPaymentsFlow, lastUnpaidTap, packStep, paymentNudge, premiumStep,
+  PREMIUM_STEPS, countSteps, daysLeft, fetchPaymentsFlow, lastUnpaidTap, paymentNudge, premiumStep,
 } from "../../../lib/crmMobile";
-import { ContactButtons, Segment, updatedAt } from "./phoneUi";
+import { ContactButtons, updatedAt } from "./phoneUi";
 
 const PLAN_NAME = { trial_1m: "1 month", pro_5m: "5 months", pro_12m: "12 months" };
 const planName = (id) => PLAN_NAME[id] || String(id || "").replace(/_/g, " ");
@@ -29,9 +28,8 @@ export default function CrmPartnerPayments() {
   const [at, setAt] = useState(null);
   const [busy, setBusy] = useState("");
   const [toast, setToast] = useState(null);
-  const kind = params.get("kind") === "pack" ? "pack" : "premium";
-  const steps = kind === "pack" ? PACK_STEPS : PREMIUM_STEPS;
-  const stepOf = kind === "pack" ? packStep : premiumStep;
+  const steps = PREMIUM_STEPS;
+  const stepOf = premiumStep;
   const step = steps.some((s) => s.id === params.get("step")) ? params.get("step") : "all";
   const canDecide = access.has(SCOPES.PARTNERS_MANAGE);
 
@@ -85,9 +83,6 @@ export default function CrmPartnerPayments() {
 
   return (
     <div className="crm-ph-page" style={{ gap: 12 }}>
-      <Segment value={kind} onChange={(k) => setQ({ kind: k === "pack" ? "pack" : "", step: "" })}
-        options={[["premium", "Premium plans"], ["pack", "₹2,000 lead pack"]]} />
-
       <div className="crm-ph-chips">
         <button type="button" className={step === "all" ? "crm-ph-chip crm-ph-chip--on" : "crm-ph-chip"} onClick={() => setQ({ step: "" })}>
           All <b>{rows.length}</b>
@@ -100,7 +95,7 @@ export default function CrmPartnerPayments() {
         ))}
       </div>
       <p className="crm-ph-note">
-        {step === "all" ? `Every partner who signed up, by where they are with ${kind === "pack" ? "the lead pack" : "paying for Premium"}.`
+        {step === "all" ? `Every partner who signed up, by where they are with paying for Premium.`
           : steps.find((s) => s.id === step)?.hint}
         {at ? ` · ${updatedAt(at)}` : ""}
       </p>
@@ -130,10 +125,8 @@ export default function CrmPartnerPayments() {
           {shown.map((b) => {
             const st = stepOf(b);
             const label = steps.find((s) => s.id === st)?.label;
-            const tap = kind === "premium" ? lastUnpaidTap(b) : (b.lead_pack ?? []).find((q) => q.status === "awaiting_payment");
-            const utrs = kind === "premium"
-              ? (b.premium ?? []).filter((p) => p.status === "payment_check")
-              : (b.lead_pack ?? []).filter((q) => q.status === "payment_check");
+            const tap = lastUnpaidTap(b);
+            const utrs = (b.premium ?? []).filter((p) => p.status === "payment_check");
             const left = b.plan_until ? daysLeft(b.plan_until) : 0;
             return (
               <div key={b.user_id} className="crm-ph-card">
@@ -154,7 +147,7 @@ export default function CrmPartnerPayments() {
                 )}
                 {st === "tapped" && tap && (
                   <div className="crm-ph-meta">
-                    Tapped Pay {kind === "premium" ? `for the ${planName(tap.plan_id)} plan` : "for the lead pack"}
+                    Tapped Pay for the {planName(tap.plan_id)} plan
                     {tap.amount ? ` (${inr(tap.amount)})` : ""} · {relTime(tap.created_at)}
                   </div>
                 )}
@@ -163,26 +156,24 @@ export default function CrmPartnerPayments() {
                     <div className="crm-ph-meta">
                       {inr(u.amount)} · UTR <b className="crm-num">{u.utr || "—"}</b> · {relTime(u.paid_at || u.created_at)}
                     </div>
-                    {kind === "premium" && canDecide ? (
+                    {canDecide ? (
                       <div style={{ display: "flex", gap: 8 }}>
                         <button type="button" className="crm-btn crm-btn--primary" style={{ flex: 1, justifyContent: "center" }}
                           disabled={busy === u.id} onClick={() => decide(b, u, true)}>Approve</button>
                         <button type="button" className="crm-btn crm-btn--danger" style={{ flex: 1, justifyContent: "center" }}
                           disabled={busy === u.id} onClick={() => decide(b, u, false)}>Reject</button>
                       </div>
-                    ) : kind === "pack" && canDecide ? (
-                      <Link to="/crm/lead-requests" className="crm-btn" style={{ justifyContent: "center", textDecoration: "none" }}>Check it in Lead requests</Link>
                     ) : (
                       <span className="crm-ph-note">Someone with partner access approves this.</span>
                     )}
                   </div>
                 ))}
-                {kind === "premium" && st === "premium" && (b.premium ?? []).some((p) => ["approved", "paid"].includes(p.status)) && (
+                {st === "premium" && (b.premium ?? []).some((p) => ["approved", "paid"].includes(p.status)) && (
                   <div className="crm-ph-meta">
                     Paid {inr((b.premium ?? []).find((p) => ["approved", "paid"].includes(p.status)).amount)}
                   </div>
                 )}
-                <ContactButtons phone={b.phone} label={b.name} text={paymentNudge(b, st, kind === "pack")} />
+                <ContactButtons phone={b.phone} label={b.name} text={paymentNudge(b, st)} />
               </div>
             );
           })}

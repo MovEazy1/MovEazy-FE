@@ -1,6 +1,7 @@
 /**
  * Razorpay → us, when a partner's payment link is paid: a plan (partner-pay.js)
- * or a 30-lead pack (lead-pay.js, notes.product "partner_leads").
+ * or an old 30-lead pack (ended 2026-12-28; a link already sent can still be paid,
+ * and its leads are given).
  *
  * Set up in Razorpay Dashboard → Settings → Webhooks:
  *   URL      https://www.moveazy.co.in/api/razorpay-webhook

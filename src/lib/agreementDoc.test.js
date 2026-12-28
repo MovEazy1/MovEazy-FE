@@ -21,7 +21,7 @@ const saved = (f) => {
   const p = toShopPayload(f);
   return {
     id: "a1", source: "shop", status: "completed", city: p.city, rent: Number(p.rent), deposit: Number(p.deposit), start_date: p.start_date,
-    duration_months: Number(p.duration_months), renewal_date: "2027-07-12", details: p.details, tenant_aadhaar: "1234 5678 9012", map_url: "https://x", map_pinned: false,
+    duration_months: Number(p.duration_months), renewal_date: "2027-07-12", details: p.details, tenant_aadhaar: "1234 5678 9012",
     owner_name: p.owner.name, tenant_name: p.tenant.name,
     parties: [{ role: "owner", ...p.owner }, { role: "tenant", ...p.tenant }],
   };
@@ -76,8 +76,8 @@ describe("the form", () => {
   });
   it("catches what can't be right", () => {
     const f = filled();
-    const e = checkShopForm({ ...f, pincode: "56", map_link: "https://evil.in", owner: { ...f.owner, name: "राम", email: "x@" }, tenant: { ...f.tenant, aadhaar: "123" }, broker: { ...f.broker, mobile: "12" } });
-    expect(Object.keys(e).sort()).toEqual(["broker.mobile", "map_link", "owner.email", "owner.name", "pincode", "tenant.aadhaar"]);
+    const e = checkShopForm({ ...f, pincode: "56", owner: { ...f.owner, name: "राम", email: "x@" }, tenant: { ...f.tenant, aadhaar: "123" }, broker: { ...f.broker, mobile: "12" } });
+    expect(Object.keys(e).sort()).toEqual(["broker.mobile", "owner.email", "owner.name", "pincode", "tenant.aadhaar"]);
   });
   it("accepts a number the number lock is hiding", () => {
     const f = filled();

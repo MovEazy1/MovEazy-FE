@@ -17,6 +17,7 @@ import {
   requestRentAgreement, fetchMyAgreements, renewAgreement, getCurrentLatLng,
   signedDocUrl, signUrl, fmtINR, fmtDate, claimShared, tokenFromHash,
 } from "../../lib/rentAgreements";
+import AgreeLine from "../AgreeLine";
 
 /**
  * Arrived from a shop's shared agreement (/rent#t=<token>): the token leaves the
@@ -64,6 +65,7 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
         <div className="ra-h">{title}</div>
         <div className="ra-sub">{shared ? "Sign in to keep this agreement in your app." : "Sign in to request a rent agreement and see your agreements."}</div>
         <button className="ra-btn primary" onClick={loginWithGoogle}>Sign in with Google</button>
+        <AgreeLine style={{ textAlign: "left" }} />
       </div>
     );
   }

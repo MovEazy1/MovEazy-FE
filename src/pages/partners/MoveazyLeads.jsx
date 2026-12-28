@@ -5,7 +5,7 @@
  *                       want. WhatsApp and Call are logged against the lead
  *                       (the CRM sees who reached out); status as they work it,
  *                       Closed with the month's rent and how the deal went.
- *   Get leads           10 free (once) · 30 for ₹2,000 (UPI QR, then the UTR) ·
+ *   Get leads           10 free (once) ·
  *                       Premium: unlimited, 10 a request, pay only on closures.
  *   Who's looking       totals only — BHK × area, move-in, budget. Never a name
  *                       or a number until MovEazy assigns them.
@@ -13,20 +13,19 @@
  * Rules and amounts live in MovEazy-BE/supabase/partner_moveazy_leads.sql.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Building2, CalendarClock, Copy, Crown, Gift, IndianRupee, MapPin, Phone, Plus, Sparkles, Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Building2, CalendarClock, Copy, Crown, Gift, IndianRupee, MapPin, Phone, Plus, Sparkles } from "lucide-react";
 import { usePartner } from "./PartnerApp";
 import { Chip, Empty, Loading, Sheet, WhatsAppIcon, toast } from "./partnerUi";
-import UpiPay from "./UpiPay";
 import { LeadFlatsViewed, LeadFollowUp } from "./LeadViews";
 import { fetchPartnerLeadViews } from "../../lib/tenantViews";
 import { freeLeadsTopup } from "../../lib/partnerTenants";
 import { friendlyError, pp, waLink } from "../../lib/partners";
 import { goContact } from "../../lib/numberLock";
 import {
-  ASSIGNED_STATUS, BUDGET_BANDS, MOVEAZY_DESK, PACKS, REQUEST_STATUS, cleanUtr, closureDue, fetchLeadStats,
-  fetchMyAssignedLeads, fetchMyLeadRequests, isUtr, leadNeedLine, logReachOut, moreLeadsMessage, moveInRows,
-  onlinePaymentReady, requestLeads, startLeadPayment, topSets, updateAssignedLead,
+  ASSIGNED_STATUS, BUDGET_BANDS, MOVEAZY_DESK, PACKS, REQUEST_STATUS, closureDue, fetchLeadStats,
+  fetchMyAssignedLeads, fetchMyLeadRequests, leadNeedLine, logReachOut, moreLeadsMessage, moveInRows,
+  requestLeads, topSets, updateAssignedLead,
 } from "../../lib/partnerLeads";
 
 const BHKS = ["1 RK", "1 BHK", "2 BHK", "3 BHK", "Room in Preoccupied flat"];
@@ -164,37 +163,14 @@ function RequestSheet({ pack, stats, myAreas, me, onDone, onCancel }) {
   const [bhk, setBhk] = useState([]);
   const [bmin, setBmin] = useState("");
   const [bmax, setBmax] = useState("");
-  const [step, setStep] = useState("prefs");
-  const [utr, setUtr] = useState("");
   const [busy, setBusy] = useState(false);
-  const price = stats?.pack_price ?? 2000;
-  const upi = stats?.upi_id || "";
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const prefs = () => ({ areas, flat_types: bhk, budget_min: bmin || null, budget_max: bmax || null });
 
-  // Razorpay when it's set up; otherwise (or if it fails to start) the UPI QR and UTR.
-  const toPayment = async () => {
-    setBusy(true);
-    try {
-      if (await onlinePaymentReady()) {
-        const r = await requestLeads("paid30", prefs(), "", true);
-        const url = await startLeadPayment(r.id);
-        if (url) { window.location.href = url; return; }
-      }
-    } catch (e) {
-      toast(friendlyError(e), "error");
-      setBusy(false);
-      return;
-    }
-    setBusy(false);
-    setStep("pay");
-  };
-
   const submit = async () => {
-    if (pack === "paid30" && !isUtr(utr)) { toast("Enter the UTR / reference number from your payment app", "error"); return; }
     setBusy(true);
     try {
-      const r = await requestLeads(pack, prefs(), pack === "paid30" ? cleanUtr(utr) : "");
+      const r = await requestLeads(pack, prefs());
       if (r?.status === "needs_approval") {
         const a = stats?.allowance ?? {};
         window.open(waLink(MOVEAZY_DESK, moreLeadsMessage(me?.name, a.premium_given, a.premium_closed)), "_blank", "noopener");
@@ -208,7 +184,7 @@ function RequestSheet({ pack, stats, myAreas, me, onDone, onCancel }) {
         // A first request is filled on the spot (partner_moveazy_leads.sql).
         toast(`${r.assigned} lead${r.assigned === 1 ? " is" : "s are"} yours — names and numbers are below`);
       } else {
-        toast(pack === "paid30" ? "Got it — we'll check the payment and assign your leads" : "Request sent — MovEazy is picking your leads");
+        toast("Request sent — MovEazy is picking your leads");
       }
       onDone();
     } catch (e) {
@@ -218,7 +194,7 @@ function RequestSheet({ pack, stats, myAreas, me, onDone, onCancel }) {
   };
 
   return (
-    <Sheet title={pack === "premium" ? "Request MovEazy leads" : `${PACKS[pack].title}${pack === "paid30" ? ` · ${inr(price)}` : " · free"}`} onClose={onCancel}>
+    <Sheet title={pack === "premium" ? "Request MovEazy leads" : `${PACKS[pack].title} · free`} onClose={onCancel}>
       <div className="pz-pad">
         {pack === "free10" ? (
           <>
@@ -234,7 +210,7 @@ function RequestSheet({ pack, stats, myAreas, me, onDone, onCancel }) {
               <Gift size={16} /> {busy ? "Matching…" : "Get my free leads"}
             </button>
           </>
-        ) : step === "prefs" ? (
+        ) : (
           <>
             <p className="pz-hint" style={{ margin: "0 0 12px" }}>What kind of tenants do you want? MovEazy picks leads that fit.</p>
             <div className="pz-field">
@@ -262,17 +238,7 @@ function RequestSheet({ pack, stats, myAreas, me, onDone, onCancel }) {
                 before the next set.
               </p>
             )}
-            {pack === "paid30" ? (
-              <button type="button" className="pz-btn pz-btn--primary pz-btn--block" onClick={toPayment} disabled={busy}>{busy ? "Opening payment…" : `Next: pay ${inr(price)}`}</button>
-            ) : (
-              <button type="button" className="pz-btn pz-btn--primary pz-btn--block" onClick={submit} disabled={busy}>{busy ? "Sending…" : `Ask for ${PACKS[pack].count} leads`}</button>
-            )}
-          </>
-        ) : (
-          <>
-            <UpiPay upi={upi} amount={price} note="30 MovEazy leads" utr={utr} setUtr={setUtr} busy={busy}
-              onSubmit={submit} onBack={() => setStep("prefs")} payingFor={`30 MovEazy leads (${inr(price)})`}
-              who={{ name: me?.partner?.name ?? me?.name, phone: me?.partner?.phone ?? me?.phone }} />
+            <button type="button" className="pz-btn pz-btn--primary pz-btn--block" onClick={submit} disabled={busy}>{busy ? "Sending…" : `Ask for ${PACKS[pack].count} leads`}</button>
           </>
         )}
       </div>
@@ -296,14 +262,6 @@ export default function MoveazyLeads({ me: meProp = null, onAssigned = null }) {
   const [closing, setClosing] = useState(null);
   const [allSets, setAllSets] = useState(false);
   const myAreas = useMemo(() => me?.partner?.operational_areas ?? [], [me]);
-  const [params, setParams] = useSearchParams();
-
-  // Back from Razorpay: its webhook opens the request; say so and tidy the URL.
-  useEffect(() => {
-    if (params.get("paid") !== "1") return;
-    toast("Payment received — MovEazy is picking your 30 leads");
-    setParams({ tab: "moveazy" }, { replace: true });
-  }, [params, setParams]);
 
   const load = useCallback(() => {
     fetchLeadStats().then(setStats, (e) => setErr(friendlyError(e, "Couldn't load MovEazy leads.")));
@@ -427,7 +385,6 @@ export default function MoveazyLeads({ me: meProp = null, onAssigned = null }) {
               </div>
             </div>
           ) : packCard("free10", <Gift size={18} />, "free", "Get", "Already used")}
-          {packCard("paid30", <Wallet size={18} />, inr(stats.pack_price), "Buy", "")}
           <Link to={pp("/premium")} className="pz-card" style={{ display: "flex", gap: 12, alignItems: "center", padding: 14, marginBottom: 10, color: "inherit", textDecoration: "none" }}>
             <span className="pz-avatar" style={{ background: "var(--noir)", color: "#D4A437" }}><Crown size={18} /></span>
             <span style={{ flex: 1 }}><strong style={{ display: "block" }}>Unlimited with Premium</strong>

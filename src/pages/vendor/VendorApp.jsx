@@ -27,6 +27,7 @@ import {
   uploadStampedPdf, vendorRecordUpload, vendorFlag, signedDocUrl, waShareSign, signUrl, fmtINR, fmtDate, ROLE_LABEL,
 } from "../../lib/rentAgreements";
 import logo from "../../assets/logo/moveazy-logo-mint-light.png";
+import AgreeLine from "../../components/AgreeLine";
 
 const TABS = [
   { key: "created", label: "Pending", empty: "No pending agreements. Ones you make wait here until you send them." },
@@ -63,6 +64,7 @@ export default function VendorApp() {
       <h1 className="ra-h">Rent agreements for your shop</h1>
       <div className="ra-sub">Sign in with your registered Google account.</div>
       <button type="button" className="ra-btn primary vd-big" onClick={() => loginWithGoogle()}>Sign in with Google</button>
+      <AgreeLine />
     </Shell>
   );
   if (vendor === undefined) return (
@@ -346,7 +348,7 @@ function Shell({ children, name, onOut }) {
         {onOut && <button type="button" className="vd-link" onClick={() => onOut()}>Sign out</button>}
       </header>
       <main className="vd-in">{children}</main>
-      <footer className="vd-foot"><a href="https://www.moveazy.co.in/terms#rent-agreements" target="_blank" rel="noreferrer">Terms</a> · <a href="https://www.moveazy.co.in/privacy#rent-agreements" target="_blank" rel="noreferrer">Privacy</a></footer>
+      <footer className="vd-foot"><a href="https://www.moveazy.co.in/terms#rent-agreements" target="_blank" rel="noreferrer">Terms &amp; Privacy</a></footer>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { BadgeCheck, CalendarCheck, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { TN_CSS, TenantCard } from "./tenantUi";
 import logoOnLight from "../../assets/logo/moveazy-logo-mint-light.png";
+import AgreeLine from "../../components/AgreeLine";
 
 export default function TenantSignIn() {
   const { loginWithGoogle } = useAuth();
@@ -43,7 +44,7 @@ export default function TenantSignIn() {
           {busy ? "Opening Google…" : "Continue with Google"}
         </button>
         {err && <p className="tn-in-err" role="alert">{err}</p>}
-        <p className="tn-in-terms">By continuing you agree to MovEazy’s <a href="https://www.moveazy.co.in/terms">terms</a>.</p>
+        <AgreeLine className="tn-in-terms" />
       </div>
     </div>
   );
