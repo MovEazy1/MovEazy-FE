@@ -227,7 +227,7 @@ function RequestForm({ role, city, onCancel, onDone, busy, setBusy, prefill = nu
         <Field label="Mobile">{I(f.tenant.mobile, (v) => setIn("tenant", { mobile: v }), { inputMode: "tel" })}</Field>
         <Field label="Email (to sign)">{I(f.tenant.email, (v) => setIn("tenant", { email: v }), { type: "email" })}</Field>
       </div>
-      <Field label="Aadhaar number (kept private — only the vendor sees it)">
+      <Field label="Aadhaar number (optional)">
         {I(f.tenant.aadhaar, (v) => setIn("tenant", { aadhaar: v }), { inputMode: "numeric", placeholder: "XXXX XXXX XXXX" })}
       </Field>
       <div className="ra-sec" style={{ fontSize: 12 }}>Occupants</div>
