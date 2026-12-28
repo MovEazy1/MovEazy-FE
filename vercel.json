@@ -35,6 +35,14 @@
       "destination": "/api/p?listingId=:listingId"
     },
     {
+      "source": "/rent",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/rent/:path*",
+      "destination": "/app.html"
+    },
+    {
       "source": "/agreement",
       "destination": "/api/share?kind=agreement"
     },
