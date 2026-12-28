@@ -77,7 +77,7 @@ export default function EditSharing() {
         <span className="pz-label">Who can close it</span>
         <ShareMediums value={share} onChange={setShare} groups={groups ?? []} />
         <div className="pz-section" style={{ marginTop: 12 }}>
-          <h2>Private contacts <span className="pz-hint">only you and MovEazy</span></h2>
+          <h2>Private contacts</h2>
           {[["owner", "Owner"], ["tenant", "Current tenant"]].map(([k, label]) => (
             <div key={k} className="pz-row" style={{ marginBottom: 10 }}>
               <input className="pz-input" placeholder={`${label} name`} value={c[`${k}Name`]} onChange={(e) => setC({ ...c, [`${k}Name`]: e.target.value })} />

@@ -172,7 +172,6 @@ export default function AddFlat() {
           <h2 className="sx-h2">Current Status</h2>
           <Seg pill label="Current status" value={f.occupancy} onChange={(v) => set({ occupancy: v })}
             options={[{ value: "available", label: "Available" }, { value: "occupied", label: "Occupied" }]} />
-          {occupied && <p className="sx-hint" style={{ marginTop: 8 }}>Recorded for your list only — it isn&apos;t shown to tenants until you mark it available.</p>}
           <div className="sx-btn-bar">
             <button type="button" className="sx-btn" onClick={toStep2} disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
           </div>

@@ -55,7 +55,7 @@ function useBestLead(inventory) {
 
 /** A listing as a broker sees it in the app. */
 const asCard = (l, share) => ({
-  ...l, source: "broker", status: "published", on_platform: true, group_ids: [], lister_name: "Verified partner",
+  ...l, source: "broker", status: "published", on_platform: true, group_ids: [], lister_name: "A partner",
   lister_phone: "", lister_agency: "MovEazy partner", brokerage_pct: share,
 });
 
@@ -258,7 +258,7 @@ function ContactsScreen({ listing, share }) {
             <span className="pz-avatar" style={{ background: "#DCFCE7", color: "#166534" }}><Building2 size={16} /></span>
             <span style={{ flex: 1 }}>
               <strong style={{ display: "block" }}>Owner contact</strong>
-              <span className="pz-meta"><BadgeCheck size={13} style={{ verticalAlign: -2 }} /> Verified by MovEazy</span>
+              <span className="pz-meta">From MovEazy</span>
             </span>
             <span className="pz-pill pz-pill--solid">Premium</span>
           </div>
@@ -349,7 +349,7 @@ export default function PartnerLanding() {
   const cta = referred ? "Join now" : "Become Partner";
   const signup = useMemo(() => ({ label: cta, start: () => setJoining(true) }), [cta]);
 
-  const stats = [[s.statBrokers, "Brokers"], [s.statProperties, "Verified properties"], [s.statRating, "Rating"]];
+  const stats = [[s.statBrokers, "Brokers"], [s.statProperties, "Properties"], [s.statRating, "Rating"]];
 
   return (
     <SignupProvider value={signup}>
@@ -362,7 +362,7 @@ export default function PartnerLanding() {
         <div className="lp-wrap">
           <div>
             <h1 className="lp-h1">More Properties.<br />More Clients.<br /><span className="hl">More Earnings.</span></h1>
-            <ul className="lp-checks"><li>Verified inventory</li><li>AI matching</li><li>Broker network</li></ul>
+            <ul className="lp-checks"><li>MovEazy inventory</li><li>AI matching</li><li>Broker network</li></ul>
             <div className="lp-ctas">
               <SignupButton />
               <a href="#earnings" className="lp-btn lp-btn--ghost" style={{ color: "#fff" }}>My earnings</a>
@@ -371,7 +371,7 @@ export default function PartnerLanding() {
           </div>
           <div className="lp-phone-stage">
             <PhoneFrame><InventoryScreen listings={photos.slice(0, 2)} share={s.propertyShare} /></PhoneFrame>
-            <div className="lp-chip" style={{ top: 70, right: -6 }}><span className="ic"><BadgeCheck size={18} /></span><span><b>{s.statProperties}</b>Verified properties</span></div>
+            <div className="lp-chip" style={{ top: 70, right: -6 }}><span className="ic"><BadgeCheck size={18} /></span><span><b>{s.statProperties}</b>Properties</span></div>
             <div className="lp-chip" style={{ top: 280, left: -24 }}><span className="ic"><Sparkles size={18} /></span><span><b>AI</b>Tenant matching</span></div>
             <div className="lp-chip" style={{ bottom: 80, right: -14 }}><span className="ic"><IndianRupee size={18} /></span><span><b>{s.propertyShare}%</b>Brokerage</span></div>
           </div>
@@ -432,11 +432,11 @@ export default function PartnerLanding() {
         </div>
       </section>
 
-      <LandingFooter product="Partners" blurb="Verified inventory, AI matching and a broker network for Bengaluru's rental brokers."
+      <LandingFooter product="Partners" blurb="MovEazy inventory, AI matching and a broker network for Bengaluru's rental brokers."
         links={[["#app", "The app"], ["#qr", "Your QR"], ["#matching", "AI matching"], ["#earnings", "Earnings"], ["#faq", "FAQs"]]}
         other={["https://owners.moveazy.co.in/", "For owners"]} />
 
-      <StickyCta title="MovEazy Partners" sub="Verified inventory · AI matching" ctaClass="lp-btn lp-btn--gold" />
+      <StickyCta title="MovEazy Partners" sub="MovEazy inventory · AI matching" ctaClass="lp-btn lp-btn--gold" />
       <BecomePartnerSheet open={joining} onClose={() => setJoining(false)} referral={referred} />
     </div>
     </SignupProvider>

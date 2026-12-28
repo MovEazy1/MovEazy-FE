@@ -42,8 +42,7 @@ function RatingCard({ tenant }) {
       <Stars value={stars} onChange={setStars} size={28} />
       <textarea className="oz-textarea" rows={2} style={{ marginTop: 10 }} value={comment} onChange={(e) => setComment(e.target.value)}
         placeholder="Pays on time, keeps the flat clean, easy to reach…" aria-label="Rating comment" />
-      <div className="oz-between" style={{ marginTop: 8 }}>
-        <span className="oz-hint">Private — only you and MovEazy see this.</span>
+      <div className="oz-row" style={{ marginTop: 8, justifyContent: "flex-end" }}>
         <button type="button" className="oz-btn oz-btn--primary oz-btn--sm" onClick={save} disabled={saving || !dirty}>{saving ? "Saving…" : "Save"}</button>
       </div>
     </div>

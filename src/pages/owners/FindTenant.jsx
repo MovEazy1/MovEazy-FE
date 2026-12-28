@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CalendarClock, Check, Circle, Clock, ExternalLink, Info, Phone, Share2, Users } from "lucide-react";
+import { CalendarClock, Check, Circle, Clock, ExternalLink, Phone, Share2, Users } from "lucide-react";
 import { useOwner } from "./OwnerApp";
 import { Avatar, Chip, Confirm, Empty, Loading, Pill, Switch, TopBar, WhatsAppIcon, toast } from "./ownerUi";
 import {
@@ -327,10 +327,6 @@ export default function FindTenant() {
           })}
         </div>
 
-        <p className="oz-hint oz-row" style={{ gap: 6, alignItems: "flex-start" }}>
-          <Info size={14} style={{ flex: "none", marginTop: 2 }} />
-          Renters' numbers stay with MovEazy — we screen them and confirm visits, so you're never cold-called.
-        </p>
       </div>
       {confirm && (
         <Confirm title="Take it off MovEazy?" busy={busy} confirmLabel="Take it off" onClose={() => setConfirm(false)}

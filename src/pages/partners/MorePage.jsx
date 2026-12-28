@@ -33,7 +33,7 @@ function EditProfile({ partner, onClose, onSaved }) {
           <input id="ep-n" className="pz-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="pz-field"><label className="pz-label" htmlFor="ep-a">Agency <span className="pz-hint">(optional)</span></label>
           <input id="ep-a" className="pz-input" value={agency} onChange={(e) => setAgency(e.target.value)} placeholder="Individual broker" /></div>
-        <p className="pz-hint">Your mobile number is the one on your MovEazy account. Brokers you share with see your name, agency and number.</p>
+        <p className="pz-hint">Your mobile number is the one on your MovEazy account.</p>
         <button type="submit" className="pz-btn pz-btn--primary pz-btn--block" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
       </form>
     </Sheet>

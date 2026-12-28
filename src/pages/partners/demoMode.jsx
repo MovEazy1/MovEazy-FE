@@ -141,7 +141,7 @@ export function demoHomesFor(lead, photoPool = [], seed = 0, count = 12) {
 export const EXPLAIN = {
   whatsapp: ["WhatsApp the lister", "Sends the listing broker a ready message asking if the flat is still available and for its exact location. One tap, nothing to type."],
   details: ["Full details & owner contact", "Opens the exact address, the map pin, every photo and the owner or point-of-contact number, so you can close the deal yourself."],
-  moveazy: ["1000+ MovEazy listings", "MovEazy's own inventory, verified and updated daily, with owner contacts. You keep your share of the brokerage on every one you close."],
+  moveazy: ["1000+ MovEazy listings", "MovEazy's own inventory, updated daily, with owner contacts. You keep your share of the brokerage on every one you close."],
   broker: ["The broker network", "300+ listings other partner brokers share with everyone, with the brokerage they offer shown upfront."],
   group: ["Your association groups", "Private inventory shared only inside your groups. Invite your association on WhatsApp; leaving a group takes its listings away."],
   save: ["Save for later", "Keep a shortlist of flats to send your clients."],

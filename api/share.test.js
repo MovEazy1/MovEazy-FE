@@ -88,7 +88,7 @@ describe("a partner's shortlist", () => {
     const { curatedPrepaint, withCuratedPrepaint } = await import("./_curatedPrepaint.js");
     const html = curatedPrepaint(list);
     expect(html).toContain("<b>Kiran Realty</b><span>picked 2 homes for you, Ravi</span>");
-    expect(html).toContain("Kiran sees the homes you like");
+    expect(html).toContain("Kiran sets up the visits");
     expect(html).not.toMatch(/<input|<form|<button/);
     const page = withCuratedPrepaint(SHELL.replace("<body>", "<body>"), "ab".repeat(16), list);
     expect(page).toContain('localStorage.getItem("mz_curated_' + "ab".repeat(16) + '")');

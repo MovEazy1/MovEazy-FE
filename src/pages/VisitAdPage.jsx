@@ -179,7 +179,7 @@ function AdPage({ kind: asked = "flat" }) {
             {facts.filter(Boolean).map(([Icon, text]) => <span key={text}><Icon size={15} /> {text}</span>)}
           </div>
         )}
-        <div className="va-trust"><BadgeCheck size={16} /> Verified by MovEazy · free visit</div>
+        <div className="va-trust"><BadgeCheck size={16} /> Free visit</div>
       </section>
 
       {booking && <VisitCallCard key={booking.id + booking.slot_at} booking={booking} />}

@@ -265,7 +265,7 @@ export default function Storefront() {
         <div className="sf-col sf-missing">
           <img src={logoOnLight} alt="MovEazy" height="30" className="sf-logo-light" />
           <h1>This QR isn’t active.</h1>
-          <p>The broker may have moved on — but verified homes are still a tap away.</p>
+          <p>The broker may have moved on — but more homes are still a tap away.</p>
           <Link className="sf-btn sf-btn--ink" to="/">Find a home on MovEazy</Link>
         </div>
       </div>
@@ -317,7 +317,6 @@ export default function Storefront() {
                 <button key={v} type="button" role="tab" aria-selected={filter === v} className={`sf-chip${filter === v ? " on" : ""}`} onClick={() => { setFilter(v); noteBrowse(code, "filters", v); }}>{l}</button>
               ))}
             </div>
-            <p className="sf-disclose"><Heart size={13} fill="#E11D48" color="#E11D48" /> Like a home and {firstName(b.name)} sees your name and number, so they can call you.</p>
             <div className="sf-grid">
               {shown.map((h) => {
                 const on = liked.has(h.property_id);
@@ -347,7 +346,7 @@ export default function Storefront() {
         ) : (
           <div className="sf-empty">
             <h2>{firstName(b.name)} is adding homes.</h2>
-            <p>Message them for what’s available, or browse verified homes on MovEazy.</p>
+            <p>Message them for what’s available, or browse homes on MovEazy.</p>
             <Link className="sf-btn sf-btn--ink" to="/">Browse homes</Link>
           </div>
         )}
@@ -368,7 +367,7 @@ export default function Storefront() {
 
         <footer className="sf-foot">
           <img src={logoOnLight} alt="MovEazy" height="22" className="sf-logo-light" />
-          <p>Verified rental homes in Bengaluru. <Link to="/">Find more homes</Link> · <a href="https://www.moveazy.co.in/terms">Terms &amp; Privacy</a></p>
+          <p>Rental homes in Bengaluru. <Link to="/">Find more homes</Link> · <a href="https://www.moveazy.co.in/terms">Terms &amp; Privacy</a></p>
           {!uid && <AgreeLine />}
         </footer>
       </main>
@@ -379,7 +378,7 @@ export default function Storefront() {
           <div className="sf-sheet" role="dialog" aria-modal="true" aria-label="Share your location">
             <span className="sf-sheet-icon" aria-hidden><LocateFixed size={26} /></span>
             <h2>Find homes near you</h2>
-            <p>Share where you are so {firstName(b.name)} can suggest flats close by. It&apos;s only used to find you nearby homes.</p>
+            <p>Share where you are so {firstName(b.name)} can suggest flats close by.</p>
             <button type="button" className="sf-btn sf-btn--deep" onClick={() => answerLocation(true)}>Allow location</button>
             <button type="button" className="sf-btn sf-btn--plain" onClick={() => answerLocation(false)}>Not now</button>
           </div>
@@ -447,8 +446,7 @@ const CSS = `
 .sf-chips::-webkit-scrollbar { display: none; }
 .sf-chip { flex: none; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .sf-chip.on { background: var(--deep); border-color: var(--deep); color: #fff; }
-.sf-disclose { display: flex; align-items: center; gap: 6px; margin: 12px 0 14px; font-size: 12.5px; color: var(--dim); }
-.sf-grid { display: grid; gap: 14px; }
+.sf-grid { display: grid; gap: 14px; margin-top: 14px; }
 @media (min-width: 640px) { .sf-grid { grid-template-columns: 1fr 1fr; } }
 .sf-card { position: relative; background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
 .sf-img { display: block; height: 210px; overflow: hidden; background: #E5E7EB; position: relative; }

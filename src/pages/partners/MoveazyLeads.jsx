@@ -312,7 +312,7 @@ export default function MoveazyLeads({ me: meProp = null, onAssigned = null }) {
         <div className="pz-card" style={{ marginBottom: 14, overflow: "hidden" }}>
           <div style={{ padding: "12px 14px 4px" }}>
             <strong style={{ fontSize: 16 }}>My assigned leads · {assigned.length}</strong>
-            <span className="pz-hint" style={{ display: "block" }}>From MovEazy. WhatsApp and calls are noted so MovEazy knows who reached out.</span>
+            <span className="pz-hint" style={{ display: "block" }}>From MovEazy.</span>
           </div>
           {assigned.map((l) => <AssignedLead key={l.id} lead={l} me={me} views={leadViews.get(l.id)} onChanged={load} onClose={setClosing} />)}
         </div>

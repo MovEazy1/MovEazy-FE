@@ -360,7 +360,6 @@ export default function Profile() {
         {activeTab === "account" && (
           <SectionCard
             title="Account & search preferences"
-            description="Used when we match you to verified homes."
           >
             {profileLoading ? (
               <div style={{ color: MUTED, fontSize: 14 }}>Loading your preferences…</div>

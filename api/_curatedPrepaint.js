@@ -49,10 +49,10 @@ export function curatedPrepaint(d) {
     : `<span class="cs-photo cs-photo--none">${esc(initials(b.name))}</span>`;
   return `<div class="cs"><header class="cs-head"><img src="/moveazy-logo-mint-dark.png" alt="MovEazy" height="22" class="cs-logo">
 <div class="cs-broker">${photo}<div><b>${esc(b.name || "Your partner")}</b><span>picked ${n} home${n === 1 ? "" : "s"} for you${d.lead_name ? `, ${esc(firstName(d.lead_name))}` : ""}</span></div></div></header>
-<div class="cs-col cs-gate"><h1>Your homes are ready</h1><p>Enter your mobile number to start. ${esc(Partner)} sees the homes you like and sets up the visits.</p>
+<div class="cs-col cs-gate"><h1>Your homes are ready</h1><p>Enter your mobile number to start. ${esc(Partner)} sets up the visits.</p>
 <span class="lbl">Mobile number</span><div class="cs-field"><span>+91</span><i>98765 43210</i></div>
 <span class="lbl">Name <small>(optional)</small></span><div class="cs-input">Your name</div>
-<div class="cs-btn cs-btn--gold">See my homes</div><p class="cs-fine">Shared only with ${esc(b.name || "your partner")}. <b>Terms</b></p></div></div>`;
+<div class="cs-btn cs-btn--gold">See my homes</div><p class="cs-fine">By continuing you agree to MovEazy’s <b>Terms &amp; Privacy Policy</b>.</p></div></div>`;
 }
 
 /**

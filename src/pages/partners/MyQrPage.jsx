@@ -357,7 +357,7 @@ export default function MyQrPage() {
           )}
           <ShareOptions url={storefrontUrl(sf.code)} title={`${partner.name || "My"} homes on MovEazy`}
             message={`See the homes I have for rent on MovEazy — tap ♥ on the ones you like: ${storefrontUrl(sf.code)}`}
-            post={`🏠 ${sf.homes} verified rental home${Number(sf.homes) === 1 ? "" : "s"} available${partner.operational_areas?.length ? ` in ${partner.operational_areas.slice(0, 3).join(", ")}` : ""}. Photos, rent and details here — tap ♥ on what you like and I'll call you.${partner.phone ? ` ${partner.name ? `— ${partner.name}, ` : ""}${partner.phone}` : ""}`} />
+            post={`🏠 ${sf.homes} rental home${Number(sf.homes) === 1 ? "" : "s"} available${partner.operational_areas?.length ? ` in ${partner.operational_areas.slice(0, 3).join(", ")}` : ""}. Photos, rent and details here — tap ♥ on what you like and I'll call you.${partner.phone ? ` ${partner.name ? `— ${partner.name}, ` : ""}${partner.phone}` : ""}`} />
           <a className="pz-btn" style={{ width: "100%", marginTop: 10 }} href={storefrontUrl(sf.code)} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Open my storefront</a>
         </div>
 

@@ -39,7 +39,6 @@ export function CreateGroupSheet({ onClose }) {
           <label className="pz-label" htmlFor="cg-desc">About <span className="pz-hint">(optional)</span></label>
           <input id="cg-desc" className="pz-input" maxLength={400} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Rental brokers working HSR & Koramangala" />
         </div>
-        <p className="pz-hint">Listings you share into this group are visible only to its members.</p>
         <button type="submit" className="pz-btn pz-btn--primary pz-btn--block" disabled={busy}>{busy ? "Creating…" : "Create group"}</button>
       </form>
     </Sheet>

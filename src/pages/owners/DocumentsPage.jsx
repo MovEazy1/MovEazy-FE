@@ -75,7 +75,7 @@ function UploadSheet({ onClose, onUploaded, propertyId, tenantId, defaultKind = 
           </div>
         )}
         <p className="oz-hint oz-row" style={{ gap: 6, alignItems: "flex-start" }}>
-          <ShieldAlert size={14} style={{ flex: "none", marginTop: 2 }} /> Private to you. Please don't upload Aadhaar or PAN copies.
+          <ShieldAlert size={14} style={{ flex: "none", marginTop: 2 }} /> Please don't upload Aadhaar or PAN copies.
         </p>
         <button type="submit" className="oz-btn oz-btn--primary oz-btn--block" disabled={busy}>{busy ? "Uploading…" : "Save document"}</button>
       </form>

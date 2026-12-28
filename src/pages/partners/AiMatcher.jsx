@@ -412,7 +412,7 @@ export function ShareListSheet({ lead, list, brokerName, onClose }) {
         <p className="pz-meta" style={{ margin: "0 0 14px" }}>{list.count} homes. You’ll hear when they open it, every like, and a summary when they finish.</p>
         <ShareOptions url={curatedUrl(list.token)} phone={lead.phone}
           message={curatedMessage(list.token, { leadName: lead.no_name ? "" : lead.name, count: list.count, brokerName })}
-          post={`${list.count} verified rental homes picked for you — swipe and tap ♥ on the ones you like.`} />
+          post={`${list.count} rental homes picked for you — swipe and tap ♥ on the ones you like.`} />
       </div>
     </Sheet>
   );

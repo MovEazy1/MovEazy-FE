@@ -106,9 +106,6 @@ export default function ListingEditorForm({
           readOnly={lockSellerEmail}
           onChange={(e) => setForm((p) => ({ ...p, sellerEmail: e.target.value }))}
         />
-        <div style={{ gridColumn: span2, fontSize: 12, color: "#64748b", lineHeight: 1.45, padding: "6px 0" }}>
-          Broker and owner numbers are stored only in <strong>private</strong> fields — they are not on the public listing document.
-        </div>
         <input style={inputStyle} placeholder="Agent / broker number (private)" value={form.agentPhonePrivate} onChange={(e) => setForm((p) => ({ ...p, agentPhonePrivate: e.target.value }))} />
         <input style={inputStyle} placeholder="Owner / landlord number (private)" value={form.ownerPhonePrivate} onChange={(e) => setForm((p) => ({ ...p, ownerPhonePrivate: e.target.value }))} />
         <input style={inputStyle} placeholder="Main photo URL" value={form.image} onChange={(e) => setForm((p) => ({ ...p, image: e.target.value }))} />

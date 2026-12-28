@@ -103,7 +103,7 @@ export function previewVersion(listing) {
 }
 
 export function listingDescription(listing) {
-  if (!listing) return "Real listings, verified owners, same-day visits.";
+  if (!listing) return "Real listings, same-day visits.";
   const bits = [
     listing.furnishing,
     listing.bedrooms ? `${listing.bedrooms} bed` : "",

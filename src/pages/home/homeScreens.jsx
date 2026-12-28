@@ -7,8 +7,8 @@
  * tenant gets.
  */
 import { startTransition, useEffect, useMemo, useState } from "react";
-import {
-  BadgeCheck, Building2, CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Home, MapPin, MessageCircle,
+import { FileCheck2,
+  Building2, CalendarCheck, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Home, MapPin, MessageCircle,
   ShieldCheck, Sparkles, Users, Wallet,
 } from "lucide-react";
 import SwipeDeck from "../../components/SwipeDeck";
@@ -78,7 +78,7 @@ export function useShowcaseMatches() {
       // Strong matches only, the way the app deals them; never fewer than three cards.
       const strong = scored.filter((x) => x.m.score >= 50);
       const matches = (strong.length >= 3 ? strong : scored.slice(0, 3)).slice(0, 5)
-        .map(({ l, m }) => ({ ...l, matchScore: m.score, matchReasons: m.reasons, isVerified: true }));
+        .map(({ l, m }) => ({ ...l, matchScore: m.score, matchReasons: m.reasons }));
       // Every mock-up redraws with these homes: a transition, so React does it
       // in slices between frames rather than one long block.
       startTransition(() => setState({ matches, requirement }));
@@ -128,7 +128,7 @@ export function AgentScreen() {
           ))}
         </div>
         <div style={{ display: "flex", gap: 9, alignItems: "flex-start", background: T.wash, borderRadius: 12, padding: "12px 14px", fontSize: 12.5, color: T.ink, marginTop: 20 }}>
-          <Sparkles size={15} color={T.teal} style={{ flex: "none", marginTop: 1 }} /> We'll check every verified home in and around these.
+          <Sparkles size={15} color={T.teal} style={{ flex: "none", marginTop: 1 }} /> We'll check every home in and around these.
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 22px 34px", borderTop: `1px solid ${T.line}` }}>
@@ -145,7 +145,7 @@ export function SearchScreen({ requirement }) {
     [MessageCircle, "WhatsApp groups", "Scanning listings", 0.82, "#25D366"],
     [Users, "Offline brokers", "Calling for you", 0.64, T.teal],
     [Globe, "Rental platforms", "Cross-checking", 0.9, "#6366F1"],
-    [Building2, "MovEazy verified", "Matched", 1, T.ink],
+    [Building2, "MovEazy homes", "Matched", 1, T.ink],
   ];
   return (
     <div style={{ background: T.ink, minHeight: "100%", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", display: "flex", flexDirection: "column" }}>
@@ -207,7 +207,7 @@ export function PerfectHomeScreen({ listing }) {
         </div>
       </div>
       <div style={{ padding: 16, display: "grid", gap: 10 }}>
-        {[[BadgeCheck, "Verified by MovEazy"], [ShieldCheck, "Free visit"], [CalendarCheck, "Visit today"]].map(([I, t]) => (
+        {[[ShieldCheck, "Free visit"], [CalendarCheck, "Visit today"]].map(([I, t]) => (
           <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, color: T.ink }}>
             <I size={17} color={T.teal} /> {t}
           </div>
@@ -302,7 +302,7 @@ export function VisitScreen({ listing }) {
 
 /* 4 ── Move in: the home is finalised, and one agent carries it through. */
 export function MoveInScreen({ listing }) {
-  const rows = [[ShieldCheck, "Owner verified"], [BadgeCheck, "Agreement verified"], [Wallet, "Rent on auto-pay"], [Home, "Move-in: Sat, 11 AM"]];
+  const rows = [[FileCheck2, "Agreement ready"], [Wallet, "Rent on auto-pay"], [Home, "Move-in: Sat, 11 AM"]];
   return (
     <div style={{ background: "#fff", minHeight: "100%", fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={{ padding: "54px 22px 22px", textAlign: "center", background: `linear-gradient(180deg, ${T.wash}, #fff)` }}>

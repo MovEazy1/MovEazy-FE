@@ -128,7 +128,7 @@ export default function BuildingPage({ visit = false }) {
         <div className="bp-empty">
           <Building2 size={34} />
           <h1>This property isn't taking visits right now</h1>
-          <p>The code may be old, or the owner has paused it. Browse verified homes on MovEazy instead.</p>
+          <p>The code may be old, or the owner has paused it. Browse homes on MovEazy instead.</p>
           <a className="bp-btn bp-btn--primary" href="/">See homes on MovEazy</a>
         </div>
       </Shell>
@@ -191,13 +191,13 @@ export default function BuildingPage({ visit = false }) {
 
       <footer className="bp-foot">
         <img src={logo} alt="MovEazy" />
-        <p>Verified homes, visits arranged by a MovEazy partner. Your number is only used to set up your visit.</p>
+        <p>Visits arranged by a MovEazy partner.</p>
       </footer>
 
       <div className="bp-cta">
         {visit ? (
           <>
-            <div className="bp-cta-sub"><ShieldCheck size={13} /> Free visit · verified flats · takes 30 seconds</div>
+            <div className="bp-cta-sub"><ShieldCheck size={13} /> Free visit · takes 30 seconds</div>
             <button type="button" className="bp-btn bp-btn--primary bp-btn--block" onClick={() => setBooking({ flat: null })}>
               <CalendarCheck size={19} /> Schedule a visit
             </button>
@@ -711,7 +711,6 @@ function VisitSheet({ code, building, flats, flatId, onClose }) {
               style={{ marginTop: 16 }} disabled={busy || otpOn === null}>
               {busy ? "Please wait…" : otpOn === false && !signedIn ? <><GoogleMark /> Continue with Google</> : otpOn ? "Send OTP" : "Continue"}
             </button>
-            <p className="bp-fine">Your number is only used to set up your visit.</p>
             <AgreeLine className="bp-fine" />
           </form>
         )}

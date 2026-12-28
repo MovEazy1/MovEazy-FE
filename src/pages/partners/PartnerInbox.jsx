@@ -134,7 +134,7 @@ export function CuratedListPage() {
             <div style={{ marginTop: 12 }}>
               <ShareOptions url={curatedUrl(list.token)} phone={tenant?.phone || ""}
                 message={curatedMessage(list.token, { leadName: list.lead_name, count: list.property_ids.length })}
-                post={`${list.property_ids.length} verified rental homes — swipe and tap ♥ on the ones you like.`} />
+                post={`${list.property_ids.length} rental homes — swipe and tap ♥ on the ones you like.`} />
             </div>
           </details>
         </div>

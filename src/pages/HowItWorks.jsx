@@ -9,8 +9,8 @@
  */
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight, BadgeCheck, Briefcase, Car, FileCheck2, Handshake, Home, IndianRupee, KeyRound, MoonStar, ShieldCheck, Wallet,
+import { CalendarCheck,
+  ArrowRight, Briefcase, Car, FileCheck2, Handshake, Home, IndianRupee, KeyRound, MoonStar, Wallet,
 } from "lucide-react";
 import MovEazyNav from "../components/layout/MovEazyNav";
 import { useAuth } from "../context/AuthContext";
@@ -30,7 +30,7 @@ const COMPARE = [
   ["Time to move in", "~1 month", "≤ 7 days"],
 ];
 
-const INCLUDED = [[BadgeCheck, "Verified homes"], [FileCheck2, "Agreement checked"], [ShieldCheck, "Owner verified"], [Wallet, "Rent on auto-pay"]];
+const INCLUDED = [[CalendarCheck, "Same-day visits"], [FileCheck2, "Rent agreement help"], [Wallet, "Rent on auto-pay"]];
 
 /** The visit day we're building: one car, every shortlisted flat, the deal, the drop. */
 const RIDE = [
@@ -140,7 +140,7 @@ export default function HowItWorks() {
     { k: "list", time: "Hour 6", title: "Your curated list.", sub: "Only homes that fit — ranked.", screen: <RankedScreen matches={matches} requirement={requirement} /> },
     { k: "swipe", time: "Hour 6", title: "Swipe to shortlist.", sub: "Right to keep, left to skip.", screen: <SwipeScreen matches={matches} /> },
     { k: "visit", time: "Day 1", title: "Visit in one tap.", sub: "Same-day slots. No calls.", screen: <VisitScreen listing={matches[1] || matches[0]} /> },
-    { k: "done", time: "Day 1", title: "Finalised.", sub: "Agreement checked. Move-in fixed.", screen: <MoveInScreen listing={matches[0]} /> },
+    { k: "done", time: "Day 1", title: "Finalised.", sub: "Agreement ready. Move-in fixed.", screen: <MoveInScreen listing={matches[0]} /> },
     { k: "keys", time: "Within 7 days", title: "Welcome home.", sub: "Keys in hand." },
   ];
 
@@ -251,7 +251,7 @@ const CSS = `
 .hw-row--head span:last-child { color: #0E7C68 !important; }
 
 .hw-incl { background: var(--cream); padding: 90px 0; }
-.hw-incl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.hw-incl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .hw-incl-grid > div { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 26px 22px; }
 .hw-incl-grid .ic { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; background: #E4F6F1; color: #0E7C68; }
 .hw-incl-grid b { display: block; margin-top: 18px; font-size: 19px; letter-spacing: -.02em; color: #04211D; }
@@ -314,6 +314,7 @@ const CSS = `
   .hw-row > span:first-child { grid-column: 1 / -1; font-size: 14px; }
   .hw-row--head > span:first-child { display: none; }
   .hw-incl-grid { grid-template-columns: 1fr 1fr; }
+  .hw-incl-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .hw-soon { padding: 80px 0; }
   .hw-ride { padding: 24px 20px; }
   .hw-route { margin-top: 30px; }

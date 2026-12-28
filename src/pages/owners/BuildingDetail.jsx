@@ -105,7 +105,7 @@ export default function BuildingDetail() {
         <div className={`bd-partner${d.has_partner ? "" : " bd-partner--wait"}`}>
           <ShieldCheck size={17} />
           {d.has_partner
-            ? "A MovEazy partner handles every visit request. Your number is never shown to tenants."
+            ? "A MovEazy partner handles every visit request."
             : "MovEazy is assigning a partner to this property. Requests already reach our team."}
         </div>
 
@@ -231,8 +231,7 @@ function InstantCard({ d, onSaved }) {
           <label className="oz-label" htmlFor="iv-phone" style={{ marginTop: 10 }}>Their mobile number</label>
           <input id="iv-phone" className="oz-input" inputMode="tel" placeholder="98765 43210" value={phone} autoComplete="off"
             onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, "").slice(0, 16))} />
-          <p className="oz-hint" style={{ margin: "8px 0 12px" }}>Tenants get this name and number only after they sign in to come — never on the poster or the page.</p>
-          <div className="oz-grid2">
+          <div className="oz-grid2" style={{ marginTop: 12 }}>
             <button type="button" className="oz-btn" disabled={busy} onClick={() => { setEditing(false); setName(d.instant_poc_name || ""); setPhone(d.instant_poc_phone || ""); }}>Cancel</button>
             <button type="button" className="oz-btn oz-btn--primary" disabled={busy} onClick={() => save(true)}>{busy ? "Saving…" : on ? "Save" : "Turn on"}</button>
           </div>
@@ -335,7 +334,7 @@ function PosterCard({ d, available, flats }) {
       <QrPosterBlock key={`${d.id}-${building.photo}`} flat={{ property_id: "" }} building={building} styles={["photo", "redtolet"]} showLinks={false}
         btnClass="oz-btn oz-btn--primary oz-btn--block" softClass="oz-btn oz-btn--soft" onToast={toast} previewWidth={260} />
       <p className="oz-hint" style={{ margin: "10px 0 12px" }}>
-        Print it and paste it at the gate, in the lift and at the nearest tea stall. Tenants see your flats and book a visit. The photo poster has no number on it; the To-Let shows only the number you save for it.
+        Print it and paste it at the gate, in the lift and at the nearest tea stall. Tenants see your flats and book a visit.
       </p>
       <div className="oz-grid3">
         <a className="oz-btn oz-btn--soft" href={wa} target="_blank" rel="noreferrer"><WhatsAppIcon size={16} /> Share</a>

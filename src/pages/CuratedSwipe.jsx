@@ -15,6 +15,7 @@
  */
 import { flatHeading, flatHeadingWithArea } from "../lib/flatHeading";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import AgreeLine from "../components/AgreeLine";
 import { useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Heart, Info, MapPin, Phone, RotateCcw, X } from "lucide-react";
 import { SmartListingImage } from "./partners/partnerMedia";
@@ -181,7 +182,7 @@ export default function CuratedSwipe() {
         {head}
         <form className="cs-col cs-gate" onSubmit={submitContact} noValidate>
           <h1>Your homes are ready</h1>
-          <p>Enter your mobile number to start. {Partner} sees the homes you like and sets up the visits.</p>
+          <p>Enter your mobile number to start. {Partner} sets up the visits.</p>
           <label htmlFor="cs-phone">Mobile number</label>
           <div className={`cs-field${err ? " bad" : ""}`}>
             <span>+91</span>
@@ -192,7 +193,7 @@ export default function CuratedSwipe() {
           <input id="cs-name" className="cs-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" />
           {err && <p className="cs-err" role="alert">{err}</p>}
           <button type="submit" className="cs-btn cs-btn--gold" disabled={busy}>{busy ? "One moment…" : "See my homes"}</button>
-          <p className="cs-fine">Shared only with {b.name || "your partner"}. <a href="https://www.moveazy.co.in/terms" target="_blank" rel="noreferrer">Terms</a></p>
+          <AgreeLine className="cs-fine" />
         </form>
       </div>
     );

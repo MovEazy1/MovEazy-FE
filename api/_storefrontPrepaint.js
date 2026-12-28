@@ -34,8 +34,7 @@ const CSS = `${PREPAINT_BASE_CSS}
 .sf-chips{display:flex;gap:8px;overflow:hidden;padding-bottom:2px}
 .sf-chip{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700}
 .sf-chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
-.sf-disclose{display:flex;align-items:center;gap:6px;margin:12px 0 14px;font-size:12.5px;color:var(--dim)}
-.sf-grid{display:grid;gap:14px}
+.sf-grid{display:grid;gap:14px;margin-top:14px}
 @media (min-width:640px){.sf-grid{grid-template-columns:1fr 1fr}}
 .sf-card{position:relative;background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
 .sf-img{display:block;height:210px;overflow:hidden;background:#E5E7EB;position:relative}
@@ -52,12 +51,10 @@ const WA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" 
 const PHONE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"></path></svg>';
 const STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="#E4B659" stroke="#E4B659" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>';
 const HEART = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"></path></svg>';
-const HEART13 = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#E11D48" stroke="#E11D48" stroke-width="2" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"></path></svg>';
 const CAL17 = ICON.CAL.replace(/width="19" height="19"/, 'width="17" height="17"');
 const BADGE13 = ICON.CHECK.replace(/width="16" height="16"/, 'width="13" height="13"');
 const PIN14 = ICON.PIN.replace(/width="15" height="15"/, 'width="14" height="14"');
 
-const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "The broker";
 const initials = (n) => String(n || "").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "M";
 const mobile = (p) => { const d = String(p || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : String(p || ""); };
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
@@ -81,7 +78,7 @@ export function storefrontPrepaint(d, cover) {
   }).join("");
   const list = homes.length
     ? `${types.length > 1 ? `<div class="sf-chips"><span class="sf-chip on">All ${homes.length}</span>${types.map((t) => `<span class="sf-chip">${esc(t)}</span>`).join("")}</div>` : ""}
-<p class="sf-disclose">${HEART13} Like a home and ${esc(firstName(b.name))} sees your name and number, so they can call you.</p><div class="sf-grid">${cards}</div>`
+<div class="sf-grid">${cards}</div>`
     : "";
   return `<div class="sf"><header class="sf-hero"><div class="sf-col"><img src="/moveazy-logo-mint-dark.png" alt="MovEazy" height="24" class="sf-logo">
 <div class="sf-who">${photo}<div style="min-width:0"><h1>${esc(b.name)}</h1>${b.agency ? `<p class="sf-agency">${esc(b.agency)}</p>` : ""}<p class="sf-rating">${rating}</p><span class="sf-badge">${BADGE13} Verified MovEazy partner</span></div></div>

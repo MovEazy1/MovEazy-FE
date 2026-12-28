@@ -31,7 +31,6 @@ export function SocietyPromise({ compact = false }) {
     <div className="pz-section" style={{ background: "#FFF8E8", borderColor: "#F1DDAE" }}>
       <b style={{ fontSize: 14 }}>Your society, your tenants</b>
       <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.55, color: "#4A3B12" }}>
-        <li>Only you can see the manager, guard and broker numbers you save here — use them to get new flats in this society.</li>
         <li>Once you onboard a society, every tenant who asks for a flat there on moveazy.co.in comes to you. Closing them is your responsibility.</li>
         {!compact && <li>Being an Assured MovEazy partner, it&apos;s your responsibility to show the tenants the flat and close them at the earliest.</li>}
       </ul>

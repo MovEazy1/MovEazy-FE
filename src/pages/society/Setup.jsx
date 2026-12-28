@@ -236,7 +236,7 @@ export default function Setup({ editing = false, onDone }) {
               {withCurrent(areaNames, f.area).map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </Field>
-          <Field label="Full address" hint="Only MovEazy sees the full address."><textarea className="sx-textarea" value={f.full_address} onChange={(e) => set({ full_address: e.target.value })} placeholder="27th Main, Sector 2, HSR Layout, Bengaluru" /></Field>
+          <Field label="Full address"><textarea className="sx-textarea" value={f.full_address} onChange={(e) => set({ full_address: e.target.value })} placeholder="27th Main, Sector 2, HSR Layout, Bengaluru" /></Field>
           <Field label="Landmark (optional)"><input className="sx-input" value={f.landmark} onChange={(e) => set({ landmark: e.target.value })} placeholder="Near Agara Lake" /></Field>
           <h2 className="sx-h2">Towers / blocks</h2>
           <p className="sx-sub" style={{ marginTop: -4 }}>Guards pick from these when adding a flat. Leave empty if there&apos;s just one building.</p>

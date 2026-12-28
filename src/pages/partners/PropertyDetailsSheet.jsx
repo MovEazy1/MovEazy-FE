@@ -109,7 +109,7 @@ export default function PropertyDetailsSheet({ listing, onClose, onSaved }) {
             <input id="md-from" className="pz-input" type="date" value={f.availableFrom} onChange={(e) => set({ availableFrom: e.target.value })} />
           </div>
         </div>
-        <span className="pz-label">Owner contact <span className="pz-hint">— only you and MovEazy see this</span></span>
+        <span className="pz-label">Owner contact</span>
         <div className="pz-row" style={{ alignItems: "flex-start", marginBottom: 12 }}>
           <input className="pz-input" placeholder="Owner name" value={f.ownerName} onChange={(e) => set({ ownerName: e.target.value })} aria-label="Owner name" />
           <input className="pz-input" inputMode="numeric" placeholder="Mobile" value={f.ownerPhone} onChange={(e) => set({ ownerPhone: e.target.value })} aria-label="Owner mobile" />

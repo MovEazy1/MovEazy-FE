@@ -558,14 +558,10 @@ export default function ListMyFlat() {
                     <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke={BRAND_RED} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
                   </div>
                   <div>
-                    <p className="text-[15px] font-extrabold text-gray-900 mb-1">A ground agent will verify your property</p>
+                    <p className="text-[15px] font-extrabold text-gray-900 mb-1">We'll call you about your property</p>
                     <p className="text-[13px] text-gray-600 leading-relaxed">
-                      One of our MovEazy ground agents will visit <span className="font-semibold">{row.full_address || row.area || "your flat"}</span> to verify the details and photos.
-                      We'll call you on <span className="font-semibold">{row.phone || "your number"}</span> to schedule a convenient time. Verified listings get a trust badge and far more enquiries.
+                      Our team will call you on <span className="font-semibold">{row.phone || "your number"}</span> about <span className="font-semibold">{row.full_address || row.area || "your flat"}</span>.
                     </p>
-                    <span className="inline-block mt-3 px-2.5 py-1 rounded-full text-[11px] font-bold" style={{ background: "#fef9c3", color: "#a16207" }}>
-                      Status: Pending verification
-                    </span>
                   </div>
                 </div>
               </Card>
@@ -578,7 +574,7 @@ export default function ListMyFlat() {
                       <p className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: "#e0a83b" }}>Listing as a broker?</p>
                       <p className="text-[18px] font-extrabold text-white leading-snug mb-1">Add your <span style={{ color: "#ff6b57" }}>next property</span> in minutes.</p>
                       <p className="text-[13px] mb-4" style={{ color: "rgba(255,255,255,0.72)" }}>
-                        The more verified homes you list, the more renters we match you with. Post another property now, or manage everything from your broker dashboard.
+                        The more homes you list, the more renters we match you with. Post another property now, or manage everything from your broker dashboard.
                       </p>
                       <div className="flex flex-wrap gap-3">
                         <button type="button" onClick={() => window.location.reload()}
@@ -604,7 +600,7 @@ export default function ListMyFlat() {
                     <p className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: "#e0a83b" }}>Own more than one place?</p>
                     <p className="text-[18px] font-extrabold text-white leading-snug mb-1">List <span style={{ color: "#ff6b57" }}>another property</span> and reach more renters.</p>
                     <p className="text-[13px] mb-4" style={{ color: "rgba(255,255,255,0.72)" }}>
-                      Every home you list gets verified and matched to real seekers. Add your next one in a couple of minutes.
+                      Every home you list is matched to people looking for one. Add your next one in a couple of minutes.
                     </p>
                     <button type="button" onClick={() => window.location.reload()}
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[14px] font-bold text-white"

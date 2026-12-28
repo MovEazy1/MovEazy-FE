@@ -53,7 +53,7 @@ export function TrialPopups({ trial, onSeen }) {
     <>
       <span className="tp-ic"><Crown size={28} /></span>
       <h3>Your Trial Premium has ended</h3>
-      <p>Take Premium to keep 1000+ verified listings with owner contacts, AI matching, curated lists and groups — plus unlimited MovEazy leads.</p>
+      <p>Take Premium to keep 1000+ listings with owner contacts, AI matching, curated lists and groups — plus unlimited MovEazy leads.</p>
       <div className="tp-acts">
         <button type="button" className="pz-btn pz-btn--gold pz-btn--block" onClick={() => close(pp("/premium"))}><Crown size={17} /> Take Premium</button>
         <button type="button" className="pz-btn pz-btn--ghost pz-btn--block" onClick={() => close()}>Later</button>

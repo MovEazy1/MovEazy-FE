@@ -134,7 +134,6 @@ export default function FlatLeads() {
               <div style={{ flex: 1 }}><b>{l.name || "A renter"}</b><div className="oz-meta">Liked it · {relTime(l.at)}</div></div>
             </div>
           ))}
-          <p className="oz-hint" style={{ marginTop: 10 }}>Renters' numbers go to MovEazy, who arrange every visit — you see first names only.</p>
         </div>
       </div>
     </>

@@ -17,7 +17,7 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight, BadgeCheck, CalendarCheck, ClipboardList, Globe, Home, Megaphone, MessageCircle, ShieldCheck, Sparkles, UserRound, Zap,
+  ArrowRight, BadgeCheck, CalendarCheck, ClipboardList, Globe, Home, Megaphone, MessageCircle, Sparkles, UserRound, Zap,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLoginModal } from "../context/LoginModalContext";
@@ -325,14 +325,14 @@ export default function ForkHome({ tenantEntry = false }) {
           <div className="th-hero-copy">
             <span className="th-pill"><Zap size={14} fill="currentColor" /> India’s first Speed-Renting Platform</span>
             <h1 className="th-h1">Your next home.<br /><span>Found in a day.</span></h1>
-            <p className="th-lead">Tell us once. We rank every verified flat, book the visit, you move in.</p>
+            <p className="th-lead">Tell us once. We rank every flat, book the visit, you move in.</p>
             <div className="th-ctas">
               <button type="button" className="th-btn th-btn--mint" onClick={find} disabled={checkingPrefs}>
                 {checkingPrefs ? "Finding your matches…" : "Find my home"} <ArrowRight size={18} />
               </button>
               <button type="button" className="th-btn th-btn--ghost" onClick={list}>List my flat</button>
             </div>
-            <ul className="th-checks"><li>Verified homes</li><li>Same-day visits</li><li>Agreement checked</li></ul>
+            <ul className="th-checks"><li>Same-day visits</li><li>Rent agreement help</li></ul>
           </div>
           <div className="th-hero-stage">
             <Phone className="th-phone--hero"><SwipeScreen matches={matches} /></Phone>
@@ -342,16 +342,13 @@ export default function ForkHome({ tenantEntry = false }) {
             <div className="th-float" style={{ top: 300, right: -40 }}>
               <span className="ic"><CalendarCheck size={17} /></span><span><b>Today, 4 PM</b>Visit booked</span>
             </div>
-            <div className="th-float" style={{ bottom: 70, left: -28 }}>
-              <span className="ic"><ShieldCheck size={17} /></span><span><b>Verified</b>Owner</span>
-            </div>
           </div>
         </div>
       </header>
 
       <div className="th-wrap">
         <div className="th-proof">
-          {[["100+", "Happy movers"], [settings.statProperties, "Verified homes"], ["1 day", "To finalise"]].map(([v, l]) => (
+          {[["100+", "Happy movers"], [settings.statProperties, "Homes"], ["1 day", "To finalise"]].map(([v, l]) => (
             <div key={l}><b>{v}</b><span>{l}</span></div>
           ))}
         </div>

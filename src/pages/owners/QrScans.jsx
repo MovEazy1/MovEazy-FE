@@ -90,7 +90,7 @@ export default function QrScans() {
         <p className="oz-hint" style={{ margin: "0 2px 16px" }}>
           Every scan and link open counts. Via MovEazy Website are tenants MovEazy sent your flats to, or who found them on the
           website — MovEazy stays in touch with them. Matching tenants are people on MovEazy whose search fits a flat you have on
-          rent; their details stay private.
+          rent.
         </p>
 
         {(d.liked > 0 || d.disliked > 0) && (

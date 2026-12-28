@@ -50,7 +50,7 @@ async function tagsFor(kind, id) {
     const areas = [...new Set((d.homes || []).map((h) => h.area).filter(Boolean))].slice(0, 3).join(", ");
     return {
       title: `${d.broker?.name || "A MovEazy partner"} — ${n} rental home${n === 1 ? "" : "s"}${areas ? ` in ${areas}` : ""}`,
-      description: "Verified rental homes on MovEazy. See photos and rent, tap ♥ on the ones you like — the broker calls you back.",
+      description: "Rental homes on MovEazy. See photos and rent, tap ♥ on the ones you like — the broker calls you back.",
       image: first?.cover_image_url || first?.images?.[0] || d.broker?.photo_url || FALLBACK_IMAGE,
     };
   }
@@ -85,7 +85,7 @@ async function tagsFor(kind, id) {
     const first = free.find((f) => f.cover_image_url || (f.images || [])[0]);
     return {
       title: `${d.name}${d.area ? `, ${d.area}` : ""}${free.length ? ` — ${free.length} flat${free.length === 1 ? "" : "s"} available` : ""}`,
-      description: `${rents.length ? `From ₹${Math.min(...rents).toLocaleString("en-IN")} a month. ` : ""}Verified by MovEazy. See the flats and schedule a free visit.`,
+      description: `${rents.length ? `From ₹${Math.min(...rents).toLocaleString("en-IN")} a month. ` : ""}See the flats and schedule a free visit.`,
       image: (d.photos || [])[0] || first?.cover_image_url || first?.images?.[0] || FALLBACK_IMAGE,
     };
   }
@@ -94,7 +94,7 @@ async function tagsFor(kind, id) {
     if (!d) return null;
     return {
       title: `${flatHeading(d)}${d.rent ? ` — ₹${Number(d.rent).toLocaleString("en-IN")}/month` : ""}`,
-      description: "Verified by MovEazy. See the photos and schedule a free visit.",
+      description: "See the photos and schedule a free visit.",
       image: d.cover_image_url || (d.images || [])[0] || FALLBACK_IMAGE,
     };
   }

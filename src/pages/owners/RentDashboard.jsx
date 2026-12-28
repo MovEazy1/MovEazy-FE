@@ -58,7 +58,7 @@ export default function RentDashboard() {
           <div style={{ position: "relative", zIndex: 1 }}>
             <div style={{ fontSize: 13, color: "var(--champ)", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}><QrCode size={15} /> Your flats on rent</div>
             <div style={{ fontSize: 14, opacity: 0.9, margin: "4px 0 12px", lineHeight: 1.45 }}>
-              Paste each flat's QR on its door. Anyone passing by scans it, sees the home and books a visit — your number stays private.
+              Paste each flat's QR on its door. Anyone passing by scans it, sees the home and books a visit.
             </div>
             <StatTiles s={total} dark />
           </div>

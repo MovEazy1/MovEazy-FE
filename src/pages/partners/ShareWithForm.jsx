@@ -72,7 +72,7 @@ export default function ShareWithForm({ value, onChange, groups }) {
             onChange={() => set({ groupPct: groupsOn ? {} : Object.fromEntries(groups.slice(0, 1).map((g) => [g.id, 50])) })} />
           <span><strong style={{ display: "block", fontSize: 16 }}>My Groups</strong>
             <span className="pz-meta">
-              {groups.length ? "Share with selected groups — only their members see it" : <>You're not in a group yet. <Link to={pp("/groups")} style={{ color: "var(--g)" }}>Create one</Link></>}
+              {groups.length ? "Share with selected groups" : <>You're not in a group yet. <Link to={pp("/groups")} style={{ color: "var(--g)" }}>Create one</Link></>}
             </span></span>
         </label>
         {groups.length > 0 && (
@@ -109,7 +109,7 @@ export default function ShareWithForm({ value, onChange, groups }) {
 
       <p className="pz-hint pz-row" style={{ gap: 6, alignItems: "flex-start", padding: "0 14px 14px", margin: 0 }}>
         <Info size={14} style={{ flex: "none", marginTop: 2 }} />
-        Every listing is also live on moveazy.co.in. Your contact and brokerage are only shown to the brokers you choose here.
+        Every listing is also live on moveazy.co.in.
       </p>
     </div>
   );

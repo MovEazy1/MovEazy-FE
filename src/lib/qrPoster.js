@@ -188,7 +188,7 @@ function drawProfile(ctx, { broker, url, photo, logo, displayUrl }) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, 140);
   if (logo) ctx.drawImage(logo, 60, 44, (logo.width / logo.height) * 52, 52);
-  text(ctx, "Verified rental homes", W - 60, 82, { size: 28, weight: 700, color: C.gold, align: "right" });
+  text(ctx, "Rental homes", W - 60, 82, { size: 28, weight: 700, color: C.gold, align: "right" });
 
   // Card
   ctx.save();
@@ -248,7 +248,7 @@ function drawPremium(ctx, { broker, url, photo, logo, displayUrl }) {
   }
   text(ctx, "Looking for a", W / 2, 262, { size: 60, weight: 700, color: "#fff", align: "center" });
   text(ctx, "Premium Home?", W / 2, 362, { size: 96, weight: 800, color: C.gold, align: "center" });
-  text(ctx, "Scan to see verified homes", W / 2, 428, { size: 32, weight: 600, color: "rgba(255,255,255,.78)", align: "center" });
+  text(ctx, "Scan to see homes", W / 2, 428, { size: 32, weight: 600, color: "rgba(255,255,255,.78)", align: "center" });
 
   const card = 580;
   const cx = (W - card) / 2;

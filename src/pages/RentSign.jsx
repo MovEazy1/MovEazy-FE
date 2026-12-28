@@ -37,7 +37,7 @@ export default function RentSign() {
     return (
       <Shell>
         <div className="ra-h">Your rent agreement</div>
-        <div className="ra-sub">Sign in with Google to review and e-sign. We use your account to verify who signed.</div>
+        <div className="ra-sub">Sign in with Google to review and e-sign.</div>
         <button className="ra-btn primary" onClick={() => loginWithGoogle()}>Sign in with Google</button>
         <AgreeLine style={{ textAlign: "left" }} />
       </Shell>
@@ -96,7 +96,7 @@ export default function RentSign() {
       ) : (
         <div style={{ marginTop: 14 }}>
           <div className="ra-sec">Your signature</div>
-          <div className="ra-muted" style={{ marginBottom: 8 }}>By signing you agree to the terms above. Your name, time and device are recorded.</div>
+          <div className="ra-muted" style={{ marginBottom: 8 }}>By signing you agree to the terms above.</div>
           <SignaturePad defaultName={mine?.name} onChange={setSig} />
           <div style={{ marginTop: 12 }}>
             <button className="ra-btn primary" disabled={!sig || busy} onClick={submit}>{busy ? "Signing…" : "E-sign the agreement"}</button>
