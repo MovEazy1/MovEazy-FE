@@ -10,11 +10,17 @@
  * The person's own numbers and MovEazy's stay as they are. The owner's two
  * accounts never come here; if they do, nothing is swapped (the database still
  * checks their sign-in).
+ *
+ * One answer keeps its numbers: crm_sheet_numbers, the Priority closures sheet's
+ * contact numbers. The database gives it only to the people named for it
+ * (sheet_numbers.sql) and answers null to everybody else.
  */
 import { env } from "./_razorpay.js";
 import { FULL_VIEWERS, GateError, checkQuery, checkRpcArgs, collectAliases, collectReals, openAliases, sealJson, sealText, tokenClaims } from "./_pn.js";
 
 export const config = { runtime: "edge" };
+
+const OPEN_RPC = "rpc/crm_sheet_numbers";
 
 const KEEP_REQUEST = ["apikey", "authorization", "content-type", "prefer", "accept", "range", "range-unit", "accept-profile", "content-profile", "x-client-info", "x-mz-view-as"];
 const KEEP_RESPONSE = ["content-type", "content-range", "preference-applied", "location", "range-unit"];
@@ -138,7 +144,7 @@ export default async function handler(req) {
 
   const type = upstream.headers.get("content-type") || "";
   const text = await upstream.text();
-  if (full || !text) return new Response(text, { status: upstream.status, headers: out });
+  if (full || !text || (path === OPEN_RPC && upstream.ok)) return new Response(text, { status: upstream.status, headers: out });
 
   const visible = claims?.sub ? await visibleFor(claims.sub, req.headers, gate) : new Set();
   let parsed;

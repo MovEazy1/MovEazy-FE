@@ -45,6 +45,8 @@ export const sendFlats = (clientId, flats, token, agent) =>
 export const addClient = (p) => rpc("crm_sheet_add", { p });
 export const assignClients = (ids, to) => rpc("crm_sheet_assign", { p_clients: ids, p_to: to });
 export const fetchPeople = () => rpc("crm_sheet_people").then((r) => r ?? []);
+/** { client id: phone } for the people named to see numbers on the sheet (sheet_numbers.sql); null for everyone else. */
+export const fetchNumbers = () => rpc("crm_sheet_numbers");
 export const setHotPick = (propertyId, on) => rpc("crm_hot_pick_set", { p_property: propertyId, p_on: on });
 export const saveColumn = ({ id = null, label = "", remove = false }) =>
   rpc("crm_sheet_column_save", { p_id: id, p_label: label, p_remove: remove }).then((r) => r ?? []);
@@ -312,5 +314,5 @@ export function passes(r, f) {
   if (!q) return true;
   const digits = q.replace(/\D/g, "");
   return `${r.c.name || ""} ${r.areas.join(" ")} ${r.c.note || ""} ${withCodes(r.c.note)}`.toLowerCase().includes(q)
-    || (digits.length >= 4 && String(r.c.phone || "").replace(/\D/g, "").includes(digits));
+    || (digits.length >= 4 && String(r.phone || r.c.phone || "").replace(/\D/g, "").includes(digits));
 }

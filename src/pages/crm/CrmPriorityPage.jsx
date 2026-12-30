@@ -4,7 +4,8 @@
  *   top      search and the buttons (Hot picks, Suggested, Today), then the
  *            filters: Fresh (nobody has reached them yet), the week they came
  *            in, status, flat type, budget (25k+…), location, whose, follow-up, Closed.
- *   rows     Name · WhatsApp / Call (never the number) · Came in · Location ·
+ *   rows     Name · WhatsApp / Call · Number (only for the people named in
+ *            sheet_numbers.sql; everyone else never gets it) · Came in · Location ·
  *            Office · Budget · Flat type · Move-in · Properties · Visit ·
  *            Assigned to · Remark · the team's own columns · Status · Next
  *            follow-up · Today, Yesterday, … one column per day.
@@ -46,7 +47,7 @@ import { whenLabel } from "../../lib/followUps";
 import { goContact } from "../../lib/numberLock";
 import {
   BUDGETS, CAME_IN, NO_FILTERS, SHEET_STATUSES, addClient, anyFilter, assignClients, budgetText, byBudget, dayColumns, dayText, daysSince, fetchColumns,
-  fetchDayRows, fetchExtraCells, fetchHotPicks, fetchPeople, flatsMessage, groupDays, helloMessage, isDone, parseAreas, parseBudget,
+  fetchDayRows, fetchExtraCells, fetchHotPicks, fetchNumbers, fetchPeople, flatsMessage, groupDays, helloMessage, isDone, parseAreas, parseBudget,
   parseFlatTypes, passes, saveCells, saveColumn, saveExtraCell, saveStatus, sendFlats, setHotPick, sheetStatus, statusOf, topBudget, weekBucket,
   weekLabel, weekOf,
 } from "../../lib/prioritySheet";
@@ -100,6 +101,7 @@ export default function CrmPriorityPage() {
   const [columns, setColumns] = useState(NONE);
   const [extra, setExtra] = useState({});        // `${client}:${column}` → text
   const [people, setPeople] = useState(NONE);
+  const [numbers, setNumbers] = useState(null);  // client id → full number, for the people named to see them
   const [visits, setVisits] = useState({ users: EMPTY, clients: EMPTY });
   const [dayCount, setDayCount] = useState(DAYS);
   const [dayRows, setDayRows] = useState(null);
@@ -150,6 +152,15 @@ export default function CrmPriorityPage() {
     const on = new Set(priority.filter((p) => ts(p.active_from) <= now).map((p) => p.client_id));
     return clients.filter((c) => on.has(c.id) && c.lead_type !== "dormant");
   }, [priority, clients, now]);
+  // Asked again when somebody joins the sheet, so a new row has its number too.
+  const onSheet = members.length;
+  const noNumbers = useRef(false);
+  useEffect(() => {
+    if (!onSheet || noNumbers.current) return undefined;
+    let live = true;
+    fetchNumbers().then((r) => { if (!r) noNumbers.current = true; if (live) setNumbers(r); }, (e) => console.warn(`[sheet] ${e?.message}`));
+    return () => { live = false; };
+  }, [onSheet]);
   const contact = useMemo(() => summariseClients(members, { activities: touches, shortlists }), [members, touches, shortlists]);
 
   const rows = useMemo(() => members.map((c) => {
@@ -159,7 +170,7 @@ export default function CrmPriorityPage() {
     const lastContactAt = contact.get(c.id)?.lastContactAt || 0;
     const fu = followUp(c, lastContactAt, now);
     return {
-      c, facts, req,
+      c, facts, req, phone: numbers?.[c.id] || "",
       areas: facts.localities.value, types: facts.flat_types.value, budget: topBudget(facts.budget),
       need: { ...(req ?? {}), localities: facts.localities.value, flat_types: facts.flat_types.value, budget_min: facts.budget.min, budget_max: facts.budget.max },
       office: c.sheet_office || own?.office?.label || own?.office?.display || "",
@@ -172,7 +183,7 @@ export default function CrmPriorityPage() {
       due: fu.overdue ? "overdue" : fu.due ? "today" : "later", dueWhy: fu.why,
       sent: sentBy.get(c.id) ?? EMPTY,
     };
-  }), [members, ownBy, reqBy, interestBy, invById, contact, now, visits, sentBy]);
+  }), [members, ownBy, reqBy, interestBy, invById, contact, now, visits, sentBy, numbers]);
 
   const base = useMemo(() => rows.filter((r) => r.done === closed), [rows, closed]);
   const shown = useMemo(() => {
@@ -282,7 +293,7 @@ export default function CrmPriorityPage() {
     try {
       const token = generateShareToken();
       const res = await sendFlats(r.c.id, flats.map((l) => ({ id: l.property_id, score: scoreMatch(l, r.need).score })), token, agent);
-      const url = whatsappUrl(r.c.phone, flatsMessage({ name: r.c.name, flats, link: curatedLink(token) }));
+      const url = whatsappUrl(r.phone || r.c.phone, flatsMessage({ name: r.c.name, flats, link: curatedLink(token) }));
       if (tab) goContact(url, tab); else window.open(url, "_blank", "noopener");
       patchClient(res.client);
       setData((d) => {
@@ -323,8 +334,8 @@ export default function CrmPriorityPage() {
 
   const reach = useCallback((r, type) => {
     if (!r.c.phone) { say("No phone number on this client", "error"); return; }
-    if (type === "call") goContact(telLink(r.c.phone));
-    else window.open(whatsappUrl(r.c.phone, helloMessage({ name: r.c.name, agent, areas: r.areas, fresh: r.fresh })), "_blank", "noopener");
+    if (type === "call") goContact(telLink(r.phone || r.c.phone));
+    else window.open(whatsappUrl(r.phone || r.c.phone, helloMessage({ name: r.c.name, agent, areas: r.areas, fresh: r.fresh })), "_blank", "noopener");
     if (!canWork) return;
     const logged = logActivity(r.c.id, { type, body: type === "call" ? "Called · Priority closures" : "Opened WhatsApp · Priority closures", actorEmail: me })
       .then(() => touched(r.c.id, type), (e) => fail(e, "Couldn't log it"));
@@ -369,7 +380,7 @@ export default function CrmPriorityPage() {
 
   const { names: areaNames } = useAreas();
   const popRow = pop?.id ? rowById.get(pop.id) : null;
-  const width = 1682 + (lead ? 130 : 0) + columns.length * 130 + (lead ? 44 : 0) + days.length * 112 + 110;
+  const width = 1682 + (numbers ? 128 : 0) + (lead ? 130 : 0) + columns.length * 130 + (lead ? 44 : 0) + days.length * 112 + 110;
   const tickedShown = shown.filter((r) => ticked.has(r.c.id)).length;
   const allTicked = page.length > 0 && page.every((r) => ticked.has(r.c.id));
 
@@ -427,7 +438,7 @@ export default function CrmPriorityPage() {
       <div className="ps-wrap">
         <table className="ps" style={{ width }}>
           <colgroup>
-            <col style={{ width: 44 }} /><col style={{ width: phone ? 116 : 160 }} /><col style={{ width: 118 }} /><col style={{ width: 92 }} />
+            <col style={{ width: 44 }} /><col style={{ width: phone ? 116 : 160 }} /><col style={{ width: 118 }} />{numbers && <col style={{ width: 128 }} />}<col style={{ width: 92 }} />
             <col style={{ width: 150 }} /><col style={{ width: 130 }} /><col style={{ width: 154 }} /><col style={{ width: 92 }} /><col style={{ width: 100 }} />
             <col style={{ width: 138 }} /><col style={{ width: 150 }} />{lead && <col style={{ width: 130 }} />}<col style={{ width: 180 }} />
             {columns.map((c) => <col key={c.id} style={{ width: 130 }} />)}{lead && <col style={{ width: 44 }} />}
@@ -440,7 +451,7 @@ export default function CrmPriorityPage() {
                 {lead ? <input type="checkbox" aria-label="Tick every row shown" checked={allTicked}
                   onChange={() => setTicked(allTicked ? new Set() : new Set(page.map((r) => r.c.id)))} /> : "#"}
               </th>
-              <th className="ps-name">Name</th><th>WhatsApp</th><th>Came in</th><th>Location</th><th>Office location</th>
+              <th className="ps-name">Name</th><th>WhatsApp</th>{numbers && <th>Number</th>}<th>Came in</th><th>Location</th><th>Office location</th>
               <th aria-sort={sort === "high" ? "descending" : sort === "low" ? "ascending" : undefined}>
                 <button type="button" className="ps-th-btn" title="Sort by budget: highest first, then lowest first, then newest first"
                   onClick={() => { setSort((s) => ({ high: "low", low: "new" })[s] ?? "high"); setLimit(PAGE); }}>
@@ -462,7 +473,7 @@ export default function CrmPriorityPage() {
           </thead>
           <tbody>
             {page.map((r, i) => (
-              <Row key={r.c.id} r={r} n={i + 1} lead={lead} can={canWork} ticked={ticked.has(r.c.id)} picks={picks[r.c.id] ?? NONE} people={people}
+              <Row key={r.c.id} r={r} n={i + 1} withNumber={Boolean(numbers)} lead={lead} can={canWork} ticked={ticked.has(r.c.id)} picks={picks[r.c.id] ?? NONE} people={people}
                 columns={columns} extra={extra} days={days} log={byDay.get(r.c.id) ?? EMPTY} loadingDays={!dayRows} areaNames={areaNames}
                 on={pop?.id === r.c.id ? pop.kind : ""} onTick={tick} onSave={save} onStatus={changeStatus} onAssign={assign} onExtra={saveExtra}
                 onOpen={open} onDay={openDay} onReach={reach} onSend={send} say={say} />
@@ -470,7 +481,7 @@ export default function CrmPriorityPage() {
             {shown.length > limit && (
               <tr><td className="ps-more" colSpan={4}><Btn sm onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more ({shown.length - limit} left)</Btn></td></tr>
             )}
-            {canWork && !closed && <AddRow onAdd={addNew} areaNames={areaNames} cities={crm.cityState?.cities ?? NONE} city={crm.city} say={say} />}
+            {canWork && !closed && <AddRow withNumber={Boolean(numbers)} onAdd={addNew} areaNames={areaNames} cities={crm.cityState?.cities ?? NONE} city={crm.city} say={say} />}
           </tbody>
         </table>
         {shown.length === 0 && (
@@ -525,7 +536,7 @@ export default function CrmPriorityPage() {
 /* ── One client ────────────────────────────────────────────────────────────── */
 
 const Row = memo(function Row({
-  r, n, lead, can, ticked, picks, people, columns, extra, days, log, loadingDays, areaNames, on,
+  r, n, withNumber, lead, can, ticked, picks, people, columns, extra, days, log, loadingDays, areaNames, on,
   onTick, onSave, onStatus, onAssign, onExtra, onOpen, onDay, onReach, onSend, say,
 }) {
   const { c } = r;
@@ -553,6 +564,7 @@ const Row = memo(function Row({
           {can && <button type="button" className="ps-dots" title="More" onClick={(e) => onOpen("menu", c.id, e.currentTarget)}><MoreHorizontal size={15} /><span className="ps-sr">More for {c.name}</span></button>}
         </div>
       </td>
+      {withNumber && <td className="crm-num">{r.phone}</td>}
       <td title={c.created_at ? `Came in on ${shortDate(c.created_at)}` : ""}>
         {r.fresh ? <span className="ps-fresh">Fresh</span> : null}<span className={r.fresh ? "crm-mute" : undefined}>{r.fresh ? ` ${weekLabel(r.week).replace(" weeks", "w").replace(" week", "w")}` : weekLabel(r.week)}</span>
       </td>
@@ -652,7 +664,7 @@ function Cell({ can, text, children, label, type = "text", list, placeholder, ti
 }
 
 /** The empty row at the bottom: a name, a number, and what they want. */
-function AddRow({ onAdd, areaNames, cities, city, say }) {
+function AddRow({ withNumber, onAdd, areaNames, cities, city, say }) {
   const blank = { name: "", phone: "", area: "", budget: "", types: "" };
   const [f, setF] = useState(blank);
   const [busy, setBusy] = useState(false);
@@ -678,7 +690,7 @@ function AddRow({ onAdd, areaNames, cities, city, say }) {
     <tr className="ps-add">
       <td className="ps-n"><Plus size={13} /></td>
       <td className="ps-name">{inp("name", "New client")}</td>
-      <td>{inp("phone", "Mobile", { type: "tel", inputMode: "numeric" })}</td>
+      <td>{inp("phone", "Mobile", { type: "tel", inputMode: "numeric" })}</td>{withNumber && <td />}
       <td>{!only && cities.length > 1 && (
         <select className="ps-sel" aria-label="City" value={pickedCity || cities[0]} onChange={(e) => setPickedCity(e.target.value)}>{cities.map((c) => <option key={c}>{c}</option>)}</select>
       )}</td>
