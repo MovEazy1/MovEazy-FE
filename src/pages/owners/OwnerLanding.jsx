@@ -260,7 +260,7 @@ export default function OwnerLanding() {
         <div className="lp-wrap">
           <div>
             <h1 className="lp-h1" style={{ color: "var(--deep)" }}>More rental income.<br />Less hassle.<br /><span className="hl">Total peace of mind.</span></h1>
-            <ul className="lp-checks"><li>Verified tenants</li><li>Repairs handled</li><li>Free for owners</li></ul>
+            <ul className="lp-checks"><li>Matching tenants</li><li>Repairs handled</li><li>Free for owners</li></ul>
             <div className="lp-ctas">
               <SignupButton className="lp-btn lp-btn--acc">Join free</SignupButton>
               <a href="#returns" className="lp-btn lp-btn--ghost" style={{ color: "var(--acc)" }}>My returns</a>
@@ -270,7 +270,7 @@ export default function OwnerLanding() {
           </div>
           <div className="lp-phone-stage">
             <PhoneFrame><HomeScreen photos={photos} /></PhoneFrame>
-            <div className="lp-chip" style={{ top: 80, left: -24 }}><span className="ic"><KeyRound size={18} /></span><span><b>{s.vacantDaysWith} days</b>to a verified tenant</span></div>
+            <div className="lp-chip" style={{ top: 80, left: -24 }}><span className="ic"><KeyRound size={18} /></span><span><b>{s.vacantDaysWith} days</b>to a tenant</span></div>
             <div className="lp-chip" style={{ bottom: 120, right: -18 }}><span className="ic"><Paintbrush size={18} /></span><span><b>{inr(s.paintMoveazy)}</b>repainting, not {inr(s.paintMarket)}</span></div>
           </div>
         </div>
@@ -320,7 +320,7 @@ export default function OwnerLanding() {
         </div>
       </section>
 
-      <LandingFooter product="Owners" blurb="Verified tenants, repairs and upkeep at the lowest cost — free for property owners."
+      <LandingFooter product="Owners" blurb="Matching tenants, repairs and upkeep at the lowest cost — free for property owners."
         links={[["#app", "The app"], ["#returns", "Your returns"], ["#faq", "FAQs"]]}
         other={["https://partners.moveazy.co.in/", "For brokers"]} />
 

@@ -485,7 +485,7 @@ export default function ListMyFlatMobile({ user, onPublished }) {
             <span style={{ color: GOLD, borderBottom: `3px solid rgba(232,163,61,.85)`, paddingBottom: 2 }}>effortless.</span>
           </div>
           <p style={{ color: "#A9C0BB", fontSize: 14.5, lineHeight: 1.45, marginTop: 14 }}>
-            Reach thousands of verified tenants and rent on your terms.
+            Reach thousands of tenants and rent on your terms.
           </p>
         </div>
       </div>

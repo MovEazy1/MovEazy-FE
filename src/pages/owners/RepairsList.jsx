@@ -33,7 +33,7 @@ export default function RepairsList() {
       <div className="oz-pad oz-list">
         {rows.length === 0 ? (
           <Empty icon={<Wrench size={22} />} action={<Link to={op(`/repairs/new${only ? `?property=${only}` : ""}`)} className="oz-btn oz-btn--primary">Raise a repair</Link>}>
-            {scoped.length ? "Nothing here." : "No repairs yet. When something breaks, raise it here and MovEazy sends a verified professional."}
+            {scoped.length ? "Nothing here." : "No repairs yet. When something breaks, raise it here and MovEazy sends a professional."}
           </Empty>
         ) : rows.map((r) => {
           const p = byId.get(r.property_id);

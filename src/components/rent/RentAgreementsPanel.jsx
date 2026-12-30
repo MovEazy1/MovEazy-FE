@@ -76,7 +76,7 @@ export default function RentAgreementsPanel({ role = "tenant", title = "Rent agr
       <div className="ra-row">
         <div>
           <div className="ra-h">{title}</div>
-          <div className="ra-sub">Prepared by a MovEazy-verified vendor, stamped and e-signed.</div>
+          <div className="ra-sub">Prepared by a local vendor, stamped and e-signed.</div>
         </div>
         {mode === "list" && <button className="ra-btn primary" onClick={() => setMode("new")}>Request</button>}
       </div>

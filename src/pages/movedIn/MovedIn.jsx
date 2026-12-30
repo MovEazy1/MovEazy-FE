@@ -234,7 +234,7 @@ export default function MovedIn({ data, token = null, onReload, onList }) {
         <section className="mi-card mi-rent">
           <p className="mi-kicker"><FileSignature size={13} /> Rent agreement</p>
           <h2 className="mi-h">Get your rent agreement</h2>
-          <p className="mi-sub">Prepared by a MovEazy-verified local vendor, stamped, and e-signed by you and the owner. We fill in what we already know.</p>
+          <p className="mi-sub">Prepared by a local vendor, stamped, and e-signed by you and the owner. We fill in what we already know.</p>
           <button type="button" className="mi-btn mi-btn--primary" onClick={rent}>Start rent agreement <ChevronRight size={16} /></button>
         </section>
 

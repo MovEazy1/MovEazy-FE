@@ -95,7 +95,7 @@ export default function RequestDetail() {
             {r.vendor_name && (
               <div className="oz-row" style={{ marginBottom: 10 }}>
                 <span className="oz-avatar"><UserRound size={17} /></span>
-                <span style={{ flex: 1 }}><strong style={{ display: "block" }}>{r.vendor_name}</strong><span className="oz-meta">Verified MovEazy professional</span></span>
+                <span style={{ flex: 1 }}><strong style={{ display: "block" }}>{r.vendor_name}</strong><span className="oz-meta">MovEazy professional</span></span>
                 {r.vendor_phone && <a className="oz-iconbtn" href={telLink(r.vendor_phone)} aria-label="Call the professional"><Phone size={19} color="var(--em)" /></a>}
               </div>
             )}

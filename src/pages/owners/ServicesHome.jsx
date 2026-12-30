@@ -97,7 +97,7 @@ function BookSheet({ service, onClose }) {
               </div>
             )}
             <p className="oz-hint" style={{ margin: "0 0 14px" }}>
-              The final price is confirmed before any work starts. Verified MovEazy professionals only.
+              The final price is confirmed before any work starts.
             </p>
             {(properties ?? []).length === 0 ? (
               <Link to={op("/properties/new")} className="oz-btn oz-btn--primary oz-btn--block">Add a property to book</Link>
